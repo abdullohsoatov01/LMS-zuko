@@ -10,6 +10,7 @@ import {
   Flame,
   Gift,
   Keyboard,
+  Presentation,
   GraduationCap,
   Send,
   Wallet,
@@ -54,6 +55,7 @@ const NAV: Record<Role, NavItem[]> = {
   teacher: [
     { href: "/teacher", label: "Guruhlar", icon: GraduationCap },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
+    { href: "/teacher/metodika", label: "Metodika (slaydlar)", icon: Presentation },
     { href: "/teacher/courses", label: "Kurs muharriri", icon: PencilRuler },
     { href: "/teacher/homework", label: "Vazifalar", icon: ClipboardList },
     { href: "/teacher/exams", label: "Imtihonlar", icon: Timer },

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI va IT asoslari — Metodika · 6 oylik dastur</title>
+<style>
+:root{--ink:#1c1c28;--accent:#4f46e5;--tint:#eef0fb;--muted:#8a8a9a;--ok:#0e9f6e;--warn:#d97706}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:#f4f4fb}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.top h1{font-size:24px;margin-bottom:6px}
+.top p{color:var(--muted);font-size:14px;margin-bottom:18px}
+.crumb{color:var(--muted);font-size:13px}
+.back{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--tint);padding:7px 14px;border-radius:20px;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:#fff;border-radius:14px;padding:18px 20px;cursor:pointer;border:1px solid var(--tint);transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(79,70,229,.12)}
+.card .stage{color:var(--accent);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.card h3{font-size:17px;margin:6px 0 8px}
+.card p{font-size:13px;color:var(--muted);line-height:1.5}
+.card .meta{margin-top:12px;font-size:12px;color:var(--accent);font-weight:600}
+.card.soon{opacity:.55;cursor:default}
+.card.soon:hover{transform:none;box-shadow:none}
+.card.soon .meta{color:var(--muted)}
+.goalbar{background:var(--tint);border-radius:12px;padding:14px 18px;font-size:14px;margin-bottom:8px;line-height:1.6}
+.weekbar{color:var(--accent);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin:22px 0 10px}
+.lrow{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--tint);border-radius:12px;padding:14px 18px;margin-bottom:10px;cursor:pointer;transition:transform .1s}
+.lrow:hover{transform:translateX(3px);border-color:var(--accent)}
+.lrow .num{width:34px;height:34px;flex:none;background:var(--accent);color:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.lrow h4{font-size:16px;margin-bottom:3px}
+.lrow small{color:var(--muted);font-size:12px}
+.tags{margin-left:auto;display:flex;gap:5px;flex:none}
+.tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:12px}
+.tag.ai{background:#ede9fe;color:#6d28d9}
+.tag.hard{background:#dbeafe;color:#1d4ed8}
+.tag.soft{background:#d1fae5;color:#047857}
+.tag.exam{background:#fef3c7;color:#b45309}
+#player{position:fixed;inset:0;background:#0e0e17;z-index:50;display:none}
+#player.on{display:flex;align-items:center;justify-content:center}
+#slides{width:100%;display:flex;justify-content:center}
+.slide{display:none;width:100%;max-width:920px;min-height:520px;max-height:90vh;overflow-y:auto;background:#fff;border-radius:16px;padding:52px 56px;margin:16px;flex-direction:column;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.slide.on{display:flex}
+.slide .k{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+.slide h2{font-size:33px;line-height:1.18;margin-bottom:18px}
+.slide p{font-size:20px;line-height:1.55;margin-bottom:12px}
+.slide ul,.slide ol{margin:6px 0 6px 24px}
+.slide li{font-size:19px;line-height:1.6;margin-bottom:4px}
+.slide .box{background:var(--tint);border-radius:12px;padding:16px 20px;margin:10px 0}
+.slide .box p:last-child{margin-bottom:0}
+.slide .ac{color:var(--accent);font-weight:700}
+.slide .good{color:var(--ok);font-weight:700}
+.slide .bad{color:#dc2626;font-weight:700}
+.slide .warn{color:var(--warn);font-weight:700}
+.slide .big{font-size:22px}
+.slide code{background:#eef;padding:1px 7px;border-radius:6px;font-size:.92em}
+.slide a{color:var(--accent);font-weight:700}
+.slide table{border-collapse:collapse;width:100%;margin:8px 0;font-size:17px}
+.slide th,.slide td{border:1px solid #dcdff5;padding:8px 10px;text-align:left}
+.slide th{background:var(--tint)}
+.slide.title{background:var(--accent);color:#fff;justify-content:flex-start}
+.slide.title .k{color:#c7c9f5}
+.slide.title h2{font-size:38px}
+.slide.title p{color:#e6e7fb}
+.role{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:12px;background:var(--tint);color:var(--accent);align-self:flex-start}
+#pbar{position:fixed;top:0;left:0;height:5px;background:var(--accent);width:0;transition:width .25s;z-index:60}
+#pnav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:60;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);padding:7px 14px;border-radius:30px}
+#pnav button{background:#fff;border:none;width:38px;height:38px;border-radius:50%;font-size:19px;cursor:pointer;color:var(--accent);font-weight:700}
+#pcount{color:#fff;font-size:14px;font-weight:600;min-width:48px;text-align:center}
+#pclose{position:fixed;top:14px;right:16px;z-index:60;background:#fff;border:none;padding:8px 16px;border-radius:20px;font-weight:600;cursor:pointer;color:var(--accent)}
+@media(max-width:700px){.slide{padding:30px 22px;min-height:auto}.slide h2{font-size:25px}.slide p{font-size:17px}.slide li{font-size:16px}.slide table{font-size:14px}.tags{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="player">
+  <div id="pbar"></div>
+  <button id="pclose">✕ Yopish</button>
+  <div id="slides"></div>
+  <div id="pnav"><button id="pprev" aria-label="Oldingi">‹</button><span id="pcount">1 / 1</span><button id="pnext" aria-label="Keyingi">›</button></div>
+</div>
+<script>
+/* Har dars 50 daqiqa: Ulanish 5' → Tushuncha 10' → Demo 10' → Birga 10' → Mustaqil 10' → G'alaba + chiqish chiptasi 5' */
+function L(k, h, b) { return { k: k, h: h, b: b }; }
+var _M = 1;
+function T(n, title, hook) { return { title: true, stage: _M + '-oy · ' + n + '-dars', t: title, hook: hook }; }
+var NAVI = 'https://navi-metodika.vercel.app/';
+function MAKET(file, alt) { return "<div class='box'><p><b>Maket:</b> <a href='" + NAVI + "rasmlar/" + file + "' target='_blank' rel='noopener'>" + alt + " — ochish ↗</a></p></div>"; }
+
+_M = 1;
+var M1 = {
+  name: "1-oy · Raqamli savodxonlik va AI",
+  stage: "1-bosqich · Asos",
+  short: "Pochta va xavfsizlik, Word, Excel, PowerPoint, AI qanday ishlaydi, prompt, fakt tekshirish, rasm-video, Canva va Prompt-jang.",
+  goal: "<b>Oy natijasi:</b> o'quvchi Word, Excel va PowerPoint'da hujjat, jadval va taqdimot yasaydi; AI qanday ishlashini o'z tilida tushuntiradi; RMKF bilan kuchli prompt yozadi, AI xatosini ushlaydi, rasm-video-ovoz yaratadi va Canva'da taqdimot tayyorlaydi.<br><b>Oy yakuni:</b> «Prompt-jang» musobaqasi — kim eng kam prompt bilan ustoz natijasiga eng o'xshash natija chiqaradi.",
+  weeks: [
+    { w: "1-hafta · Poydevor: raqamli pasport va ofis", lessons: [
+      { t: "Raqamli pasport: pochta, parol, 2FA", tags: ["hard", "soft"], slides: [
+        T(1, "Raqamli pasport", "Internetdagi hamma eshikning kaliti — bitta narsa. Bugun uni yasaymiz va qo'riqlaymiz."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>O'zingga tegishli, himoyalangan pochtaga ega bo'lasan</li><li>Buzib bo'lmaydigan parol tuzish usulini bilasan</li><li>Kattalardek rasmiy xat yoza olasan</li></ul>"),
+        L("Ulanish · 5'", "Savol bilan boshlaymiz", "<p>«Instagram, ChatGPT, Google — hammasiga kirish uchun bitta narsa so'raladi. Nima?»</p><div class='box'><p>Pochta — internetdagi pasporting. Pasportsiz chegaradan o'tolmaysan, pochtasiz AI'ga kirolmaysan.</p></div>"),
+        L("Tushuncha", "Parol: 3 soniya yoki 3 asr", "<p>Buzg'unchi dastur sekundiga millionlab parolni sinaydi:</p><div class='box'><p><span class='bad'>anvar2013</span> → 3 soniyada ochiladi</p><p><span class='good'>Osh-Palov-7-Choynak!</span> → asrlar kerak</p></div><p>Formula: <span class='ac'>4 ta bog'lanmagan so'z + raqam + belgi</span>. Uzunlik — kuchdan muhim.</p>"),
+        L("Tushuncha", "2FA — ikkinchi qulf", "<p>Parolingni o'g'irlashsa ham, telefoningdagi kodsiz kira olmaydi.</p><div class='box'><p>Parol = eshik quli. 2FA = ichkaridagi zanjir. Ikkalasi birga — uy qo'rg'on.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Ustoz ekranda", "<ul><li>Gmail hisobi yaratish, qadam-baqadam</li><li>Formula bilan parol tuzish</li><li>2FA yoqish (telefon bilan)</li><li>Rasmiy xat namunasi: mavzu qatori + murojaat + matn + imzo</li></ul>"),
+        L("✍️ Birga · 10'", "Pochta + qo'rg'on", "<span class='role'>👨‍🏫 ustoz bilan</span><p>O'z pochtangni och, formula bilan parol tuz, 2FA yoq.</p><div class='box'><p><b>Tekshiruv:</b> hisobga kirdingmi? 2FA belgisi yonganmi?</p></div>"),
+        L("✍️ Mustaqil · 10'", "Birinchi rasmiy xating", "<span class='role'>🧑‍🎓 o'zing</span><p>Ustozga rasmiy xat yubor: to'g'ri mavzu qatori («Tanishuv — Ism Familiya»), murojaat, o'zing haqingda 3 gap, imzo.</p><div class='box'><p><b>Nega muhim:</b> universitetga ham, ishga ham birinchi taassurot — xatingdan boshlanadi.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...pochtang yo'q edi. Endi: himoyalangan raqamli pasporting bor va rasmiy xat yozishni bilasan — ko'p kattalar buni ham bilmaydi.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savolga javob yoz", "<ul><li>Kuchli parol formulasi qanday edi?</li><li>2FA nimadan himoya qiladi?</li><li>Rasmiy xatda nima bo'lishi shart?</li></ul><div class='box'><p>Chiqish chiptasi har darsda bo'ladi — 2 daqiqa, baho emas, o'zingni tekshirasan.</p></div>"),
+        L("🏠 Uy vazifa", "Parol auditi", "<p>Uydagi 1 kattaning paroli qancha kuchli — formula bilan solishtir (parolini so'rama, <b>tuzilishini</b> so'ra!). Zaif bo'lsa — formula bilan yangisini tuzishga yordam ber.</p><p class='ac'>Keyingi dars: Word — birinchi tartibli hujjating.</p>")
+      ]},
+      { t: "Word: tartibli hujjat yaratish", tags: ["hard"], slides: [
+        T(2, "Word asoslari", "Ariza, referat, e'lon — hammasi Word'da yoziladi. Bugun tartibli va chiroyli hujjat yasaysan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Word'da hujjat yaratib, to'g'ri nom bilan saqlaysan</li><li>Sarlavha uslublari, ro'yxat, jadval va rasm qo'shasan</li><li>Hujjatni PDF qilib saqlaysan</li></ul>"),
+        L("Ulanish · 5'", "Qaysi birini o'qiging keladi?", "<p>Ustoz bir xil matnni 2 xil ko'rinishda ko'rsatadi:</p><div class='box'><p><span class='bad'>1-variant:</span> hamma joyi bir xil shrift, bo'shliqsiz, «devor matn»</p><p><span class='good'>2-variant:</span> sarlavha, bo'limlar, ro'yxat, bitta rasm</p></div><p>Mazmuni bir xil. Farq — <span class='ac'>tartibda</span>.</p>"),
+        L("Tushuncha", "Word oynasi", "<p>Yuqoridagi panel — <span class='ac'>Ribbon (lenta)</span>. Eng kerakli yorliqlar:</p><div class='box'><p><b>Home</b> — shrift, o'lcham, qalin/qiya, ro'yxat, uslublar</p><p><b>Insert</b> — rasm, jadval, shakl, sahifa raqami</p><p><b>Layout</b> — sahifa chegarasi, yo'nalishi</p><p><b>File → Save As</b> — .docx yoki .pdf qilib saqlash</p></div>"),
+        L("Tushuncha", "Uslublar: Heading 1, Heading 2", "<p>Sarlavhani shunchaki katta qilma — unga <span class='ac'>uslub</span> ber:</p><div class='box'><p><b>Heading 1</b> — hujjat nomi · <b>Heading 2</b> — bo'lim · <b>Normal</b> — oddiy matn</p></div><p>Bonus: uslub berilsa, Word <b>mundarijani o'zi yasaydi</b> (References → Table of Contents). Keyingi oyda HTML'da ham xuddi shu g'oya chiqadi: h1, h2.</p>"),
+        L("Usul", "5 ta oltin tugma", "<ul><li><code>Ctrl+S</code> — saqlash (har 5 daqiqada!)</li><li><code>Ctrl+Z</code> — orqaga qaytarish</li><li><code>Ctrl+B</code> — qalin</li><li><code>Ctrl+C</code> / <code>Ctrl+V</code> — nusxa / qo'yish</li><li><b>Format Painter</b> (cho'tka) — bir joydagi ko'rinishni boshqa joyga ko'chirish</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "E'lon hujjati", "<ul><li>Ustoz «Maktab tadbiri e'loni»ni yasaydi: Heading 1, 2 ta Heading 2, ro'yxat</li><li>Insert → Picture bilan rasm, Insert → Table bilan kichik jadval</li><li>File → Save As → PDF</li><li>Navigation Pane'da sarlavhalar qanday ko'rinishini ko'rsatadi</li></ul>"),
+        L("✍️ Birga · 10'", "Ariza yozamiz", "<span class='role'>👨‍🏫 ustoz bilan</span><p>«Maktab direktoriga ariza» namunasi: kimga (o'ng yuqori burchak), kimdan, «Ariza» so'zi o'rtada, matn, sana, imzo.</p><div class='box'><p><b>Tekshiruv:</b> tekislash (o'ng / o'rta / chap) to'g'rimi?</p></div>"),
+        L("✍️ Mustaqil · 10'", "«Men haqimda» hujjati", "<span class='role'>🧑‍🎓 o'zing</span><p>1 sahifalik hujjat: Heading 1 — isming, 2 ta Heading 2 bo'lim (qiziqishlarim, orzuim), 1 ta ro'yxat, 1 ta rasm. PDF qilib saqla.</p><div class='box'><p><b>Tekshiruv:</b> View → Navigation Pane'da sarlavhalaring ko'rinyaptimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...Word senga oq varaq edi. Endi tartibli hujjat yasaysan, PDF qilasan va rasmiy ariza yozishni bilasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Heading uslubi nima uchun kerak?</li><li>.docx va .pdf farqi nima?</li><li><code>Ctrl+Z</code> nima qiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Konspekt", "<p>Istalgan fandan 1 sahifalik konspekt yoz: Heading 1 va 2, kamida 1 ro'yxat va 1 jadval. PDF qilib ustozga pochta orqali yubor (rasmiy xat qoidasi bilan!).</p><p class='ac'>Keyingi dars: Excel — kompyuter sen uchun hisoblaydi.</p>")
+      ]},
+      { t: "Excel: jadval va formulalar", tags: ["hard"], slides: [
+        T(3, "Excel asoslari", "Excel — kalkulyator, daftar va grafik bitta oynada. Bugun u sen uchun hisoblaydi."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Katak manzilini o'qiysan (A1, B3)</li><li>SUM, AVERAGE, MAX, MIN formulalarini yozasan</li><li>Jadvaldan diagramma yasaysan</li></ul>"),
+        L("Ulanish · 5'", "Kim tezroq?", "<p>«Sinfdagi 30 o'quvchining 3 fandan bahosi. O'rtachasini qo'lda hisoblashga necha daqiqa ketadi?»</p><div class='box'><p>Qo'lda — 20 daqiqa va albatta bitta xato. Excel'da — <span class='ac'>1 soniya</span> va xatosiz.</p></div>"),
+        L("Tushuncha", "Katak manzili", "<div class='box'><p><b>Ustun</b> — harf (A, B, C...) · <b>Qator</b> — raqam (1, 2, 3...)</p><p><code>B3</code> = B ustun, 3-qator kesishmasi</p><p><code>B2:B10</code> = B2 dan B10 gacha bo'lgan oraliq (range)</p></div><p>Shaxmat taxtasidagi «e4» kabi — har katakning manzili bor.</p>"),
+        L("Tushuncha", "Formula «=» bilan boshlanadi", "<div class='box'><p><code>=B2+C2</code> — ikki katakni qo'shish</p><p><code>=SUM(B2:B10)</code> — jami</p><p><code>=AVERAGE(B2:B10)</code> — o'rtacha</p><p><code>=MAX(...)</code> / <code>=MIN(...)</code> — eng katta / eng kichik</p></div><p>Sehr: sonni o'zgartirsang — natija <span class='ac'>o'zi yangilanadi</span>.</p>"),
+        L("Usul", "Avto-to'ldirish va diagramma", "<ul><li>Formulali katak burchagidagi kichik kvadratni pastga tort — formula hamma qatorga ko'chadi</li><li>Jadvalni belgilab: <b>Insert → Chart</b> → ustunli yoki doiraviy diagramma</li><li>Diagrammaga nom ber (Chart Title)</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "Sinf jurnali", "<ul><li>Ismlar + 3 fan baholari</li><li>Har o'quvchining o'rtachasi (AVERAGE) — avto-to'ldirish bilan</li><li>Eng yuqori baho (MAX), sinf o'rtachasi</li><li>Ustunli diagramma</li></ul>"),
+        L("✍️ Birga · 10'", "Haftalik xarajat", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Jadval: Kun | Nima oldim | Narxi. 7 qator to'ldiramiz, pastda <code>=SUM()</code> bilan jami.</p><div class='box'><p><b>Tekshiruv:</b> bitta narxni o'zgartir — jami o'zgardimi?</p></div>"),
+        L("✍️ Mustaqil · 10'", "Sport natijalari", "<span class='role'>🧑‍🎓 o'zing</span><p>5 do'stning 3 ta urinishdagi natijasi (masalan, 30 metrga yugurish soniyasi). Har birining o'rtachasi, eng yaxshi natija (MIN — chunki kam soniya yaxshi!) va diagramma.</p><div class='box'><p><b>Tekshiruv:</b> nega bu yerda MAX emas, MIN kerak — tushuntira olasanmi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...Excel senga katakchalar to'plami edi. Endi u sen uchun hisoblaydi, xato qilmaydi va natijani grafikda ko'rsatadi.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Formula qaysi belgi bilan boshlanadi?</li><li><code>B3</code> nimani bildiradi?</li><li>SUM va AVERAGE farqi?</li></ul>"),
+        L("🏠 Uy vazifa", "Mening haftam", "<p>7 kunlik uyqu soatlaringni yoki ekranga qaragan vaqtingni jadvalga yoz: jami, o'rtacha, eng ko'p kun va diagramma.</p><p class='ac'>Keyingi dars: PowerPoint — g'oyangni ko'rsatishni o'rganamiz.</p>")
+      ]}
+    ]},
+    { w: "2-hafta · Taqdimot va AI'ning ichi", lessons: [
+      { t: "PowerPoint: taqdimot san'ati", tags: ["hard", "soft"], slides: [
+        T(4, "PowerPoint asoslari", "Eng yaxshi g'oya ham yomon taqdimotda yo'qoladi. Bugun gapingni ko'rsatishni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Slayd qo'shasan, maket (Layout) va mavzu (Design) tanlaysan</li><li>«1 slayd — 1 fikr» qoidasi bilan ishlaysan</li><li>O'tish va animatsiyani me'yorida ishlatasan va taqdimotni ko'rsatasan</li></ul>"),
+        L("Ulanish · 5'", "Nima xato?", "<p>Ustoz «yomon slayd»ni ko'rsatadi: 12 qator mayda matn, 5 xil rang, 3 ta animatsiya.</p><div class='box'><p>Sinf 30 soniyada xatolarni sanaydi. Kim ko'proq topadi?</p></div>"),
+        L("Tushuncha", "3 ta qoida", "<ul><li><span class='ac'>1 slayd — 1 fikr.</span> Ikki fikr bo'lsa — ikki slayd</li><li><span class='ac'>Kam matn, ko'p rasm.</span> Slayd — sening shpargalkang emas</li><li><span class='ac'>Orqa partadan o'qilsin.</span> Shrift kamida 24, kontrast kuchli</li></ul>"),
+        L("Tushuncha", "Kerakli joylar", "<div class='box'><p><b>Home → New Slide / Layout</b> — slayd va uning maketi</p><p><b>Design</b> — tayyor mavzu va ranglar</p><p><b>Transitions</b> — slayddan slaydga o'tish</p><p><b>Animations</b> — slayd ichidagi harakat</p><p><b>F5</b> — boshidan ko'rsatish · <b>Presenter View</b> — senga izoh, sinfga slayd</p></div>"),
+        L("👨‍🏫 Demo · 10'", "«Mening maktabim»", "<p>Ustoz 5 slaydli taqdimot yasaydi: titul → 3 fikr (har biriga rasm) → xulosa. Bitta oddiy o'tish qo'shadi, F5 bilan ko'rsatadi va Presenter View'ni ochib ko'rsatadi.</p>"),
+        L("✍️ Birga · 10'", "Yomon slaydni qutqar", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Ulanishdagi «yomon slayd»ni 3 qoida bo'yicha 2-3 ta toza slaydga aylantiramiz.</p>"),
+        L("✍️ Mustaqil · 10'", "Sevimli narsam", "<span class='role'>🧑‍🎓 o'zing</span><p>5 slayd: «Sevimli kitobim / filmim / o'yinim». Titul, 3 fikr, xulosa. Bitta o'tish turi. F5 bilan yoningdagiga ko'rsat.</p><div class='box'><p><b>Tekshiruv:</b> har slaydda faqat 1 fikrmi? Orqa partadan o'qiladimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...taqdimot «ko'p matnli slaydlar» edi. Endi har slayd bitta fikrni aytadi — va sen uni ishonch bilan ko'rsatasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>«1 slayd» qoidasi qanday?</li><li>F5 nima qiladi?</li><li>Animatsiya qachon zarar qiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Konspektdan taqdimotga", "<p>Word'dagi konspektingni 4 slaydli taqdimotga aylantir. Matnni ko'chirma — har slaydga 1 fikr va 1 rasm.</p><p class='ac'>Keyingi dars: AI qutisini ochamiz — ichida nima bor?</p>")
+      ]},
+      { t: "AI qanday ishlaydi: bashorat mashinasi", tags: ["ai"], slides: [
+        T(5, "AI qanday ishlaydi", "AI sehr emas. Bugun qutini ochamiz — ichi seni hayratga soladi."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>AI qanday «o'ylashini» o'z tilingda tushuntira olasan</li><li>Hallutsinatsiya nima ekanini jonli misolda ko'rasan</li><li>AI'ga qachon ishonish, qachon tekshirish kerakligini bilasan</li></ul>"),
+        L("Ulanish · 5'", "O'yin: gapni davom ettir", "<p>Ustoz boshlaydi: «Men bugun maktabga...» — har o'quvchi keyingi so'zni aytadi.</p><div class='box'><p>Sen hozir aynan AI qilgan ishni qilding: <span class='ac'>eng mos keyingi so'zni bashorat qilding</span>.</p></div>"),
+        L("Tushuncha", "AI = juda kuchli bashorat", "<p>AI millionlab kitob-matnni «o'qigan». Savol bersang — javobni <b>bilmaydi</b>, javobni <span class='ac'>so'zma-so'z bashorat qilib quradi</span>.</p><p>Shuning uchun ravon gapiradi. Va shuning uchun ba'zan ishonch bilan yolg'on gapiradi.</p>"),
+        L("Tushuncha", "AI ≠ Google", "<div class='box'><p><b>Qidiruv tizimi (Google):</b> internetda <b>bor</b> sahifani topib beradi</p><p><b>Generativ AI (ChatGPT, Gemini):</b> <b>yangi</b> matn yasaydi — hech qayerda yo'q bo'lgan</p></div><p>Shuning uchun AI javobining «manbasi» yo'q — uni o'zing tekshirasan.</p>"),
+        L("Tushuncha", "Hallutsinatsiya", "<p>AI bilmagan joyda ham to'xtamaydi — <span class='bad'>to'qib davom etadi</span>. Buni hallutsinatsiya (hallucination) deyiladi.</p><div class='box'><p>Imtihonda javobni bilmay ham ishonch bilan yozadigan o'quvchiga o'xshaydi: chiroyli, lekin xato.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Jonli tajriba", "<ul><li>AI'ga oson savol: to'g'ri javob</li><li>AI'ga qasddan tuzoq: «O'zbekistonlik mashhur alpinist Karim Toshmatov haqida aytib ber» (bunday odam yo'q!)</li><li>AI ishonch bilan biografiya to'qishini birga ko'ramiz</li></ul>"),
+        L("✍️ Birga · 10'", "3 tur savol", "<span class='role'>👨‍🏫 ustoz bilan</span><p>AI'ga 3 savol ber: fakt savoli, ijodiy savol, maslahat savoli. Qaysi javob turiga ko'proq ishonsa bo'ladi — muhokama.</p>"),
+        L("✍️ Mustaqil · 10'", "O'z tuzog'ingni qur", "<span class='role'>🧑‍🎓 o'zing</span><p>AI uchun o'z «tuzoq savolingni» o'yla (mavjud bo'lmagan kitob, odam, voqea) va sina. Natijani yoz: aldandimi?</p><div class='box'><p><b>Tekshiruv:</b> AI nima qildi — «bilmayman» dedimi yoki to'qidimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...AI senga sirli quti edi. Endi mexanizmini bilasan va uni ataylab aldab ko'rding. Aldangan sen emas — sen aldading.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>AI javobni qayerdan «oladi»?</li><li>Hallutsinatsiya nima?</li><li>Google va AI farqi nima?</li></ul>"),
+        L("🏠 Uy vazifa", "AI ovchisi", "<p>O'zing yaxshi biladigan mavzu bo'yicha AI'ga <b>aniq</b> 5 savol ber (sana, hisob, raqam, ism — AI shu joyda sinadi). Jadval to'ldir: <span class='ac'>Savol | AI javobi | Bahom (✅/❌/🤔) | Nega shunday deb o'yladim</span></p><p class='ac'>Keyingi dars: AI qanday o'qitiladi va qanday turlari bor.</p>")
+      ]},
+      { t: "AI qanday o'rganadi va qanday turlari bor", tags: ["ai"], slides: [
+        T(6, "AI'ning maktabi", "AI'ni kim o'qitadi? Bugun uning «maktabi»ni ko'rasan — va nega rasm AI'si bilan matn AI'si boshqa-boshqa ekanini bilasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>«Ma'lumot → o'qitish → model» zanjirini tushuntirasan</li><li>Generativ va bashoratchi AI farqini bilasan</li><li>Asosiy model turlarining nomini va vazifasini bilasan</li></ul>"),
+        L("Ulanish · 5'", "Qoidani top", "<p>Ustoz 10 ta rasm ko'rsatadi va har biriga «HA» yoki «YO'Q» deydi (masalan, faqat qizil narsalar — «HA»). Qoidani hech kim aytmaydi.</p><div class='box'><p>Sinf qoidani topdimi? Sen hozir <span class='ac'>misollardan o'rganding</span> — AI ham aynan shunday o'qitiladi.</p></div>"),
+        L("Tushuncha", "O'qitish (training)", "<div class='box'><p><b>1. Ma'lumot (dataset)</b> — millionlab matn, rasm, ovoz</p><p><b>2. O'qitish (training)</b> — kompyuter ulardagi qonuniyatlarni topadi</p><p><b>3. Model</b> — tayyor «miya», endi savolga javob beradi</p></div><p>O'qitish uchun minglab kuchli kompyuter (<b>GPU</b>) va juda ko'p elektr kerak. Ma'lumotdagi xato va fikrlar <span class='ac'>AI'ga ham o'tadi</span>.</p>"),
+        L("Tushuncha", "Token — AI'ning «harfi»", "<p>AI matnni so'z bilan emas, <span class='ac'>bo'laklar (token)</span> bilan o'qiydi:</p><div class='box'><p><code>maktab</code> + <code>imiz</code> + <code>da</code></p></div><p>Shuning uchun AI ba'zan harflarni sanashda yoki uzun so'zlarda adashadi.</p>"),
+        L("Tushuncha", "AI turlari", "<div class='box'><p><b>Bashoratchi AI</b> — mavjud narsani baholaydi: spam yoki yo'q, ob-havo, YouTube tavsiyasi</p><p><b>Generativ AI</b> — yangi narsa yaratadi: matn, rasm, ovoz, video</p></div><p>Kirish (input) va chiqish (output) har xil bo'ladi: matn → rasm, rasm → matn, matn → ovoz...</p>"),
+        L("Tushuncha", "Model turlari", "<ul><li><span class='ac'>Transformer</span> — matn modellari (ChatGPT, Claude, Gemini, Copilot)</li><li><span class='ac'>Diffuziya (diffusion)</span> — rasm: «shovqin»dan boshlab rasmni asta-sekin tozalaydi</li><li><span class='ac'>GAN</span> — ikki tarmoq bahslashadi: biri yasaydi, biri «soxta» deb tekshiradi</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "Shovqindan rasmgacha", "<ul><li>Bitta rasm promptini 3 marta yuboramiz — har safar boshqa natija. Nega?</li><li>Diffuziya jarayonini ko'rsatuvchi video yoki rasm ketma-ketligi</li><li>Bitta savolni 2 xil AI'ga beramiz — javoblar farqi</li></ul>"),
+        L("✍️ Birga · 10'", "Bu qaysi AI?", "<span class='role'>👨‍🏫 ustoz bilan</span><p>8 ta kartochka: spam filtr, ChatGPT javobi, AI rasm, navigator yo'li, Face ID, avto-subtitr, YouTube tavsiyasi, AI qo'shiq. Har birini «generativ» yoki «bashoratchi» guruhiga ajratamiz.</p>"),
+        L("✍️ Mustaqil · 10'", "Sxema chiz", "<span class='role'>🧑‍🎓 o'zing</span><p>«AI qanday o'rganadi» sxemasini chiz: ma'lumot → o'qitish → model → javob. O'z misoling bilan (masalan, «mushukni taniydigan AI») tushuntir.</p><div class='box'><p><b>Tekshiruv:</b> yoningdagi sxemang bo'yicha 1 daqiqada tushuntira oldimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...«AI» bitta sirli so'z edi. Endi uning maktabi, turlari va nima uchun xato qilishini bilasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Generativ va bashoratchi AI farqi?</li><li>Diffuziya modeli nima yasaydi?</li><li>Nega AI noxolis (bias) bo'lishi mumkin?</li></ul>"),
+        L("🏠 Uy vazifa", "Telefonimdagi AI", "<p>Telefoningda 3 ta AI top (kamera, klaviatura, tavsiyalar...). Har biri uchun yoz: kirishi nima, chiqishi nima, generativmi yoki bashoratchi.</p><p class='ac'>Keyingi dars: prompt formulasi — AI'ga buyruq berish san'ati.</p>")
+      ]}
+    ]},
+
+    { w: "3-hafta · Prompt va tekshiruv", lessons: [
+      { t: "Prompt formulasi: AI'ga buyruq berish san'ati", tags: ["ai", "hard"], slides: [
+        T(7, "Prompt formulasi", "Bir xil AI. Bittasi undan «vay zo'r» natija oladi, bittasi axlat. Farq — so'rashda."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>RMKF formulasi bilan professional prompt yozasan</li><li>Yomon promptni 4 qadamda kuchli promptga aylantirasan</li><li>O'zingga doim kerak bo'ladigan 3 ish promptini tuzasan</li></ul>"),
+        L("Ulanish · 5'", "Ikki buyurtma", "<div class='box'><p>Oshxonada: «biror narsa qilib bering» — nima kelishi noma'lum.</p><p>«Lag'mon, o'tkir emas, katta porsiya» — aynan kerakli narsa keladi.</p></div><p>AI ham oshpaz: <span class='ac'>aniq buyurtma — aniq natija</span>.</p>"),
+        L("Formula", "RMKF — 4 qism", "<ul><li><span class='ac'>R — Rol:</span> «Sen tajribali matematika o'qituvchisisan»</li><li><span class='ac'>M — Maqsad:</span> «kasrlarni tushuntir»</li><li><span class='ac'>K — Kontekst:</span> «12 yoshli, futbolni yaxshi ko'radigan o'quvchiga»</li><li><span class='ac'>F — Format:</span> «3 misol bilan, futbol o'xshatmalari orqali»</li></ul>"),
+        L("Taqqoslash", "Farqni ko'r", "<div class='box'><p><span class='bad'>«Kasrlar haqida yoz»</span> → darslikdagidek quruq matn</p></div><div class='box'><p><span class='good'>«Sen tajribali matematika o'qituvchisisan. Kasrlarni 12 yoshli futbolchi bolaga, futbol misollari bilan, 3 ta mashq qo'shib tushuntir»</span> → aynan senga mos dars</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Jonli qurish", "<p>Ustoz yomon promptdan boshlaydi va RMKF qismlarini <b>bittalab</b> qo'shadi — har qo'shilganda javob qanday yaxshilanishini ekranda birga kuzatamiz.</p>"),
+        L("✍️ Birga · 10'", "Promptni qutqar", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Berilgan 2 yomon promptni («Temur haqida yoz», «Ingliz tili o'rgat») RMKF bilan qayta yoz va sinab ko'r.</p><div class='box'><p><b>Tekshiruv:</b> yangi javob eskisidan nimasi bilan yaxshi — 2 farqni ayt.</p></div>"),
+        L("✍️ Mustaqil · 10'", "O'zingning 3 ish prompting", "<span class='role'>🧑‍🎓 o'zing</span><p>O'z hayotingga 3 prompt yoz: bittasi maktab uchun, bittasi qiziqishing uchun, bittasi oila/uy uchun. Har biri RMKF bilan.</p><div class='box'><p><b>Portfolioga:</b> bu 3 prompt — birinchi artefakting. Saqla!</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...AI'dan o'rtacha javob olar eding. Endi undan aynan o'zingga kerak natijani buyurtma qila olasan — kattalar buni «prompt engineering» deb pul to'lab o'rganadi.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>RMKF nimalarni anglatadi?</li><li>Nega rol berish javobni o'zgartiradi?</li><li>O'z promptlaringdan bittasini yoddan ayt.</li></ul>"),
+        L("🏠 Uy vazifa", "Prompt shifokori", "<p>Sinfdoshing yoki do'stingdan bitta <b>yomon prompt</b> so'ra (ular AI'ga odatda qanday yozadi?). Uni <span class='ac'>RMKF</span> bilan davola va egasiga yangi natijani ko'rsat.</p><p>Olib kel: eski prompt → yangi prompt → egasining reaksiyasi.</p><p class='ac'>Keyingi dars: prompt texnikalari — pro darajaga chiqamiz.</p>")
+      ]},
+      { t: "Prompt texnikalari: misol, qadam, zanjir", tags: ["ai", "hard"], slides: [
+        T(8, "Prompt texnikalari", "RMKF — poydevor. Bugun professional asboblar: misol berish, qadam-baqadam o'ylatish va promptlar zanjiri."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Zero-shot, few-shot va chain-of-thought farqini bilasan</li><li>Katta ishni promptlar zanjiri bilan bo'laklab bajarasan</li><li>Tayyor natijadan uning promptini topasan (teskari prompt)</li></ul>"),
+        L("Ulanish · 5'", "Namuna kuchi", "<p>«Menga she'r yoz» — va «Mana bu 2 ta to'rtlikka o'xshatib yoz: ...». Qaysi biri sen kutgan uslubni beradi?</p><div class='box'><p>Odamga ham, AI'ga ham <span class='ac'>bitta namuna — o'nta tushuntirishdan</span> yaxshiroq.</p></div>"),
+        L("Tushuncha", "Zero-shot va few-shot", "<div class='box'><p><b>Zero-shot</b> — namunasiz: «Maktab gazetasiga 5 ta sarlavha yoz»</p><p><b>Few-shot</b> — 2-3 namuna bilan: «Mana 2 ta sarlavha: ... . Shu uslubda yana 5 ta yoz»</p></div><p>Few-shot'da AI uslub, uzunlik va ohangni namunadan oladi.</p>"),
+        L("Tushuncha", "Qadam-baqadam o'ylatish", "<div class='box'><p><b>Chain-of-thought:</b> «Masalani qadam-baqadam yech, har qadamni yoz» — hisob va mantiq masalalarida xato kamayadi.</p><p><b>Self-consistency:</b> bir savolni 3 marta so'ra — eng ko'p takrorlangan javob ishonchliroq.</p></div>"),
+        L("Tushuncha", "Zanjir va teskari prompt", "<ul><li><span class='ac'>Prompt chaining:</span> katta ishni bo'laklarga bo'lamiz — 1) g'oyalar → 2) reja → 3) matn → 4) tekshiruv. Har qadam oldingi natijadan foydalanadi</li><li><span class='ac'>Qo'shimcha material:</span> AI'ga shablon, lug'at yoki hujjat berish</li><li><span class='ac'>Teskari prompt (reverse prompting):</span> tayyor natijani ko'rsatib so'raymiz: «Shuni yaratish uchun qanday prompt kerak edi?»</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "Bir masala — ikki usul", "<ul><li>Murakkab matematik masalani avval oddiy (zero-shot) so'raymiz</li><li>Keyin «qadam-baqadam yech» bilan — javoblarni solishtiramiz</li><li>Bitta tayyor e'lonni olib, teskari prompt bilan promptini topamiz</li></ul>"),
+        L("✍️ Birga · 10'", "Few-shot gazeta", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Maktab gazetasi uchun 2 ta namuna sarlavha beramiz va shu uslubda 5 ta yangisini olamiz. Keyin namunasiz (zero-shot) natija bilan solishtiramiz.</p>"),
+        L("✍️ Mustaqil · 10'", "4 qadamli zanjir", "<span class='role'>🧑‍🎓 o'zing</span><p>«Sinfimiz uchun tadbir rejasi»ni 4 ta prompt zanjiri bilan yasa: g'oyalar → eng yaxshisini tanlash → reja → xatolarni tekshirish. Har bir promptni saqla.</p><div class='box'><p><b>Tekshiruv:</b> har bir prompt oldingi qadam natijasidan foydalandimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...AI'ga bitta katta savol berar eding. Endi namuna berasan, o'ylatib ishlatasan va katta ishni zanjir qilib bo'laklaysan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Few-shot nima?</li><li>Qachon «qadam-baqadam yech» deyish kerak?</li><li>Teskari prompt nima uchun kerak?</li></ul>"),
+        L("🏠 Uy vazifa", "Promptni top", "<p>Yoqtirgan bitta AI rasm yoki matnni ol. Teskari prompt bilan uning promptini top, o'zing sinab ko'r va natijalarni yonma-yon qo'y: qanchalik o'xshadi?</p><p class='ac'>Keyingi dars: fakt-detektiv — AI xatosini ovlaymiz.</p>")
+      ]},
+      { t: "Fakt-detektiv: AI xatosini ovlash", tags: ["ai", "soft"], slides: [
+        T(9, "Fakt-detektiv", "Bugun AI'ga qarshi o'ynaymiz. Ishonma — tekshir. Topding — isbotla."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>AI javobini mustaqil manbadan tekshirishni bilasan</li><li>Ishonchli manbani ishonchsizidan ajratasan</li><li>Kamida 1 ta AI xatosini o'zing topib, isbotlaysan</li></ul>"),
+        L("Tushuncha", "Nega bu — super kuch?", "<p>Bugun hamma AI ishlatadi. Lekin <span class='ac'>AI xatosini ushlay oladiganlar</span> — kam.</p><div class='box'><p>AI ishlatgan odam o'rtacha. AI'ni tekshira oladigan odam — qimmatli. Sen bugun ikkinchisiga aylanasan.</p></div>"),
+        L("Usul", "Tekshirish protokoli", "<ol><li>Shubhali faktni ajrat (sana, raqam, ism, iqtibos)</li><li>Qidiruvda <b>AI'siz</b> tekshir: rasmiy sayt, ensiklopediya, yangiliklar</li><li>2 mustaqil manba tasdiqlasa — fakt. Bitta blog — fakt emas</li></ol>"),
+        L("Usul", "Manba piramidasi", "<div class='box'><p><span class='good'>Kuchli:</span> rasmiy tashkilot sayti, ensiklopediya, yirik nashr</p><p><span class='warn'>O'rtacha:</span> tanilgan blog, YouTube kanal</p><p><span class='bad'>Zaif:</span> anonim post, «bir joyda o'qigandim», forward xabar</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Jonli ov", "<p>Ustoz AI'dan O'zbekiston tarixi bo'yicha 5 fakt oladi, sinf bilan birga protokol bo'yicha tekshiradi — odatda kamida bittasi shubhali chiqadi.</p>"),
+        L("✍️ Birga · 10'", "Birinchi ov", "<span class='role'>👨‍🏫 ustoz bilan</span><p>AI'dan o'z shahring/tumaning haqida 5 fakt so'ra. Protokol bilan tekshir.</p>"),
+        L("✍️ Mustaqil · 10'", "Detektiv hisoboti", "<span class='role'>🧑‍🎓 o'zing</span><p>Topilgan xatoni (yoki eng shubhali faktni) rasmiylashtir: AI nima dedi → qaysi manbada nima deyilgan → xulosa.</p><div class='box'><p><b>Portfolioga:</b> detektiv hisoboting — tanqidiy fikrlashingning hujjati.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...AI aytganini yutib yuborar eding. Endi tekshirish protokoling bor — sen endi aldab bo'lmaydigan foydalanuvchisan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Fakt deb hisoblash uchun nechta mustaqil manba kerak?</li><li>Qaysi manba turi eng kuchli?</li><li>Bugun qanday xato/shubhali fakt topding?</li></ul>"),
+        L("🏠 Uy vazifa", "«Hamma biladigan» fakt", "<p>Atrofingda tarqalgan bitta «hamma biladigan faktni» protokol bilan tekshir (mashhur gap, tarixiy voqea). Natijani do'sting yoki oilangga aytib ber — reaksiyasini yozib kel.</p><p class='ac'>Keyingi dars: rasm, video va ovoz — AI bilan kampaniya yasaymiz.</p>")
+      ]}
+    ]},
+    { w: "4-hafta · Yaratish va musobaqa", lessons: [
+      { t: "Rasm, video va ovoz: kampaniya yasaymiz", tags: ["ai", "soft"], slides: [
+        T(10, "Rasm, video va ovoz", "«Chizolmayman» endi bahona emas: bugun so'z bilan chizasan, rasmni harakatlantirasan va unga ovoz berasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Rasm promptining anatomiyasini bilasan va undan foydalanasan</li><li>Rasmdan qisqa video va ovozli e'lon yasaysan</li><li>Matn + rasm + video'ni bitta kampaniyaga birlashtirasan</li><li>Qayerda chegara borligini bilasan (etika)</li></ul>"),
+        L("Formula", "Rasm prompti anatomiyasi", "<ul><li><span class='ac'>Obyekt:</span> nima? («samarqandlik chavandoz bola»)</li><li><span class='ac'>Muhit:</span> qayerda? («Registon oldida, quyosh botishi»)</li><li><span class='ac'>Uslub:</span> qanday? («multfilm / akvarel / foto-realistik»)</li><li><span class='ac'>Kayfiyat:</span> («iliq ranglar, epik»)</li></ul>"),
+        L("Tushuncha", "Video va ovoz AI", "<div class='box'><p><b>Rasm → video:</b> rasmni harakatlantirish (bulutlar suzadi, odam qo'l siltaydi)</p><p><b>Matn → ovoz:</b> e'lon matnini AI ovozi o'qiydi</p><p><b>Avto-subtitr:</b> videodagi gapni AI yozib beradi</p><p><b>Avatar:</b> AI personaj sen yozgan matnni o'qib beradi</p></div><p>Ko'p vositalarda bepul limit bor — ustoz qaysi birini ishlatishni aytadi.</p>"),
+        L("🔒 Etika", "3 ta qat'iy chegara", "<ul><li>Haqiqiy odamning yuzi yoki ovozini ruxsatsiz ishlatmaymiz (deepfake — jiddiy zarar)</li><li>AI ishini «o'zim chizdim» demaymiz — «AI yordamida yaratildi» deb yozamiz</li><li>Birovni kamsitadigan tasvir yasamaymiz</li></ul>"),
+        L("Usul", "Kampaniya retsepti", "<ol><li>Auditoriya va maqsadni yoz (1 gap): kim ko'radi, nima qilishi kerak?</li><li>Matn AI: 3 shior variant ol, eng zo'rini tanla</li><li>Rasm AI: anatomiya bo'yicha to'liq prompt</li><li>Video/ovoz AI: rasmni harakatlantir yoki shiorga ovoz ber</li></ol>"),
+        L("👨‍🏫 Demo · 10'", "Studiya ish jarayoni", "<p>Ustoz «sport musobaqasi» kampaniyasini retsept bo'yicha yig'adi: rasm promptini qismlab ko'rsatadi, eng zo'r rasmni 5 soniyalik videoga aylantiradi va shiorga AI ovozini qo'shadi.</p>"),
+        L("✍️ Birga · 10'", "Buyurtmani ol", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Sinf bilan mavzu tanlaymiz (haqiqiy maktab tadbiri!). Auditoriyangni yoz, shior AI'dan ol, anatomiya bo'yicha rasm prompti yoz.</p>"),
+        L("✍️ Mustaqil · 10'", "Yetkazib ber", "<span class='role'>🧑‍🎓 o'zing</span><p>Plakat rasmini yasa (2-3 variantdan eng zo'rini tanla) va undan 5-10 soniyalik video <b>yoki</b> ovozli e'lon tayyorla. Yakunda 1 gap: «auditoriyam — ..., shuning uchun ... qildim».</p><div class='box'><p><b>Portfolioga:</b> plakat + video/ovoz + promptlaring birga saqlanadi.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...«men chizolmayman» der eding. Endi tasavvuringdagi manzarani so'z bilan chizasan, harakatlantirasan va ovoz berasan — g'oyadan tayyor kampaniyagacha.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Rasm promptining 4 qismi?</li><li>Video va ovoz AI'ning 2 ta imkoniyati?</li><li>Qaysi 3 chegara qat'iy?</li></ul>"),
+        L("🏠 Uy vazifa", "Ikkinchi mijoz", "<p>Bir kishi uchun mini-kampaniya: tug'ilgan kun tabrigi, do'kon e'loni — nima kerak bo'lsa (haqiqiy yuz va ovoz yo'q — etika esingdami?). Auditoriya gapi bilan birga olib kel.</p><p class='ac'>Keyingi dars: Canva — taqdimotni tez va chiroyli yasaymiz.</p>")
+      ]},
+      { t: "Canva: taqdimot va dizayn", tags: ["hard", "soft"], slides: [
+        T(11, "Canva taqdimoti", "PowerPoint'ni bilasan. Endi tezroq va chiroyliroq: Canva'da shablon va AI bilan 20 daqiqada professional taqdimot."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Canva'da shablondan taqdimot yasaysan</li><li>Dizaynning 4 qoidasini ishlatasan</li><li>Canva AI vositalaridan foydalanasan va taqdimotni ulashasan</li></ul>"),
+        L("Ulanish · 5'", "Qaysi biri professional?", "<p>Ustoz bir xil mazmunli 2 slaydni ko'rsatadi. Biri «oddiy», biri «professional».</p><div class='box'><p>Sinf javob beradi: <b>nega</b> ikkinchisi yaxshiroq ko'rinadi? Javoblarni doskaga yozamiz — bu bugungi qoidalarimiz.</p></div>"),
+        L("Tushuncha", "Dizaynning 4 qoidasi", "<ul><li><span class='ac'>Kontrast</span> — muhim narsa ajralib tursin (katta, qalin, boshqa rang)</li><li><span class='ac'>Tekislash</span> — hamma narsa bir chiziqqa tekislangan</li><li><span class='ac'>Takrorlash</span> — hamma slaydda bir xil uslub</li><li><span class='ac'>Yaqinlik</span> — bog'liq narsalar yonma-yon</li></ul><div class='box'><p>Oltin me'yor: <b>2 ta shrift, 3 ta rang</b>.</p></div>"),
+        L("Tushuncha", "Canva asboblari", "<div class='box'><p><b>Templates</b> — tayyor shablonlar · <b>Elements</b> — shakl, ikonka, rasm</p><p><b>Text</b> — sarlavha va matn · <b>Uploads</b> — o'z rasmlaring</p><p><b>Magic Write / Magic Design</b> — Canva ichidagi AI</p><p><b>Share</b> — havola orqali ulashish, PDF yoki PPTX qilib yuklash</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Shablondan taqdimotgacha", "<ul><li>Shablon tanlash va ranglarni maktab ranglariga moslash</li><li>10-darsdagi kampaniya rasmini qo'yish</li><li>Magic Write bilan qisqa matn olish va uni qisqartirish</li><li>Havola bilan ulashish va PDF qilib yuklash</li></ul>"),
+        L("✍️ Birga · 10'", "Shablonni o'zingniki qil", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Bitta shablon tanla, 3 slaydni to'ldir va 4 qoida bo'yicha tekshirib chiq: kontrast, tekislash, takrorlash, yaqinlik.</p>"),
+        L("✍️ Mustaqil · 10'", "1-oy natijam", "<span class='role'>🧑‍🎓 o'zing</span><p>6 slaydli taqdimot: «1-oyda nimalarni o'rgandim» — pochta, Word, Excel, prompt, fakt tekshirish, kampaniya. Har slaydda 1 ish va 1 rasm.</p><div class='box'><p><b>Tekshiruv:</b> sinfdoshing har slaydning asosiy fikrini 5 soniyada tushundimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...chiroyli taqdimot dizaynerning ishi edi. Endi dizayn qoidalarini bilasan va 20 daqiqada professional taqdimot yasaysan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Dizaynning 4 qoidasi?</li><li>Bitta taqdimotda nechta shrift bo'lishi kerak?</li><li>Canva'dan qaysi formatlarda yuklash mumkin?</li></ul>"),
+        L("🏠 Uy vazifa", "Taqdimotni topshir", "<p>Taqdimotni tugat va havolasini ustozga pochtadan yubor — rasmiy xat qoidasi bilan (mavzu qatori, murojaat, imzo).</p><p class='ac'>Keyingi dars: Prompt-jang! Kim eng kam prompt bilan yutadi?</p>")
+      ]},
+      { t: "Prompt-jang: ustoz natijasini takrorla", tags: ["ai", "soft"], slides: [
+        T(12, "Prompt-jang", "Ustoz natija ko'rsatadi. Sen uni AI bilan takrorlaysan. Eng kam prompt bilan eng o'xshash natija chiqargan — g'olib!"),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Tayyor natijani ko'rib, uni yaratgan promptni «o'qiy» olasan</li><li>Rasm promptining 4 qismini tez va aniq ishlatasan</li><li>Kam so'z va kam urinish bilan aniq natijaga erishasan</li></ul>"),
+        L("Ulanish · 5'", "O'yin qoidalari", "<ol><li>Ustoz ekranda <b>maqsad-natija</b> ko'rsatadi (promptini yashiradi)</li><li>Hamma bir xil AI vositasida ishlaydi</li><li>Har bir yuborilgan prompt = <b>1 urinish</b>. O'zing sanab bor</li><li>Ustoz rasmini AI'ga yuklash <span class='bad'>taqiqlanadi</span></li><li>Vaqt tugaganda eng yaxshi natijangni tanlaysan</li></ol>"),
+        L("Tushuncha", "Ballar qanday beriladi", "<div class='box'><p><b>O'xshashlik:</b> 0–5 ball (3 ta hakam o'quvchi + ustoz)</p><p><b>Urinish bonusi:</b> 1 prompt = +3 · 2 prompt = +2 · 3 prompt = +1 · 4 va ko'p = 0</p></div><p>Raund bali = o'xshashlik + bonus. Uch raund yig'indisi — yakuniy natija.</p>"),
+        L("Usul", "G'oliblar strategiyasi", "<ul><li>Avval <b>30 soniya qara</b>, keyin yoz: obyekt, muhit, uslub, kayfiyat</li><li>Qo'shimcha: rakurs (yaqindan / tepadan), ranglar, yorug'lik</li><li>Birinchi promptni <span class='ac'>to'liq</span> yoz — qisqa prompt urinishni behuda sarflaydi</li><li>Ikkinchi urinishda faqat farq qilgan joyni tuzat</li></ul>"),
+        L("Raund 1 · 10'", "Iliq boshlanish", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Oson rasm (masalan: «qorli tog' oldida qizil choynak, akvarel uslubi»). 7 daqiqa ish, 3 daqiqa baholash.</p><div class='box'><p>Ustoz eng yaxshi 2 natijani ko'rsatadi va <b>asl promptini ochadi</b> — farqni birga topamiz.</p></div>"),
+        L("Raund 2 · 10'", "Uslub va kayfiyat", "<span class='role'>🧑‍🎓 o'zing</span><p>Qiyinroq rasm: aniq uslub, kayfiyat va rakurs talab qiladi (masalan: «tepadan qaralgan, neon yorug'likdagi kechki bozor, kiberpank»).</p><div class='box'><p>Urinishlaringni sanashni unutma!</p></div>"),
+        L("Final · 10'", "Matn raundi", "<span class='role'>🧑‍🎓 o'zing</span><p>Ustoz AI yozgan qisqa matnni ko'rsatadi (e'lon, she'r yoki reklama). Uning <b>uslubi, uzunligi va ohangini</b> takrorla.</p><div class='box'><p>Maslahat: RMKF va few-shot esingdami? Lekin ustoz matnini namuna qilib berish — taqiqlangan.</p></div>"),
+        L("📋 Ustoz uchun", "Tayyorgarlik", "<ul><li>Oldindan 3 ta maqsad-natija tayyorla va promptlarini saqla</li><li>Hammasi o'quvchilar ishlatadigan AI vositasida yasalgan bo'lsin</li><li>Doskada jadval: <b>Ism | Raund 1 | Raund 2 | Final | Jami</b></li><li>Har raundga 3 ta hakam o'quvchi tayinla (ular o'sha raundda o'ynamaydi)</li></ul>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...prompt yozish taxmin edi. Endi natijani ko'rib, uni yaratgan buyurtmani «o'qiysan» — va bir urinishda nishonga urasan.</p><p>G'oliblarni tabriklaymiz! 🥇🥈🥉</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Qaysi qism (obyekt, muhit, uslub, kayfiyat) eng qiyin bo'ldi?</li><li>Urinishni tejash uchun nima qilding?</li><li>Keyingi safar nimani boshqacha qilasan?</li></ul>"),
+        L("🏠 Uy vazifa", "O'z jangingni tashkil qil", "<p>O'zing «maqsad rasm» yasa, promptini yashir va do'stingga topshiriq qilib ber. U necha urinishda topdi? Natijalarni yonma-yon qo'yib olib kel.</p><p class='ac'>Keyingi oy: HTML — saytlar qanday ishlashini bilib olamiz.</p>")
+      ]}
+    ]}
+  ]
+};
+
+_M = 2;
+var M2 = {
+  name: "2-oy · HTML, AI vositalari va algoritm",
+  stage: "2-bosqich · Kod va xavfsizlik",
+  short: "2 hafta HTML (navi'dan), keyin AI vositalari, qonun va shaxsiy ma'lumot, so'ng algoritmik fikrlash boshlanadi.",
+  goal: "<b>Oy natijasi:</b> o'quvchi HTML bilan sahifa yasaydi (sarlavha, ro'yxat, havola, rasm, jadval), o'z AI yordamchisini loyihalaydi, shaxsiy ma'lumot va mualliflik qoidalarini biladi va algoritm, dekompozitsiya, blok-sxema bilan dasturlash mantig'iga birinchi qadam qo'yadi.<br><b>Eslatma:</b> sertifikat imtihoni hozircha olib tashlandi — u kurs oxiriga qo'shiladi.",
+  weeks: [
+    { w: "1-hafta · HTML boshlanishi: frontend, teglar, ro'yxatlar", lessons: [
+      { t: "Frontend nima?", tags: ["hard"], slides: [
+        T(1, "Frontend nima?", "Har kuni saytlarni ochasan. Bugun birinchi marta ortiga o'tib, qanday ishlashini bilib olasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Frontend va backend farqini bilasan</li><li>Brauzer va server qanday «gaplashishini» tushunasan</li><li>Birinchi marta sayt kodini ko'rasan</li></ul>"),
+        L("Ulanish · 5'", "Sirni ochamiz", "<p>Ustoz Google'ni ochib <code>Ctrl+U</code> bosadi — ekran kod bilan to'ladi.</p><div class='box'><p>«Mana shu — Google. Ko'rgan hamma narsang shu matndan yasalgan. Bugun sen ham shunday matn yozasan.»</p></div>"),
+        L("Tushuncha", "Frontend — ko'rinadigan qism", "<div class='box'><p><span class='ac'>Frontend:</span> siz ko'radigan, bosadigan qism — matn, rasm, tugmalar</p><p><span class='ac'>Backend:</span> orqada ishlaydigan, ko'rinmaydigan qism — ma'lumotlar, hisob-kitob</p></div><p>Restoran: frontend — zal va ofitsiant, backend — oshxona.</p>"),
+        L("Tushuncha", "So'rov va javob", "<p>Manzilni yozding → brauzer serverga <span class='ac'>so'rov</span> yubordi → server <span class='ac'>HTML fayl</span> qaytardi → brauzer uni chizdi.</p><div class='box'><p>Sayt «yuklanyapti» — bu ofitsiant yo'lda degani.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Zal va oshxona", "<ul><li>Google'ni ochib Ctrl+U bosamiz — kodni ko'ramiz</li><li>Instagram misolida frontend/backend'ni ajratamiz</li><li>«Sahifa topilmadi» xatosi qachon chiqishini ko'rsatamiz</li></ul>"),
+        L("✍️ Birga · 10'", "Kod izlash", "<span class='role'>👨‍🏫 ustoz bilan</span><p>3 xil saytda Ctrl+U bosib, kod borligini tasdiqlaymiz.</p>"),
+        L("✍️ Mustaqil · 10'", "Detektiv rejimi", "<span class='role'>🧑‍🎓 o'zing</span><p>Sevimli saytingni ochib Ctrl+U bos. Ichidan 3 ta tanish so'z/teg top va nima qilayotganini taxmin qil.</p><div class='box'><p><b>Tekshiruv:</b> 3 narsani topdingmi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...sayt sen uchun sehrli oyna edi. Endi ortiga o'tding: kodini ko'ryapsan, frontend va backend nimaligini bilasan. Internet endi qora quti emas.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Frontend va backend farqi?</li><li>Brauzer serverdan nima oladi?</li><li>Qaysi saytda nima topding?</li></ul>"),
+        L("🏠 Uy vazifa", "Kod ovchisi", "<p>3 xil saytning kodini ochib ko'r (yangiliklar, do'kon, maktab sayti). Uchalasida ham uchraydigan 2 narsani topib kel.</p><p class='ac'>Keyingi dars: teglar va fayl kengaytmalari.</p>")
+      ]},
+      { t: "Taglar va extensionlar", tags: ["hard"], slides: [
+        T(2, "Taglar va extensionlar", "Har bir fayl nomi bilan «kimligini» aytadi. Bugun birinchi HTML faylingni yaratasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Fayl extensioni (kengaytmasi) nima ekanini bilasan</li><li>Teg nima ekanini tushunasan</li><li>To'liq HTML skeletini yozasan</li></ul>"),
+        L("Tushuncha", "Extension — faylning «kimligi»", "<div class='box'><p><code>rasm.jpg</code> — rasm · <code>qoshiq.mp3</code> — musiqa · <code>sahifa.html</code> — veb-sahifa</p></div><p>Kompyuter faylni nomiga emas, <b>kengaytmasiga</b> qarab ochadi.</p>"),
+        L("Tushuncha", "Teg — buyruq emas, belgi", "<p>HTML brauzerga <b>nima qilishni</b> emas, <b>nima ekanini</b> aytadi.</p><div class='box'><p><code>&lt;h1&gt;Salom&lt;/h1&gt;</code> — «bu bosh sarlavha»</p><p><code>&lt;p&gt;Matn&lt;/p&gt;</code> — «bu paragraf»</p></div><p>Ochiluvchi teg + tarkib + yopiluvchi teg. Yopishni unutsang — brauzer chalkashadi.</p>"),
+        L("Tushuncha", "To'liq skelet", "<div class='box'><p><code>&lt;!DOCTYPE html&gt;</code> — «men zamonaviy HTML'man»</p><p><code>&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;/body&gt;&lt;/html&gt;</code></p></div><p><code>&lt;meta charset=&quot;utf-8&quot;&gt;</code> — harflar to'g'ri chiqishi uchun. Bo'lmasa, o'zbekcha matn <b>Ã²'zbekcha</b> bo'lib chiqadi.</p>"),
+        L("👨‍🏫 Demo · 10'", "Noldan sahifagacha", "<ul><li>index.html faylini yaratamiz (kengaytmani to'g'ri yozamiz!)</li><li>skelet + h1 + p yozamiz</li><li>saqlaymiz, brauzerda ochamiz</li><li>charset'ni o'chirib, nima buzilishini ko'ramiz</li></ul>"),
+        L("✍️ Birga · 10'", "Birinchi sahifang", "<span class='role'>👨‍🏫 ustoz bilan</span><p>To'liq skelet + sarlavha + 2 paragrafli sahifa yoz.</p>"),
+        L("✍️ Mustaqil · 10'", "Kasal kodni tuzat", "<span class='role'>🧑‍🎓 o'zing</span><p>Berilgan «kasal» kodda 3 xato bor: yopilmagan teg, noto'g'ri kengaytma, charset yo'q. Uchalasini top va tuzat.</p><div class='box'><p><b>Tekshiruv:</b> 3 xatoni ham topdingmi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...kod sen uchun tartibsiz harflar to'plami edi. Endi to'liq skeletni yoddan yozasan va buzilgan kodni tuzatasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>.html kengaytmasi nima uchun kerak?</li><li>charset nega kerak?</li><li>Teg qanday qismlardan iborat?</li></ul>"),
+        L("🏠 Uy vazifa", "Yoddan yoz", "<p>Darsdagi kodni yopib, HTML skeletini <b>yoddan</b> yoz. Body ichiga o'zbekcha bitta gap yoz va brauzerda och.</p><div class='box'><p><b>Tekshir:</b> yorliqda sarlavha chiqdimi? Harflar to'g'rimi?</p></div>" + MAKET("2-oy-02-taglar-va-extensionlar.png", "Taglar va extensionlar maketi") + "<p class='ac'>Keyingi dars: ro'yxatlar.</p>")
+      ]},
+      { t: "Ro'yxatlar: ul, ol, li", tags: ["hard"], slides: [
+        T(3, "Ro'yxatlar", "Matn — devor bo'lishi mumkin, yoki ro'yxat. Bugun devor va ro'yxat farqini his qilasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Sarlavha darajalarini to'g'ri ishlatasan</li><li>ul, ol, li bilan ro'yxat yozasan</li><li>Nega struktura Google uchun ham muhimligini bilasan</li></ul>"),
+        L("Tushuncha", "Sarlavha darajalari", "<div class='box'><p><code>&lt;h1&gt;</code> — kitob nomi (sahifada <b>bitta</b>!)</p><p><code>&lt;h2&gt;</code> — bob nomi</p><p><code>&lt;h3&gt;</code> — bo'lim nomi</p></div><p>Xato: «katta ko'rinsin» deb h1 ishlatish. Sarlavha — o'lcham emas, <span class='ac'>ma'no</span>. Word'dagi Heading 1, Heading 2 esingdami? Aynan o'sha g'oya.</p>"),
+        L("Tushuncha", "ul, ol, li", "<div class='box'><p><code>&lt;ul&gt;</code> + <code>&lt;li&gt;</code> — tartibsiz ro'yxat (nuqtalar)</p><p><code>&lt;ol&gt;</code> + <code>&lt;li&gt;</code> — tartibli (1, 2, 3)</p></div><p>Qadam-baqadam retsept — <code>ol</code>. Xarid ro'yxati — <code>ul</code>.</p>"),
+        L("Tushuncha", "Nega ma'no muhim?", "<ul><li>Google sahifangni <b>sarlavhalar va ro'yxatlar bo'yicha</b> tushunadi</li><li>Ko'zi ojiz odamning dasturi ularni o'qib beradi</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "Devor matndan hujjatgacha", "<p>Ustoz bir bo'lak «devor matn»ni oladi va sarlavha + ro'yxat bilan bo'laklaydi — o'qilishi qanday o'zgarishini birga ko'ramiz.</p>"),
+        L("✍️ Birga · 10'", "Struktura ber", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Berilgan tartibsiz matnga h2 va ul/li qo'shib, o'qiladigan holga keltir.</p>"),
+        L("✍️ Mustaqil · 10'", "O'z sahifang", "<span class='role'>🧑‍🎓 o'zing</span><p>«Men haqimda» sahifasi yoz: h1 (isming), h2 bo'limlar, 3 qiziqishing — ul ro'yxatida.</p><div class='box'><p><b>Portfolioga:</b> keyingi darslarda shu sahifaga havola, rasm va jadval qo'shib borasan.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...matn devor edi. Endi <b>strukturalangan hujjat</b> yozasan — Google ham, odam ham tushunadigan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Sahifada nechta h1 bo'ladi?</li><li>ul va ol farqi?</li><li>Retsept uchun qaysisi mos?</li></ul>"),
+        L("🏠 Uy vazifa", "Hayvon sahifasi", "<p>Sevimli hayvoning haqida sahifa yasa: h1 — hayvon nomi (bitta!), h2 — bo'limlar (qayerda yashaydi, nima yeydi), ul — kamida 3 fakt.</p>" + MAKET("2-oy-03-royxatlar-ul-ol-li.png", "Ro'yxatlar maketi") + "<p class='ac'>Keyingi dars: havola va iframe.</p>")
+      ]}
+    ]},
+    { w: "2-hafta · HTML: havola, rasm, jadval", lessons: [
+      { t: "Iframe va <a> taglari", tags: ["hard"], slides: [
+        T(4, "Havola va iframe", "Boshqa sahifaga o'tish, yoki boshqa saytni o'zingnikiga joylashtirish — bugun ikkalasini ham qilasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>&lt;a&gt; bilan havola yasaysan</li><li>&lt;iframe&gt; bilan tashqi tarkibni joylashtirasan</li><li>Atribut nima ekanini tushunasan</li></ul>"),
+        L("Tushuncha", "Atribut — tegning sozlamasi", "<div class='box'><p><code>&lt;a href=&quot;https://navi.uz&quot;&gt;NAVI&lt;/a&gt;</code></p></div><p><code>a</code> — teg, <code>href</code> — <span class='ac'>atribut</span> (qayerga?), «NAVI» — ko'rinadigan matn.</p>"),
+        L("Tushuncha", "Ichki va tashqi havola", "<ul><li>Tashqi: <code>href=&quot;https://...&quot;</code> — boshqa saytga</li><li>Ichki: <code>href=&quot;aloqa.html&quot;</code> — o'z saytingdagi boshqa sahifaga</li></ul>"),
+        L("Tushuncha", "iframe — oyna ichidagi oyna", "<div class='box'><p><code>&lt;iframe src=&quot;https://maps.google.com/...&quot;&gt;&lt;/iframe&gt;</code></p></div><p>Boshqa sahifa (xarita, video) o'zingnikiga «oyna» sifatida joylashadi. YouTube'dagi «Ulashish → O'rnatish» tugmasi ham iframe kodini beradi.</p>"),
+        L("👨‍🏫 Demo · 10'", "Bog'laymiz va joylashtiramiz", "<ul><li>Havola qo'yamiz, bosib ko'ramiz</li><li>Ikki sahifani bir-biriga bog'laymiz</li><li>YouTube videoni iframe bilan joylashtiramiz</li></ul>"),
+        L("✍️ Birga · 10'", "Havola qo'sh", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Sahifangga 1 tashqi va 1 ichki havola qo'sh.</p>"),
+        L("✍️ Mustaqil · 10'", "Video joylashtir", "<span class='role'>🧑‍🎓 o'zing</span><p>Sahifangga sevimli videongni (yoki xaritani) iframe bilan joylashtir.</p><div class='box'><p><b>Tekshiruv:</b> video sahifada to'g'ri ko'rinyaptimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...sahifang yakka orol edi. Endi u internetga ulangan — havolalar chiqadi, boshqa saytlarning tarkibini o'zingnikiga joylashtira olasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Atribut nima?</li><li>Ichki va tashqi havola farqi?</li><li>iframe nima uchun ishlatiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Havolalar sahifasi", "<p>Sevimli 3 saytingga havola beruvchi kichik sahifa yasa, birortasiga iframe bilan joylashtirilgan video/xarita qo'sh.</p>" + MAKET("2-oy-04-iframe-va-a-taglari.png", "Iframe va a taglari maketi") + "<p class='ac'>Keyingi dars: rasm qo'yish.</p>")
+      ]},
+      { t: "Rasm qo'yish | img", tags: ["hard"], slides: [
+        T(5, "Rasm qo'yish", "So'z va havoladan keyin — rasm. Bugun sahifang ko'zga ko'rinadigan bo'ladi."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>&lt;img&gt; bilan rasm qo'yasan</li><li>src va alt atributlarini bilasan</li><li>Rasmning alt matni nega majburiyligini tushunasan</li></ul>"),
+        L("Tushuncha", "img — yopilmaydigan teg", "<div class='box'><p><code>&lt;img src=&quot;it.jpg&quot; alt=&quot;Qorda o'ynayotgan qora it&quot;&gt;</code></p></div><ul><li><code>src</code> — rasm qayerda</li><li><code>alt</code> — rasm <b>nima</b>: internet sekin bo'lsa ko'rinadi, ko'zi ojizga o'qib beriladi</li></ul><p class='ac'>alt yozmaslik — dangasalik emas, hurmatsizlik.</p>"),
+        L("Usul", "Rasm qayerdan olinadi", "<div class='box'><p>O'z papkangdan: <code>src=&quot;rasmlar/it.jpg&quot;</code></p><p>Internetdan: <code>src=&quot;https://.../rasm.jpg&quot;</code></p></div>"),
+        L("👨‍🏫 Demo · 10'", "Rasm qo'yamiz", "<ul><li>Rasm qo'yamiz, papka tuzilishini ko'rsatamiz</li><li>src'ni ataylab buzamiz — alt matni chiqadi</li><li>alt yozilmagan rasm bilan solishtiramiz</li></ul>"),
+        L("✍️ Birga · 10'", "Rasm qo'sh", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Sahifangga 1 rasm (yaxshi alt bilan) qo'sh.</p>"),
+        L("✍️ Mustaqil · 10'", "Galereya", "<span class='role'>🧑‍🎓 o'zing</span><p>1-oyda yasagan AI rasmlaringdan mini-galereya qil: 3 rasm, har biriga tavsiflovchi alt.</p><div class='box'><p><b>Tekshiruv:</b> alt matnlaring rasmni ko'rmagan odamga tushunarlimi? Yoningdagiga o'qib ber — u tasavvur qila oldimi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...sahifang faqat matndan iborat edi. Endi rasmlar ko'rinadi. Va sen ko'zi ojiz odam haqida ham o'ylashni o'rganding.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>src va alt farqi?</li><li>alt nega kerak — 2 sabab?</li><li>Rasm qayerdan olinishi mumkin?</li></ul>"),
+        L("🏠 Uy vazifa", "Alt audit", "<p>Bir saytdagi 3 rasmning alt matnini tekshir (kodda qara). Yaxshi yozilganmi? O'zing yaxshiroq variant yozib kel.</p>" + MAKET("2-oy-05-rasm-qoyish-img.png", "Rasm qo'yish maketi") + "<p class='ac'>Keyingi dars: Table — jadval.</p>")
+      ]},
+      { t: "Table", tags: ["hard"], slides: [
+        T(6, "Table", "Ba'zi ma'lumot faqat jadvalda tushunarli. Bugun to'g'ri jadval yozishni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>table, tr, th, td teglarini bilasan</li><li>To'g'ri jadval yozasan</li><li>Jadvalni qachon ishlatmaslikni bilasan</li></ul>"),
+        L("Tushuncha", "Jadval anatomiyasi", "<div class='box'><p><code>&lt;table&gt;</code> — jadval</p><p><code>&lt;tr&gt;</code> — qator · <code>&lt;th&gt;</code> — sarlavha katak · <code>&lt;td&gt;</code> — oddiy katak</p></div><p><code>th</code> — «bu ustun nima haqida» degani. Bu ham <span class='ac'>ma'no</span>: dastur jadvalni shu orqali tushunadi. Excel'dagi jadval esingdami? HTML'da uni teglar bilan quramiz.</p>"),
+        L("⚠️ Qoida", "Jadval — ma'lumot uchun, joylashuv uchun emas", "<div class='box'><p>✅ Dars jadvali, narxlar, natijalar — <b>jadvalli ma'lumot</b></p><p>❌ Sahifani ustunlarga bo'lish uchun jadval — <b>eski, xato usul</b></p></div><p>Joylashuv uchun keyinroq CSS ishlatiladi.</p>"),
+        L("👨‍🏫 Demo · 10'", "Dars jadvali", "<p>Ustoz dars jadvalini to'g'ri th/td bilan yasaydi, qator va ustunlarni tushuntiradi.</p>"),
+        L("✍️ Birga · 10'", "Jadval yoz", "<span class='role'>👨‍🏫 ustoz bilan</span><p>O'z dars jadvalingni to'g'ri th/td bilan yasa.</p>"),
+        L("✍️ Mustaqil · 10'", "Boshqa jadval", "<span class='role'>🧑‍🎓 o'zing</span><p>Boshqa mavzuda jadval yasa (masalan sevimli o'yinlaring statistikasi yoki kunlik rejang).</p><div class='box'><p><b>Tekshiruv:</b> birinchi qatorda th ishlatdingmi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...jadval senga tushunarsiz teglar to'plami edi. Endi to'g'ri jadval yozasan va qachon ishlatmaslikni ham bilasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>th va td farqi?</li><li>Jadvalni qachon ishlatmaslik kerak?</li><li>tr nima?</li></ul>"),
+        L("🏠 Uy vazifa", "Jadval qo'sh", "<p>«Men haqimda» sahifangga mos joyga (jadvalli ma'lumot bo'lsa) jadval qo'sh.</p>" + MAKET("2-oy-07-table.png", "Table maketi") + "<p class='ac'>Keyingi dars: o'z AI yordamching va to'g'ri vositani tanlash.</p>")
+      ]}
+    ]},
+
+    { w: "3-hafta · AI vositalari va xavfsizlik", lessons: [
+      { t: "O'z AI yordamching va to'g'ri vositani tanlash", tags: ["ai", "hard"], slides: [
+        T(7, "O'z AI'ing", "Har ishga bitta AI emas. Bugun vositalarni solishtirasan va o'zingga shaxsiy AI yordamchi loyihalaysan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Custom GPT, Gemini Gems, Copilot kabi «shaxsiy AI»lar nima ekanini bilasan</li><li>Vositani maqsad, narx, maxfiylik va sifat bo'yicha tanlaysan</li><li>AI'ning asosiy cheklovlarini sanab bera olasan</li></ul>"),
+        L("Ulanish · 5'", "Qaysi asbob?", "<p>«Mixni qoqish uchun — bolg'a, yog'ochni kesish uchun — arra. Rasm uchun qaysi AI? Uy vazifani tekshirish uchun-chi?»</p><div class='box'><p>Bitta AI hamma ishga yaramaydi. <span class='ac'>To'g'ri asbobni tanlash</span> — ham ko'nikma.</p></div>"),
+        L("Tushuncha", "Kirish → chiqish xaritasi", "<table><tr><th>Ish</th><th>Misol vositalar</th></tr><tr><td>Matn → matn</td><td>ChatGPT, Claude, Gemini, Copilot</td></tr><tr><td>Matn → rasm</td><td>Canva AI, Adobe Express, Stable Diffusion</td></tr><tr><td>Rasm → matn</td><td>rasmni tasvirlash, matnni o'qish</td></tr><tr><td>Matn → ovoz / video</td><td>ovoz generatorlari, avatar va video AI</td></tr></table>"),
+        L("Tushuncha", "Shaxsiy AI", "<p><span class='ac'>Custom GPT</span> (ChatGPT), <span class='ac'>Gem</span> (Gemini), <span class='ac'>Copilot agenti</span> — doimiy ko'rsatma va fayllar bilan sozlangan AI.</p><div class='box'><p>Bir marta sozlaysan: «Sen 8-sinf o'quvchisi uchun fizika repetitorisan, javobni savol bilan boshlaysan...» — keyin har safar RMKF yozish shart emas.</p></div>"),
+        L("Usul", "Vosita tanlashning 6 savoli", "<ol><li><b>Maqsad:</b> qaysi ishga kerak?</li><li><b>Qulaylik:</b> ishlatish osonmi?</li><li><b>Narx:</b> bepulmi, limiti qancha?</li><li><b>Maxfiylik:</b> ma'lumotim AI'ni o'qitishga ketadimi?</li><li><b>Sifat:</b> natija yaxshimi, xato kammi?</li><li><b>Yosh cheklovi:</b> menga ruxsat bormi?</li></ol>"),
+        L("⚠️ Cheklovlar", "AI qayerda sinadi", "<ul><li><span class='bad'>Hallutsinatsiya</span> — ishonch bilan to'qiydi</li><li><span class='bad'>Noxolislik (bias)</span> — ma'lumotdagi qarashlar natijaga o'tadi</li><li>Bilimi <b>eskirgan</b> bo'lishi mumkin</li><li>Bir savolga har safar <b>boshqa javob</b> beradi</li><li>Internet va kuchli serverlarsiz ishlamaydi</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "Uch vosita — bitta topshiriq", "<p>Ustoz bitta topshiriqni («5-sinf uchun suv aylanishini tushuntir + rasm») 3 xil vositada bajaradi va doskada 6 savol bo'yicha jadval to'ldiradi.</p>"),
+        L("✍️ Birga · 10'", "Sinf repetitori", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Ustoz akkauntida birga Gem yoki GPT yasaymiz: «Kurs atamalari repetitori» — inglizcha atamani so'raydi, o'zbekcha tushuntiradi, 3 ta savol bilan tekshiradi.</p>"),
+        L("✍️ Mustaqil · 10'", "Yordamchingni loyihala", "<span class='role'>🧑‍🎓 o'zing</span><p>Daftarda o'z AI yordamchingni loyihala: <b>nomi</b>, <b>vazifasi</b>, <b>ko'rsatma matni</b> (RMKF bilan) va uni sinash uchun <b>3 ta savol</b>. Ustoz akkauntida sinab ko'r.</p><div class='box'><p><b>Tekshiruv:</b> 3 sinov savolidan nechtasiga kutganingdek javob berdi?</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...«qaysi AI yaxshi?» deb so'rar eding. Endi ishga qarab vositani tanlaysan va o'zingga sozlangan yordamchi loyihalaysan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Custom GPT yoki Gem nima?</li><li>Vosita tanlashning 3 ta savoli?</li><li>AI'ning 2 ta cheklovi?</li></ul>"),
+        L("🏠 Uy vazifa", "Solishtirish jadvali", "<p>3 ta AI vositani 6 savol bo'yicha <b>Excel'da</b> solishtir: har savolga 1–5 ball, jami SUM bilan, g'olib vositani belgila.</p><p class='ac'>Keyingi dars: qonun, mualliflik va shaxsiy ma'lumot.</p>")
+      ]},
+      { t: "Qonun, mualliflik va shaxsiy ma'lumot", tags: ["ai", "soft"], slides: [
+        T(8, "Internet qoidalari", "AI bilan yaratish oson. Lekin bu kimning rasmi? Kimning ma'lumoti? Bugun internetdagi qoidalarni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Shaxsiy ma'lumot nima ekanini va uni AI'ga bermaslikni bilasan</li><li>Mualliflik huquqi va AI asarlari haqida asosiy qoidalarni bilasan</li><li>Maxfiylik sozlamalarini topib o'zgartirasan</li></ul>"),
+        L("Ulanish · 5'", "AI'ga nima yozib bo'lmaydi?", "<p>Sinf 2 daqiqada ro'yxat tuzadi: AI chatiga <b>hech qachon</b> nima yozmaslik kerak?</p><div class='box'><p>Ro'yxatni saqlaymiz — dars oxirida uni to'ldiramiz.</p></div>"),
+        L("Tushuncha", "Shaxsiy ma'lumot (PII)", "<div class='box'><p>To'liq ism + manzil · telefon raqami · pasport ma'lumoti · parol · bank karta raqami · maktab + sinf + rasm <b>birgalikda</b></p></div><p>Xavf: <span class='bad'>shaxsni o'g'irlash va firibgarlik</span>. Bir marta internetga chiqqan ma'lumotni qaytarib bo'lmaydi.</p>"),
+        L("Tushuncha", "Ma'lumoting AI'ni o'qitadimi?", "<ul><li>Ko'p AI xizmatlari suhbatlaringdan modelni o'qitish uchun foydalanishi mumkin</li><li>Buni odatda <span class='ac'>sozlamalarda o'chirish</span> mumkin</li><li>Kompaniyalar xodimlariga ish hujjatlarini ruxsatsiz AI'ga yuklashni taqiqlaydi — ma'lumot sizib chiqmasligi uchun</li></ul>"),
+        L("Tushuncha", "Mualliflik huquqi", "<ul><li>Birovning rasmi, musiqasi, matni — <b>muallifniki</b></li><li>Ba'zi AI modellar mualliflik huquqi bilan himoyalangan ma'lumotlarda o'qitilgan; bu sohadagi qonunlar hali o'zgarib bormoqda</li><li>Qoida: AI ishlatganingni <span class='ac'>ochiq yoz</span> va birovning asarini o'zingniki dema</li></ul>"),
+        L("⚠️ Xavflar", "Deepfake va firibgarlik", "<ul><li><b>Deepfake</b> — haqiqiy odamning soxta video yoki ovozi</li><li>Soxta yangiliklar ishonarli ko'rinadi</li><li>Firibgar ovoz: «Bobo, men nevarangman, tezda pul yubor!»</li></ul><div class='box'><p>Shuning uchun AI natijasini doim <b>inson tekshiradi</b> — sen javobgarsan.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Sozlamalarni topamiz", "<p>Ustoz bitta AI xizmatida maxfiylik sozlamalarini ochib ko'rsatadi: suhbat tarixi, «modelni yaxshilash uchun foydalanish» kabi bandlar va ularni qanday o'chirish.</p>"),
+        L("✍️ Birga · 10'", "Mumkinmi yoki yo'q?", "<span class='role'>👨‍🏫 ustoz bilan</span><p>10 ta gap o'yini: «AI'ga yozsa bo'ladimi?» ✅ yoki ❌. Masalan: «sinfim jadvali», «onamning karta raqami», «insho mavzusi», «do'stimning manzili»...</p>"),
+        L("✍️ Mustaqil · 10'", "Sinf AI kodeksi", "<span class='role'>🧑‍🎓 o'zing</span><p>«Sinfimizning AI kodeksi»ga 5 ta qoida yoz: shaxsiy ma'lumot, mualliflik, halollik, tekshirish, hurmat haqida.</p><div class='box'><p><b>Tekshiruv:</b> har qoidani buzilganini tekshirsa bo'ladimi? «Yaxshi bo'l» — qoida emas.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...AI'ga nima kelsa yozar eding. Endi shaxsiy ma'lumotingni himoya qilasan, mualliflikni hurmat qilasan va soxtani taniysan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Shaxsiy ma'lumotga 3 misol?</li><li>AI yordamida yaratilgan ishni qanday halol belgilaysan?</li><li>Deepfake nega xavfli?</li></ul>"),
+        L("🏠 Uy vazifa", "Sozlamalar tekshiruvi", "<p>O'z telefoningdagi (yoki kattalar bilan birga ularning) bitta AI ilovasida maxfiylik sozlamalarini tekshir. Nimani ko'rding va nimani o'zgartirding — yozib kel.</p><p class='ac'>Keyingi dars: algoritm nima — kompyuterga qanday buyruq beriladi.</p>")
+      ]}
+    ]},
+    { w: "4-hafta · Algoritmik fikrlash: boshlanish", lessons: [
+      { t: "Algoritm nima?", tags: ["hard", "soft"], slides: [
+        T(9, "Algoritm nima?", "Kompyuter juda tez, lekin juda «tushunmas». Bugun unga xatosiz buyruq berishni o'rganasan — kod yozmasdan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Algoritm nima ekanini o'z so'zing bilan tushuntirasan</li><li>Aniq, bir xil tushuniladigan qadamlar yozasan</li><li>Nega AI'ga ham aniq buyruq kerakligini bog'laysan</li></ul>"),
+        L("Ulanish · 5'", "Robot-ustoz", "<p>Ustoz «robot» bo'ladi va <b>faqat aytilganini</b> qiladi. Sinf unga buterbrod yasashni buyuradi: «Nonga yog' sur» — ustoz yog'ni butun qadoq bilan nonga qo'yadi 🙂</p><div class='box'><p>Kulgili — lekin kompyuter aynan shunday ishlaydi: <span class='ac'>sen nima desang, o'shani qiladi</span>, nima demoqchi bo'lganingni emas.</p></div>"),
+        L("Tushuncha", "Algoritm — aniq qadamlar ketma-ketligi", "<div class='box'><p><b>Algoritm</b> — natijaga olib boradigan, <b>aniq</b> va <b>tartibli</b> qadamlar ro'yxati.</p></div><ul><li>Har qadam bir xil tushuniladi</li><li>Tartibi muhim (avval non, keyin yog')</li><li>Oxiri bor — natija bilan tugaydi</li></ul>"),
+        L("Tushuncha", "Algoritm hamma joyda", "<ul><li>Retsept — oshpaz uchun algoritm</li><li>Navigator yo'li — haydovchi uchun algoritm</li><li>Prompt — AI uchun algoritm! RMKF ham aniqlik uchun kerak edi</li></ul><div class='box'><p>Dasturchi — kod yozuvchi emas, <span class='ac'>algoritm o'ylovchi</span>. Kodni bugun AI ham yozadi.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Buterbrodni tuzatamiz", "<p>Ustoz Ulanishdagi buyruqlarni doskaga yozadi. Sinf bilan har bir «tushunmas» qadamni aniqlashtiramiz: qaysi qo'l, qaysi pichoq, qancha yog'.</p>"),
+        L("✍️ Birga · 10'", "Ustozni yo'naltir", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Ko'zi bog'langan «robot» sinfdosh eshikdan doskagacha yetib borishi kerak. Faqat buyruqlar: «1 qadam oldinga», «90° o'ngga». Buyruqlarni oldindan yozing, keyin sinang.</p>"),
+        L("✍️ Mustaqil · 10'", "O'z algoritming", "<span class='role'>🧑‍🎓 o'zing</span><p>Oddiy ish uchun algoritm yoz (choy damlash, telefonni zaryadlash, maktab sumkasini yig'ish) — kamida 8 qadam. Yoningdagi uni «robot» bo'lib, so'zma-so'z bajaradi.</p><div class='box'><p><b>Tekshiruv:</b> «robot» biror joyda adashdimi? O'sha qadamni aniqlashtir.</p></div>"),
+        L("🔎 Kodda top", "Haqiqiy kod qanday ko'rinadi", "<p>AI'dan so'raymiz: «Choy damlash algoritmini JavaScript'da qisqa yoz». Natijada <b>qadamlar ketma-ket</b> yozilganini ko'ramiz — xuddi sening ro'yxatingdek.</p><div class='box'><p>Biz kod yozmaymiz. Biz kodni <b>o'qib</b>, unda o'z algoritmimizni taniymiz.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...«dasturlash — murakkab kod» deb o'ylarding. Endi bilasan: dasturlash — aniq o'ylash. Va sen buni bugun qilding.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Algoritm nima?</li><li>Yaxshi algoritmning 3 belgisi?</li><li>Prompt va algoritm nimasi bilan o'xshash?</li></ul>"),
+        L("🏠 Uy vazifa", "Uydagi algoritm", "<p>Uyda bitta ishni (masalan, tuxum qovurish) 10 qadamli algoritm qilib yoz va kimgadir so'zma-so'z bajartirib ko'r. Qayerda adashdi — yozib kel.</p><p class='ac'>Keyingi dars: katta ishni kichik bo'laklarga bo'lamiz.</p>")
+      ]},
+      { t: "Dekompozitsiya: katta ishni bo'laklash", tags: ["hard", "soft"], slides: [
+        T(10, "Dekompozitsiya", "Katta ish qo'rqitadi. Kichik bo'laklarga bo'lsang — har biri oson. Bugun shu sirni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Katta vazifani kichik, bajarsa bo'ladigan qismlarga bo'lasan</li><li>Qismlarni daraxt ko'rinishida chizasan</li><li>Qaysi qismni AI'ga topshirish mumkinligini ajratasan</li></ul>"),
+        L("Ulanish · 5'", "Filni qanday yeyish mumkin?", "<p>Eski hazil: «Filni qanday yeyish mumkin?» — «Bo'lakma-bo'lak».</p><div class='box'><p>Har qanday katta loyiha — sayt, o'yin, konsert — shunday quriladi: <span class='ac'>bo'lakma-bo'lak</span>.</p></div>"),
+        L("Tushuncha", "Dekompozitsiya (decomposition)", "<p>Katta muammoni kichik muammolarga bo'lish — toki har biri <b>bitta oddiy ish</b> bo'lib qolguncha.</p><div class='box'><p><b>Konsert</b> → dastur · zal · reklama · kostyum<br><b>Reklama</b> → plakat · post · e'lon<br><b>Plakat</b> → shior · rasm · joylash</p></div>"),
+        L("Usul", "Daraxt va 3 savol", "<ul><li>Bu qismni <b>bir kishi bir kunda</b> qila oladimi? Yo'q bo'lsa — yana bo'l</li><li>Qaysi qismlar <b>bir-biriga bog'liq</b> (avval nima, keyin nima)?</li><li>Qaysi qismni <b>AI bajara oladi</b>, qaysi biri faqat inson ishi?</li></ul>"),
+        L("👨‍🏫 Demo · 10'", "«Maktab sayti»ni bo'laymiz", "<p>Ustoz doskada «Maktab sayti» daraxtini chizadi: sahifalar → har sahifaning bo'limlari → har bo'limdagi ishlar. Har bargga belgi qo'yadi: 🤖 AI qila oladi / 🧑 inson qiladi.</p>"),
+        L("✍️ Birga · 10'", "Konsert daraxti", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Guruhlarda «Maktab konserti»ni kamida 20 ta kichik vazifaga bo'lib, daraxt chizamiz.</p>"),
+        L("✍️ Mustaqil · 10'", "O'z loyihang", "<span class='role'>🧑‍🎓 o'zing</span><p>O'zing xohlagan loyihani tanla (o'yin, blog, tug'ilgan kun) va daraxtini chiz: kamida 3 daraja, 12 ta barg. Har bargga 🤖 yoki 🧑 qo'y.</p><div class='box'><p><b>Tekshiruv:</b> har bir barg — bitta oddiy ishmi?</p></div>"),
+        L("🔎 Kodda top", "Kod ham bo'laklardan iborat", "<p>AI'dan oddiy o'yin kodini so'raymiz va unda alohida bo'laklarni (boshlash, o'ynash, natija) topamiz — xuddi daraxtdagi kabi.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...katta ish qo'rqitardi. Endi har qanday loyihani bajarsa bo'ladigan kichik qadamlarga bo'la olasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Dekompozitsiya nima?</li><li>Qachon bo'lishni to'xtatish kerak?</li><li>Daraxtingdagi qaysi ishni AI qila oladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Hafta rejasi", "<p>Keyingi haftadagi katta ishingni (imtihon, musobaqa, uy ishi) daraxt qilib bo'l va har kunga 1-2 bargdan taqsimla.</p><p class='ac'>Keyingi dars: blok-sxemalar — algoritmni rasmda ko'ramiz.</p>")
+      ]},
+      { t: "Blok-sxemalar", tags: ["hard"], slides: [
+        T(11, "Blok-sxemalar", "So'z bilan yozilgan algoritm uzun. Rasm bilan — bir qarashda tushunarli. Bugun algoritmni chizasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Blok-sxemaning asosiy shakllarini bilasan</li><li>Tayyor blok-sxemani o'qiysan</li><li>O'z algoritmingni blok-sxema qilib chizasan</li></ul>"),
+        L("Ulanish · 5'", "Metro xaritasi", "<p>Toshkent metrosini so'z bilan tushuntirish qiyin. Xaritada — bir qarashda tushunarli.</p><div class='box'><p>Blok-sxema — <span class='ac'>algoritmning xaritasi</span>.</p></div>"),
+        L("Tushuncha", "4 ta asosiy shakl", "<div class='box'><p><b>⬭ Oval</b> — boshlanish / tugash</p><p><b>▭ To'rtburchak</b> — harakat («choy qo'y»)</p><p><b>◇ Romb</b> — savol, javobi HA yoki YO'Q («suv qaynadimi?»)</p><p><b>→ Strelka</b> — keyingi qadamga yo'l</p></div>"),
+        L("Tushuncha", "Romb — yo'l ayrilishi", "<p>Rombdan <b>ikkita</b> strelka chiqadi: HA va YO'Q.</p><div class='box'><p>«Suv qaynadimi?» → <span class='good'>HA</span> → «choyni dam qo'y»<br>«Suv qaynadimi?» → <span class='bad'>YO'Q</span> → «1 daqiqa kut» → yana rombga qayt</p></div><p>Ana shu «qaytish» — keyingi darslarda o'rganadigan <span class='ac'>sikl</span>.</p>"),
+        L("👨‍🏫 Demo · 10'", "Ertalab blok-sxemasi", "<p>Ustoz «O'quvchining ertalabi» blok-sxemasini chizadi: uyg'onish → «dars bormi?» (romb) → HA: yig'inish / YO'Q: yana uxlash 🙂 → tugash. Keyin draw.io yoki Canva'da qanday chizishni ko'rsatadi.</p>"),
+        L("✍️ Birga · 10'", "Sxemani o'qi", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Tayyor blok-sxema (masalan, «Bankomatdan pul olish») ekranda. Sinf har bir yo'lni ovoz chiqarib o'qiydi: PIN noto'g'ri bo'lsa nima bo'ladi?</p>"),
+        L("✍️ Mustaqil · 10'", "O'z sxemang", "<span class='role'>🧑‍🎓 o'zing</span><p>9-darsdagi algoritmingni blok-sxemaga aylantir. Kamida 1 ta romb bo'lsin.</p><div class='box'><p><b>Tekshiruv:</b> har rombdan 2 ta strelka chiqdimi? Har yo'l «tugash»ga yetib boradimi?</p></div>"),
+        L("🔎 Kodda top", "Romb kodda qanday ko'rinadi", "<p>AI'ga blok-sxemangni so'z bilan tasvirlab ber va JavaScript kod so'ra. Koddan rombni top — u <code>if</code> so'zi bilan yozilgan bo'ladi.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...algoritm uzun matn edi. Endi uni chizasan, chizilganini o'qiysan — va koddagi o'rnini ham topasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Romb nimani bildiradi?</li><li>Rombdan nechta strelka chiqadi?</li><li>Oval qayerda ishlatiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "O'yin sxemasi", "<p>Sevimli o'yiningning bir qismini blok-sxema qil (masalan, «o'yinchi to'pni urdi → gol bo'ldimi?»). Kamida 2 ta romb.</p><p class='ac'>Keyingi oy: o'zgaruvchilar, shartlar va sikllar.</p>")
+      ]}
+    ]}
+  ]
+};
+
+_M = 3;
+var M3 = {
+  name: "3-oy · Mantiq va algoritmlar",
+  stage: "3-bosqich · Dasturlash mantig'i",
+  short: "O'zgaruvchi, shart, mantiq, sikl, funksiya va xato topish — kod yozmasdan. Oy oxirida AI bilan o'yin yasaymiz.",
+  goal: "<b>Oy natijasi:</b> o'quvchi kod yozmasdan dasturlash asoslarini tushunadi: o'zgaruvchi, shart, mantiq (VA, YOKI, EMAS), sikl, funksiya, xato topish. O'z o'yinining algoritmini chizadi, AI uni yasaydi, o'quvchi tekshiradi.<br><b>Qoida:</b> kodni AI yozadi — o'quvchi har darsda «🔎 Kodda top» qadamida mavzuni haqiqiy kod ichidan topadi.",
+  weeks: [
+    { w: "1-hafta · Ma'lumot va qaror", lessons: [
+      { t: "O'zgaruvchilar va ma'lumot turlari", tags: ["hard"], slides: [
+        T(1, "O'zgaruvchilar", "Har o'yinda ochko, jon va ism bor. Kompyuter ularni qayerda saqlaydi? Bugun bilib olasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>O'zgaruvchini «nomli quti» sifatida tushuntirasan</li><li>Son, matn va HA/YO'Q (mantiqiy) turlarini ajratasan</li><li>Koddan o'zgaruvchini topasan</li></ul>"),
+        L("Ulanish · 5'", "Qutilar", "<p>Ustoz stolga 3 ta quti qo'yadi: «ochko», «ism», «jon». Har biriga qog'oz soladi: <b>0</b>, <b>Ali</b>, <b>3</b>.</p><div class='box'><p>Gol urildi → «ochko» qutisidagi qog'ozni almashtiramiz: endi <b>1</b>. Quti o'sha — ichi <span class='ac'>o'zgardi</span>.</p></div>"),
+        L("Tushuncha", "O'zgaruvchi = nomli quti", "<div class='box'><p><b>Nomi</b> — qutidagi yorliq (ochko)</p><p><b>Qiymati</b> — ichidagi narsa (5)</p></div><p>Dastur ishlaganda qiymat o'zgaradi, nom esa qoladi. Excel'dagi katak esingdami? <code>B3</code> — nom, ichidagi son — qiymat.</p>"),
+        L("Tushuncha", "Ma'lumot turlari", "<div class='box'><p><b>Son (number):</b> 5, 3.14, -10 — hisoblasa bo'ladi</p><p><b>Matn (string):</b> «Ali», «Salom» — qo'shtirnoqda</p><p><b>Mantiqiy (boolean):</b> HA yoki YO'Q (true / false)</p></div><p>«5» va 5 — har xil narsa: biri matn, biri son.</p>"),
+        L("👨‍🏫 Demo · 10'", "O'yin xotirasi", "<p>Ustoz oddiy o'yin uchun o'zgaruvchilar jadvalini tuzadi: <b>Nomi | Turi | Boshlang'ich qiymati</b> (ochko — son — 0, ism — matn — «Ali», o'yin_tugadimi — mantiqiy — YO'Q). Keyin o'yin davomida qiymatlar qanday o'zgarishini ko'rsatadi.</p>"),
+        L("✍️ Birga · 10'", "Qaysi tur?", "<span class='role'>👨‍🏫 ustoz bilan</span><p>12 ta misol: yosh, telefon raqami, «yomg'ir yog'yaptimi», sinf nomi, harorat, parol... Har birining turini aniqlaymiz. Telefon raqami — son yoki matn? Bahslashamiz!</p>"),
+        L("✍️ Mustaqil · 10'", "Ilova xotirasi", "<span class='role'>🧑‍🎓 o'zing</span><p>Sevimli ilovangni tanla (Instagram, o'yin, Telegram) va u saqlaydigan 6 ta o'zgaruvchini jadvalda yoz: nomi, turi, misol qiymat.</p><div class='box'><p><b>Tekshiruv:</b> har 3 tur ham jadvalingda bormi?</p></div>"),
+        L("🔎 Kodda top", "Kodda o'zgaruvchi", "<div class='box'><p><code>let ochko = 0;</code><br><code>let ism = &quot;Ali&quot;;</code><br><code>let tugadi = false;</code></p></div><p><code>let</code> — «yangi quti och» degani. AI yozgan o'yin kodidan 3 ta o'zgaruvchini top va turini ayt.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...ilova ichida nima borligini bilmasding. Endi uning «xotirasini» ko'rasan: nomli qutilar va ularning qiymatlari.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>O'zgaruvchining nomi va qiymati farqi?</li><li>3 ta ma'lumot turi?</li><li>«5» va 5 nima bilan farq qiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Kun davomida", "<p>Bir kun davomida o'zingning 3 ta «o'zgaruvchingni» kuzat (masalan, qadamlar soni, kayfiyat, telefon zaryadi). Ertalab, tushda, kechqurun qiymatini yoz.</p><p class='ac'>Keyingi dars: shartlar — kompyuter qanday qaror qabul qiladi.</p>")
+      ]},
+      { t: "Shartlar: agar / aks holda", tags: ["hard"], slides: [
+        T(2, "Shartlar", "Har kuni yuzlab qaror qabul qilasan: «yomg'ir yog'sa — soyabon olaman». Bugun kompyuterni ham qaror qabul qilishga o'rgatasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>«AGAR ... UNDA ... AKS HOLDA» tuzilmasini yozasan</li><li>Ichma-ich shartlar bilan bir nechta variantni ajratasan</li><li>Koddan <code>if</code> va <code>else</code>'ni topasan</li></ul>"),
+        L("Ulanish · 5'", "O'yin: agar...", "<p>Ustoz aytadi: «AGAR kiyiming qizil bo'lsa — o'rningdan tur, AKS HOLDA — qo'l ko'tar».</p><div class='box'><p>Har kim o'zi qaror qildi — chunki <span class='ac'>shart</span> berildi.</p></div>"),
+        L("Tushuncha", "Shart tuzilmasi", "<div class='box'><p><b>AGAR</b> shart to'g'ri <b>UNDA</b> bu ishni qil<br><b>AKS HOLDA</b> boshqa ishni qil</p></div><p>Shart — doim HA yoki YO'Q bilan javob beriladigan savol. Blok-sxemadagi <b>romb</b> esingdami? Aynan shu.</p>"),
+        L("Tushuncha", "Bir nechta variant", "<div class='box'><p><b>AGAR</b> ball ≥ 86 → «5»<br><b>AKS HOLDA AGAR</b> ball ≥ 71 → «4»<br><b>AKS HOLDA AGAR</b> ball ≥ 56 → «3»<br><b>AKS HOLDA</b> → «2»</p></div><p>Tartib muhim: tekshiruv yuqoridan pastga boradi va birinchi to'g'ri shartda to'xtaydi.</p>"),
+        L("👨‍🏫 Demo · 10'", "Svetofor", "<p>Ustoz svetofor algoritmini yozadi: AGAR qizil → to'xta, AKS HOLDA AGAR sariq → tayyorlan, AKS HOLDA → yur. Keyin tartibni ataylab buzib, nima bo'lishini ko'rsatadi.</p>"),
+        L("✍️ Birga · 10'", "Baho kalkulyatori", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Ballni bahoga aylantiruvchi shartlarni birga yozamiz va 5 ta ball bilan sinaymiz: 90, 71, 70, 55, 100. Chegaradagi sonlar (71, 70) eng muhim!</p>"),
+        L("✍️ Mustaqil · 10'", "Kiyim maslahatchisi", "<span class='role'>🧑‍🎓 o'zing</span><p>Haroratga qarab kiyim maslahat beruvchi algoritm yoz: kamida 4 variant (masalan, 0° dan past, 0–15°, 15–25°, 25° dan yuqori). Blok-sxemasini ham chiz.</p><div class='box'><p><b>Tekshiruv:</b> 0°, 15°, 25° — chegaradagi sonlar qaysi variantga tushadi? Har biri faqat bitta variantgami?</p></div>"),
+        L("🔎 Kodda top", "if va else", "<div class='box'><p><code>if (harorat &lt; 0) { kiy(&quot;palto&quot;); }</code><br><code>else { kiy(&quot;kurtka&quot;); }</code></p></div><p>Mustaqil ishingni AI'ga ber va kod so'ra. Kodda nechta <code>if</code> bor? Ular sening variantlaringga mosmi?</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...kompyuter senga faqat buyruq bajaruvchi edi. Endi uni vaziyatga qarab qaror qabul qilishga o'rgata olasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Shartga qanday javob beriladi?</li><li>Nega shartlar tartibi muhim?</li><li>Kodda shart qaysi so'z bilan boshlanadi?</li></ul>"),
+        L("🏠 Uy vazifa", "Kundalik qarorlar", "<p>Kundalik hayotingdan 3 ta qarorni «AGAR ... UNDA ... AKS HOLDA» shaklida yoz. Bittasida kamida 3 variant bo'lsin.</p><p class='ac'>Keyingi dars: mantiq — VA, YOKI, EMAS.</p>")
+      ]},
+      { t: "Mantiq: VA, YOKI, EMAS", tags: ["hard", "soft"], slides: [
+        T(3, "Mantiq", "«Bilet bor VA 12 yoshdan katta» yoki «bilet bor YOKI taklifnoma bor»? Bir so'z — butunlay boshqa qoida."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>VA (AND), YOKI (OR), EMAS (NOT) operatorlarini ishlatasan</li><li>Rostlik jadvalini to'ldirasan</li><li>Murakkab qoidani to'g'ri mantiq bilan yozasan</li></ul>"),
+        L("Ulanish · 5'", "Kim kira oladi?", "<p>Qoida: «Zalga <b>bilet bor VA forma kiygan</b> o'quvchi kiradi». Ustoz 4 ta o'quvchini chaqiradi: biletli/formali, biletli/formasiz, biletsiz/formali, biletsiz/formasiz. Kim kiradi?</p><p>Endi qoidani «VA» o'rniga «YOKI» qilib almashtiramiz. Kim kiradi?</p>"),
+        L("Tushuncha", "3 ta operator", "<div class='box'><p><b>VA (AND)</b> — <b>ikkalasi ham</b> rost bo'lsa → rost</p><p><b>YOKI (OR)</b> — <b>kamida bittasi</b> rost bo'lsa → rost</p><p><b>EMAS (NOT)</b> — teskarisiga aylantiradi: rost → yolg'on</p></div>"),
+        L("Tushuncha", "Rostlik jadvali", "<table><tr><th>Bilet</th><th>Forma</th><th>VA</th><th>YOKI</th></tr><tr><td>HA</td><td>HA</td><td class='good'>HA</td><td class='good'>HA</td></tr><tr><td>HA</td><td>YO'Q</td><td class='bad'>YO'Q</td><td class='good'>HA</td></tr><tr><td>YO'Q</td><td>HA</td><td class='bad'>YO'Q</td><td class='good'>HA</td></tr><tr><td>YO'Q</td><td>YO'Q</td><td class='bad'>YO'Q</td><td class='bad'>YO'Q</td></tr></table>"),
+        L("👨‍🏫 Demo · 10'", "Parol qoidasi", "<p>Ustoz kuchli parol qoidasini mantiq bilan yozadi: «uzunlik ≥ 12 <b>VA</b> raqam bor <b>VA</b> belgi bor». 1-oydagi parol formulasi esingdami? 5 ta parolni qoida bilan tekshiramiz.</p>"),
+        L("✍️ Birga · 10'", "Qoidani yoz", "<span class='role'>👨‍🏫 ustoz bilan</span><p>3 ta vaziyat uchun mantiqiy qoida yozamiz: «Futbolga chiqish: dars tugagan VA yomg'ir EMAS», «Chegirma: talaba YOKI 65 yoshdan katta», «Signal: eshik ochiq VA uyda hech kim yo'q».</p>"),
+        L("✍️ Mustaqil · 10'", "O'yin qoidalari", "<span class='role'>🧑‍🎓 o'zing</span><p>O'ylab topilgan o'yin uchun 3 ta qoida yoz, har birida VA, YOKI yoki EMAS bo'lsin (masalan, «keyingi bosqich: ochko ≥ 100 VA jon &gt; 0»). Bittasi uchun rostlik jadvalini to'ldir.</p><div class='box'><p><b>Tekshiruv:</b> jadvaldagi 4 qator to'g'rimi? Yoningdagi tekshirsin.</p></div>"),
+        L("🔎 Kodda top", "&& || !", "<div class='box'><p><code>&amp;&amp;</code> — VA · <code>||</code> — YOKI · <code>!</code> — EMAS</p><p><code>if (ochko &gt;= 100 &amp;&amp; jon &gt; 0) { ... }</code></p></div><p>AI yozgan kodda shu belgilarni top va o'zbekchaga «tarjima» qil.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...«va» bilan «yoki» oddiy so'z edi. Endi ular qoidani butunlay o'zgartirishini bilasan va murakkab shartni aniq yozasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>VA qachon rost bo'ladi?</li><li>YOKI qachon yolg'on bo'ladi?</li><li>EMAS nima qiladi?</li></ul>"),
+        L("🏠 Uy vazifa", "Qoidalar ovchisi", "<p>Maktab, uy yoki o'yin qoidalaridan 3 tasini top va ularni VA / YOKI / EMAS bilan qayta yoz.</p><p class='ac'>Keyingi dars: sikllar — kompyuter qanday takrorlaydi.</p>")
+      ]}
+    ]},
+    { w: "2-hafta · Takrorlash va fikrlash", lessons: [
+      { t: "Sikllar: takrorlash", tags: ["hard"], slides: [
+        T(4, "Sikllar", "Bir xil buyruqni 100 marta yozish — zerikarli. Kompyuterga «100 marta takrorla» deyish — aqlli. Bugun shuni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Algoritmdagi takrorlanishlarni topasan</li><li>«N marta takrorla» va «... bo'lguncha takrorla» sikllarini farqlaysan</li><li>Cheksiz sikl xavfini bilasan</li></ul>"),
+        L("Ulanish · 5'", "Raqs algoritmi", "<p>Ustoz raqs buyruqlarini doskaga yozadi: «qarsak, qarsak, sakra, qarsak, qarsak, sakra, qarsak, qarsak, sakra...». Sinf bajaradi.</p><div class='box'><p>Qisqaroq yozsa bo'ladimi? <span class='ac'>«3 marta takrorla: qarsak, qarsak, sakra»</span></p></div>"),
+        L("Tushuncha", "2 xil sikl", "<div class='box'><p><b>N marta takrorla</b> — soni oldindan ma'lum: «10 marta o'tirib-tur»</p><p><b>... bo'lguncha takrorla</b> — soni noma'lum, shartga bog'liq: «suv qaynaguncha kut»</p></div><p>Blok-sxemada sikl — strelka orqaga, rombga qaytadi.</p>"),
+        L("⚠️ Xavf", "Cheksiz sikl", "<p>Agar shart hech qachon bajarilmasa — sikl <span class='bad'>abadiy</span> aylanadi va dastur «qotib qoladi».</p><div class='box'><p>«Qor yog'guncha muzqaymoq ye» — yozda bu algoritm hech qachon tugamaydi 🙂</p></div><p>Har bir siklda chiqish yo'li borligini tekshir.</p>"),
+        L("👨‍🏫 Demo · 10'", "Kvadrat chizamiz", "<p>Ustoz «robot qalam» algoritmini yozadi: «oldinga 5, o'ngga 90°» × 4 = kvadrat. Keyin siklni o'zgartirib (× 3 va 120°) uchburchak, (× 6 va 60°) oltiburchak chizadi.</p>"),
+        L("✍️ Birga · 10'", "Siklni top", "<span class='role'>👨‍🏫 ustoz bilan</span><p>5 ta uzun algoritm berilgan. Har birida takrorlanishni topib, sikl bilan qisqartiramiz. Qaysi biri «N marta», qaysi biri «... bo'lguncha»?</p>"),
+        L("✍️ Mustaqil · 10'", "Naqsh algoritmi", "<span class='role'>🧑‍🎓 o'zing</span><p>Katakli daftarda naqsh (zinapoya, yulduz, panjara) uchun sikl bilan algoritm yoz. Yoningdagi algoritm bo'yicha chizadi — sening chizganingga o'xshadimi?</p><div class='box'><p><b>Tekshiruv:</b> siklingning tugash sharti bormi?</p></div>"),
+        L("🔎 Kodda top", "for va while", "<div class='box'><p><code>for (let i = 0; i &lt; 4; i++) { oldinga(5); ongga(90); }</code> — 4 marta</p><p><code>while (!qaynadi) { kut(1); }</code> — qaynaguncha</p></div><p>AI'dan naqsh kodini so'ra va sikl necha marta aylanishini top.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...takrorlanish uzun ro'yxat edi. Endi uni bitta sikl bilan yozasan — va cheksiz sikldan qochishni bilasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>2 xil sikl farqi?</li><li>Cheksiz sikl nima uchun xavfli?</li><li>Kvadrat uchun nechta takror kerak?</li></ul>"),
+        L("🏠 Uy vazifa", "Hayotdagi sikllar", "<p>Kundalik hayotingdan 3 ta siklni top (tish yuvish, mashq, zinapoya) va har birini «N marta» yoki «... bo'lguncha» shaklida yoz.</p><p class='ac'>Keyingi dars: mantiqiy fikrlash — detektiv bo'lamiz.</p>")
+      ]},
+      { t: "Mulohaza: induksiya va deduksiya", tags: ["soft"], slides: [
+        T(5, "Detektiv fikrlash", "Sherlok Xolms qanday topardi? Bugun ikki xil fikrlash usulini o'rganasan va jumboqlarni yechasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Induksiya va deduksiya farqini bilasan</li><li>Masaladagi noaniqlikni (ikki xil tushunishni) sezasan</li><li>Mantiqiy jumboqni qadam-baqadam yechasan</li></ul>"),
+        L("Ulanish · 5'", "Ketma-ketlikni davom ettir", "<p>2, 4, 8, 16, ... keyingi son? Ko'pchilik 32 deydi. Nega?</p><div class='box'><p>Sen <b>misollardan qoida</b> topding. Bu — <span class='ac'>induksiya</span>. AI ham aynan shunday o'qitiladi (6-dars, 1-oy).</p></div>"),
+        L("Tushuncha", "Ikki yo'l", "<div class='box'><p><b>Induksiya:</b> misollardan → umumiy qoida. «Har kuni quyosh sharqdan chiqdi → doim sharqdan chiqadi»</p><p><b>Deduksiya:</b> qoidadan → aniq xulosa. «Barcha qushlarning qanoti bor. Laylak — qush. Demak, laylakning qanoti bor»</p></div><p>Induksiya xato bo'lishi mumkin (yangi misol qoidani buzadi), deduksiya — qoida to'g'ri bo'lsa, xulosa ham to'g'ri.</p>"),
+        L("Tushuncha", "Noaniqlik", "<p>«Ali Vali bilan uning akasini ko'rdi» — kimning akasi? Ali'ningmi, Vali'ningmi?</p><div class='box'><p>Odam taxmin qiladi. Kompyuter va AI esa <span class='bad'>noto'g'ri taxmin</span> qilishi mumkin. Shuning uchun algoritm va prompt <b>noaniqliksiz</b> yozilishi kerak.</p></div>"),
+        L("👨‍🏫 Demo · 10'", "Jumboqni yechamiz", "<p>Ustoz klassik jumboqni doskada qadam-baqadam yechadi: «3 do'st — Ali, Vali, Sami. Biri futbol, biri shaxmat, biri suzish bilan shug'ullanadi. Ali suzmaydi. Vali shaxmat o'ynamaydi va suzmaydi. Kim nima bilan shug'ullanadi?» — jadval bilan.</p>"),
+        L("✍️ Birga · 10'", "Induksiyami, deduksiyami?", "<span class='role'>👨‍🏫 ustoz bilan</span><p>8 ta xulosani guruhlab chiqamiz: qaysi biri induksiya, qaysi biri deduksiya? Qaysi induksiya xato bo'lib chiqishi mumkin?</p>"),
+        L("✍️ Mustaqil · 10'", "Detektiv kartochkalari", "<span class='role'>🧑‍🎓 o'zing</span><p>3 ta jumboqni yech (ustoz beradi) va har birining yechimini qadam-baqadam yoz. Bonus: o'zing bitta jumboq o'ylab top.</p><div class='box'><p><b>Tekshiruv:</b> yechimingning har qadami oldingisidan kelib chiqyaptimi?</p></div>"),
+        L("🔎 AI bilan", "AI'ni sinab ko'r", "<p>O'z jumbog'ingni AI'ga ber: avval oddiy, keyin «qadam-baqadam yech» (chain-of-thought, 1-oy 8-dars) bilan. Qaysi holatda to'g'ri yechdi?</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...jumboq omadga bog'liq edi. Endi uni tizimli yechasan, noaniqlikni sezasan va AI'ni ham fikrlashga majburlaysan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Induksiya va deduksiya farqi?</li><li>Qaysi biri xato bo'lishi mumkin?</li><li>Noaniq gapga 1 misol keltir.</li></ul>"),
+        L("🏠 Uy vazifa", "Jumboq ustasi", "<p>O'zing jumboq tuzib, 2 kishiga yechtir. Ular qancha vaqtda yechdi? Noaniq joy bo'ldimi?</p><p class='ac'>Keyingi dars: funksiyalar — bir marta yoz, ko'p marta ishlat.</p>")
+      ]},
+      { t: "Funksiyalar: bir marta yoz, ko'p ishlat", tags: ["hard"], slides: [
+        T(6, "Funksiyalar", "Choy damlashni har safar 10 qadamda tushuntirasanmi? Yoki shunchaki «choy damla» deysanmi? Bugun nom berishni o'rganasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Takrorlanadigan qadamlarni bitta nomli blokka yig'asan</li><li>Parametr (kirish) va natija (chiqish) nima ekanini bilasan</li><li>Koddan funksiyani topasan</li></ul>"),
+        L("Ulanish · 5'", "Qisqa buyruq", "<p>Onang: «Choy damla» — sen 10 qadamni o'zing bilasan. Bu 10 qadamning <b>nomi</b> — «choy damlash».</p><div class='box'><p>Funksiya — <span class='ac'>qadamlar to'plamiga berilgan nom</span>. Bir marta o'rganasan, keyin nomini aytish kifoya.</p></div>"),
+        L("Tushuncha", "Parametr — sozlama", "<div class='box'><p><b>choy_damla(</b>tur, shakar<b>)</b></p><p>choy_damla(«ko'k», 0) — shakarsiz ko'k choy</p><p>choy_damla(«qora», 2) — 2 qoshiq shakarli qora choy</p></div><p>Qadamlar bir xil, natija — <b>parametrga qarab</b> har xil.</p>"),
+        L("Tushuncha", "Kirish → funksiya → chiqish", "<div class='box'><p><b>Kirish:</b> 2 va 3 → <b>funksiya:</b> qo'sh → <b>chiqish:</b> 5</p><p><b>Kirish:</b> «Ali» → <b>funksiya:</b> salom_ayt → <b>chiqish:</b> «Salom, Ali!»</p></div><p>Excel'dagi <code>SUM()</code> va <code>AVERAGE()</code> — ham funksiyalar! Qavs ichidagisi — parametr.</p>"),
+        L("👨‍🏫 Demo · 10'", "Robot qalam 2.0", "<p>Ustoz o'tgan darsdagi kvadrat algoritmini <b>kvadrat(o'lcham)</b> funksiyasiga aylantiradi va uni 3 marta har xil o'lcham bilan chaqirib, ichma-ich kvadratlar chizadi.</p>"),
+        L("✍️ Birga · 10'", "Funksiya top", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Uzun algoritmda bir necha marta takrorlangan qismni topamiz, unga nom va parametr beramiz. Masalan, «salomlashish» funksiyasi — kim bilan va qaysi tilda.</p>"),
+        L("✍️ Mustaqil · 10'", "O'yin funksiyalari", "<span class='role'>🧑‍🎓 o'zing</span><p>O'yin uchun 3 ta funksiya loyihala: nomi, parametrlari, nima qiladi, nima qaytaradi. Masalan: <b>ochko_qosh(qancha)</b>, <b>jon_ayir()</b>, <b>golib_tekshir(ochko)</b>.</p><div class='box'><p><b>Tekshiruv:</b> har funksiya faqat <b>bitta</b> ish qiladimi?</p></div>"),
+        L("🔎 Kodda top", "function", "<div class='box'><p><code>function salom_ayt(ism) { return &quot;Salom, &quot; + ism + &quot;!&quot;; }</code></p></div><p>AI'dan funksiyalaringni JavaScript'da yozishni so'ra. Har birida nomini, parametrini va <code>return</code>'ni top.</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...bir xil qadamlarni qayta-qayta yozar eding. Endi ularga nom berasan, sozlama qo'shasan va istalgancha ishlatasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>Funksiya nima?</li><li>Parametr nima uchun kerak?</li><li>Excel'dagi qaysi funksiyalarni bilasan?</li></ul>"),
+        L("🏠 Uy vazifa", "Uydagi funksiyalar", "<p>Uydagi 3 ta ishni funksiya qilib yoz: nomi, parametri, qadamlari. Masalan: <b>non_qizdir(necha_dona)</b>.</p><p class='ac'>Keyingi dars: debugging — xatolarni ovlaymiz.</p>")
+      ]}
+    ]},
+    { w: "3-hafta · Xato topish va loyiha", lessons: [
+      { t: "Debugging: xatoni topish va tuzatish", tags: ["hard", "ai"], slides: [
+        T(7, "Debugging", "Eng zo'r dasturchilar ham xato qiladi. Farqi — ular xatoni tez topadi. Bugun sen ham «xato ovchisi»san."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>Algoritmdagi xatoni qadamma-qadam kuzatib topasan</li><li>Xato turlarini ajratasan: tartib, shart, sikl</li><li>AI'dan xatoni tushuntirishni to'g'ri so'raysan</li></ul>"),
+        L("Ulanish · 5'", "Birinchi «bug»", "<p>1947-yilda kompyuter ichidan haqiqiy kuya (inglizcha «bug» — hasharot) topilgan va u ishni buzgan ekan. O'shandan beri xato — <b>bug</b>, uni tuzatish — <span class='ac'>debugging</span>.</p>"),
+        L("Tushuncha", "3 ta keng tarqalgan xato", "<div class='box'><p><b>Tartib xatosi:</b> «choyni quy» → «suvni qaynat»</p><p><b>Shart xatosi:</b> «ball &gt; 86» — 86 ball «5» olmay qoladi (≥ bo'lishi kerak edi)</p><p><b>Sikl xatosi:</b> 4 o'rniga 3 marta takrorlash yoki cheksiz sikl</p></div>"),
+        L("Usul", "Xato ovlash protokoli", "<ol><li><b>Qayta takrorla:</b> xato doim chiqyaptimi?</li><li><b>Kuzat:</b> har qadamda o'zgaruvchilar qiymatini yozib bor (jadvalda)</li><li><b>Kichrayt:</b> qaysi qadamdan keyin buzilyapti?</li><li><b>Tuzat va qayta sina</b></li></ol>"),
+        L("Usul", "AI'dan qanday so'rash kerak", "<div class='box'><p><span class='bad'>«Kodim ishlamayapti»</span> → AI taxmin qiladi</p><p><span class='good'>«Kutgan natijam: kvadrat. Olganim: uchburchak. Mana kod: ... Xatoni top va nega bunday bo'lganini tushuntir»</span></p></div><p>Formula: <span class='ac'>kutganim + olganim + kod + «tushuntir»</span>.</p>"),
+        L("👨‍🏫 Demo · 10'", "Jonli tergov", "<p>Ustoz «baho kalkulyatori»ga ataylab xato kiritadi. Sinf bilan 5 ta ball bilan kuzatuv jadvalini to'ldiramiz va xatoni topamiz. Keyin AI'dan formula bilan so'raymiz — u ham topdimi?</p>"),
+        L("✍️ Birga · 10'", "5 ta buzilgan algoritm", "<span class='role'>👨‍🏫 ustoz bilan</span><p>Guruhlarda 5 ta «kasal» algoritm (tartib, shart, sikl xatolari). Har birida xatoni top, turini ayt va tuzat.</p>"),
+        L("✍️ Mustaqil · 10'", "AI kodida xato", "<span class='role'>🧑‍🎓 o'zing</span><p>Ustoz bergan, AI yozgan qisqa kodni ishga tushir (yoki tavsifini o'qi). Kutilgan natija bilan solishtir, xatoni formula bilan AI'ga tushuntirib, tuzattir.</p><div class='box'><p><b>Tekshiruv:</b> tuzatilgandan keyin natija kutganingdek bo'ldimi? Xato nima edi — o'z so'zing bilan yoz.</p></div>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...xato chiqsa, «ishlamayapti» der eding. Endi uni kuzatib topasan va AI'ga aniq tushuntirib tuzattirasan.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>3 xil xato turi?</li><li>Kuzatuv jadvali nima uchun kerak?</li><li>AI'dan xatoni so'rash formulasi?</li></ul>"),
+        L("🏠 Uy vazifa", "Kundalik bug", "<p>Hayotingda biror «algoritm» buzilgan holatni yoz (masalan, kech qolish). Xato qaysi qadamda edi va qanday tuzatasan?</p><p class='ac'>Keyingi dars: mini-loyiha — AI bilan o'yin yasaymiz!</p>")
+      ]},
+      { t: "Mini-loyiha: AI bilan o'yin", tags: ["ai", "hard"], slides: [
+        T(8, "AI bilan o'yin", "Oy davomida o'rgangan hamma narsani birlashtirasan: algoritmni sen o'ylaysan, kodni AI yozadi, tekshiruvni sen qilasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>O'yin algoritmini blok-sxema qilib chizasan</li><li>Uni AI'ga aniq topshiriq qilib berasan</li><li>Tayyor o'yin algoritmingga mos ishlashini tekshirasan</li></ul>"),
+        L("Topshiriq", "«Sonni top» o'yini", "<div class='box'><p>Kompyuter 1 dan 100 gacha son o'ylaydi. O'yinchi taxmin qiladi. Kompyuter aytadi: «kattaroq» yoki «kichikroq». Topganda — urinishlar sonini ko'rsatadi.</p></div><p>Unda bor: <span class='ac'>o'zgaruvchi</span> (son, urinish), <span class='ac'>shart</span> (katta/kichik), <span class='ac'>sikl</span> (topguncha), <span class='ac'>funksiya</span> (tekshir).</p>"),
+        L("1-qadam · 10'", "Blok-sxema", "<span class='role'>🧑‍🎓 o'zing</span><p>O'yinning blok-sxemasini chiz: boshlanish → son o'yla → taxmin so'ra → rombda tekshir → ... → tugash. O'zgaruvchilar ro'yxatini ham yoz.</p>"),
+        L("2-qadam · 10'", "AI'ga topshiriq", "<span class='role'>🧑‍🎓 o'zing</span><p>RMKF bilan prompt yoz: «Sen tajribali dasturchisan. Mana mening o'yin algoritmim: ... Uni bitta HTML fayl qilib yoz, o'zbekcha matnlar bilan». Natijani brauzerda och.</p>"),
+        L("3-qadam · 10'", "Tekshiruv", "<span class='role'>🧑‍🎓 o'zing</span><p>O'yinni 5 marta o'yna va <b>test jadvali</b>ni to'ldir: Taxmin | Kutganim | Olganim | ✅/❌. Chegaralarni ham sina: 1, 100, 0, 101, harf.</p><div class='box'><p>Xato topilsa — 7-darsdagi formula bilan AI'ga tuzattir.</p></div>"),
+        L("4-qadam · 10'", "Kodda top", "<span class='role'>🧑‍🎓 o'zing</span><p>AI yozgan koddan topib, rangli qalam bilan belgilab chiq (yoki skrinshotda): o'zgaruvchilar, <code>if</code>, sikl, funksiya. Har birining yoniga blok-sxemangdagi joyini yoz.</p>"),
+        L("Bonus", "Tezkorlar uchun", "<ul><li>Urinishlar chegarasi qo'sh (7 urinishda topa olmasang — yutqazding)</li><li>Eng yaxshi natijani saqla</li><li>Qiyinlik darajasi: 1–10, 1–100, 1–1000</li></ul><p>Har yangilikni avval blok-sxemaga qo'sh, keyin AI'ga ber!</p>"),
+        L("🏆 Bugungi g'alaba", "50 daqiqa oldin...", "<p class='big'>...o'yin yaratish dasturchilar ishi edi. Endi sen o'z o'yiningning algoritmini o'ylab, AI bilan yasading va uni sinab chiqding.</p>"),
+        L("🎫 Chiqish chiptasi", "3 savol", "<ul><li>O'yiningda qaysi o'zgaruvchilar bor?</li><li>Test jadvalida qanday xato topding?</li><li>Blok-sxema AI'ga topshiriq berishda qanday yordam berdi?</li></ul>"),
+        L("🏠 Uy vazifa", "Tayyorlan", "<p>O'yiningni tugat va oila yoki do'stlaringga o'ynat. Ular nima dedi? Keyingi dars uchun 2 daqiqalik taqdimot tayyorla: blok-sxema → o'yin → topilgan xato.</p><p class='ac'>Keyingi dars: o'yinlarni ko'rsatamiz + oy testi.</p>")
+      ]},
+      { t: "Ko'rsatish kuni va oy testi", tags: ["soft"], slides: [
+        T(9, "Ko'rsatish kuni", "Bir oy oldin «o'zgaruvchi» so'zini bilmasding. Bugun o'z o'yiningni ko'rsatasan va qanday ishlashini tushuntirasan."),
+        L("🎯 Maqsad", "Dars oxirida sen...", "<ul><li>O'z ishingni 2 daqiqada aniq taqdim etasan</li><li>Boshqalarning ishiga foydali fikr bildirasan</li><li>Oy mavzularini test bilan tekshirasan</li></ul>"),
+        L("Tartib", "Bugungi reja", "<div class='box'><p><b>25'</b> — taqdimotlar (har biri 2 daqiqa)<br><b>15'</b> — oy testi<br><b>10'</b> — natijalar va refleksiya</p></div>"),
+        L("Taqdimot · 25'", "2 daqiqalik taqdimot", "<ol><li>Blok-sxemamni ko'rsataman (30 soniya)</li><li>O'yinni jonli o'ynab ko'rsataman (45 soniya)</li><li>Qanday xato topdim va qanday tuzatdim (30 soniya)</li><li>Koddan bitta shart yoki siklni ko'rsataman (15 soniya)</li></ol>"),
+        L("Baholash", "Tinglovchilar uchun", "<p>Har taqdimotdan keyin 1 ta tinglovchi aytadi:</p><div class='box'><p>⭐ Menga yoqdi: ...<br>💡 Taklifim: ...</p></div><p>Fikr — shaxsga emas, ishga.</p>"),
+        L("📝 Test · 15'", "Oy testi", "<p>20 ta savol: o'zgaruvchi, ma'lumot turi, shart, VA/YOKI/EMAS, sikl, induksiya/deduksiya, funksiya, debugging. Ba'zi savollarda kod bo'lagi beriladi — undan mavzuni top.</p>"),
+        L("🏆 Oylik g'alaba", "Bir oy oldin...", "<p class='big'>...dasturlash sen uchun tushunarsiz kod edi. Endi dasturning «miyasini» tushunasan: o'zgaruvchi, shart, sikl, funksiya. Kodni AI yozadi — lekin uni boshqaradigan va tekshiradigan sensan.</p>"),
+        L("🎫 Chiqish chiptasi", "Refleksiya", "<ul><li>Oyning eng qiyin mavzusi?</li><li>Eng qiziq darsi?</li><li>O'yiningga yana nima qo'shmoqchisan?</li></ul>"),
+        L("🔜 Davomi", "Keyingi oy", "<p>Kurs davom etadi: ma'lumotlar bilan ishlash va avtomatlashtirish.</p><p class='ac'>O'yiningni portfolioga qo'sh!</p>")
+      ]}
+    ]}
+  ]
+};
+var SOON = [
+  { name: "4–6-oylar · Davomi", stage: "Keyingi bosqichlar", short: "Ma'lumotlar va avtomatlashtirish, saytlar qanday ishlaydi, yakuniy AI loyiha va sertifikat imtihoni.", soon: true }
+];
+var MONTHS = [M1, M2, M3];
+
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function lessonsOf(m) { var a = []; m.weeks.forEach(function (w) { a = a.concat(w.lessons); }); return a; }
+var TAGNAME = { ai: 'AI', hard: 'Hard', soft: 'Soft', exam: 'Imtihon' };
+var app = document.getElementById('app');
+
+function home() {
+  var h = "<div class='top'><a class='back' href='/teacher'>‹ Ustoz paneli</a></div><div class='top'><div><h1>AI va IT asoslari — metodika</h1><p>12–17 yosh · 6 oy · har dars 50 daqiqa. Oyni tanla → darsni tanla.</p></div></div><div class='grid'>";
+  MONTHS.forEach(function (m, i) {
+    h += "<div class='card' data-m='" + i + "'><div class='stage'>" + esc(m.stage) + "</div><h3>" + esc(m.name) + "</h3><p>" + esc(m.short) + "</p><div class='meta'>" + lessonsOf(m).length + " dars · tayyor ✓</div></div>";
+  });
+  SOON.forEach(function (m) {
+    h += "<div class='card soon'><div class='stage'>" + esc(m.stage) + "</div><h3>" + esc(m.name) + "</h3><p>" + esc(m.short) + "</p><div class='meta'>tayyorlanmoqda</div></div>";
+  });
+  app.innerHTML = h + "</div>";
+  app.querySelectorAll('.card[data-m]').forEach(function (c) { c.onclick = function () { month(+c.dataset.m); }; });
+  window.scrollTo(0, 0);
+}
+
+function month(mi) {
+  var m = MONTHS[mi], n = 0;
+  var h = "<div class='top'><span class='back' id='back'>‹ Oylar</span><span class='crumb'>" + esc(m.stage) + "</span></div>";
+  h += "<div class='top'><div><h1>" + esc(m.name) + "</h1></div></div>";
+  h += "<div class='goalbar'><b>Ritm:</b> Ulanish 5' → Tushuncha 10' → Demo 10' → Birga 10' → Mustaqil 10' → G'alaba 5'</div>";
+  h += "<div class='goalbar'>" + m.goal + "</div>";
+  m.weeks.forEach(function (w, wi) {
+    h += "<div class='weekbar'>" + esc(w.w) + "</div>";
+    w.lessons.forEach(function (l, li) {
+      n++;
+      var tags = (l.tags || []).map(function (t) { return "<span class='tag " + t + "'>" + TAGNAME[t] + "</span>"; }).join('');
+      h += "<div class='lrow' data-w='" + wi + "' data-l='" + li + "'><div class='num'>" + n + "</div><div><h4>" + esc(l.t) + "</h4><small>" + l.slides.length + " slayd · 50 daqiqa</small></div><div class='tags'>" + tags + "</div></div>";
+    });
+  });
+  app.innerHTML = h;
+  document.getElementById('back').onclick = home;
+  app.querySelectorAll('.lrow').forEach(function (r) {
+    r.onclick = function () { play(m.weeks[+r.dataset.w].lessons[+r.dataset.l]); };
+  });
+  window.scrollTo(0, 0);
+}
+
+var cur = 0, total = 0;
+function play(lesson) {
+  var box = document.getElementById('slides'), h = '';
+  lesson.slides.forEach(function (s) {
+    if (s.title) h += "<div class='slide title'><div class='k'>" + esc(s.stage) + "</div><h2>" + esc(s.t) + "</h2><p>" + esc(s.hook) + "</p></div>";
+    else h += "<div class='slide'><div class='k'>" + esc(s.k) + "</div><h2>" + esc(s.h) + "</h2>" + s.b + "</div>";
+  });
+  box.innerHTML = h;
+  total = lesson.slides.length; cur = 0;
+  document.getElementById('player').classList.add('on');
+  show();
+}
+function show() {
+  var sl = document.querySelectorAll('#slides .slide');
+  sl.forEach(function (s, i) { s.classList.toggle('on', i === cur); });
+  if (sl[cur]) sl[cur].scrollTop = 0;
+  document.getElementById('pcount').textContent = (cur + 1) + ' / ' + total;
+  document.getElementById('pbar').style.width = ((cur + 1) / total * 100) + '%';
+}
+function go(d) { cur = Math.max(0, Math.min(total - 1, cur + d)); show(); }
+function closeP() { document.getElementById('player').classList.remove('on'); }
+document.getElementById('pnext').onclick = function () { go(1); };
+document.getElementById('pprev').onclick = function () { go(-1); };
+document.getElementById('pclose').onclick = closeP;
+document.addEventListener('keydown', function (e) {
+  if (!document.getElementById('player').classList.contains('on')) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+  else if (e.key === 'Escape') closeP();
+});
+home();
+</script>
+</body>
+</html>
