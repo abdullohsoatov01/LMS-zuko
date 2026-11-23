@@ -1,12 +1,16 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
-import { db, type AttendanceStatus, type ClassRow } from "@/lib/db";
+import { db, type AttendanceStatus, type ClassRow, type ClassSessionRow, type StudentEventKind } from "@/lib/db";
+import { findLesson, getCourses } from "@/lib/courses";
+import { escapeTg, notifyParents, pushToClasses } from "@/lib/notify";
+import { telegramBotUsername } from "@/lib/telegram";
 import { ATTENDANCE_XP, todayString } from "@/lib/gamification";
-import { USERNAME_RE, generatePassword, usernameBase } from "@/lib/credentials";
-import { hashPassword } from "@/lib/session";
+import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
+import { encryptPassword, hashPassword } from "@/lib/session";
 
 export type NewStudent = { full_name: string; username: string; password: string };
 export type StudentFormValues = {
@@ -14,7 +18,7 @@ export type StudentFormValues = {
   last_name: string;
   parent_phone: string;
   phone: string;
-  username: string;
+  age: string;
 };
 export type ActionState =
   | { error?: string; ok?: boolean; created?: NewStudent; values?: StudentFormValues }
@@ -38,14 +42,51 @@ async function ownStudent(teacherId: string, studentId: string) {
   return data;
 }
 
-export async function createClass(_: ActionState, form: FormData): Promise<ActionState> {
-  const teacher = await requireTeacher();
+/** Reads the group form shared by "new group" and the group's settings tab. */
+function parseGroup(form: FormData): { error: string } | { row: Record<string, unknown> } {
   const name = String(form.get("name") ?? "").trim();
   if (name.length < 1 || name.length > 60) return { error: "Guruh nomini yozing (60 belgigacha)." };
-  const { error } = await db().from("classes").insert({ name, teacher_id: teacher.id });
-  if (error) return { error: error.message };
+  const days = [...new Set(form.getAll("days").map(Number))].filter((d) => d >= 1 && d <= 7).sort();
+  if (days.length === 0) return { error: "Dars kunlarini tanlang." };
+  const startTime = String(form.get("start_time") ?? "").trim();
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return { error: "Dars boshlanish vaqtini kiriting (masalan 14:00)." };
+  const duration = Number(form.get("duration_min"));
+  const room = String(form.get("room") ?? "").trim().slice(0, 40);
+  const courseId = String(form.get("course_id") ?? "").trim().slice(0, 80);
+  const startDate = String(form.get("start_date") ?? "").trim();
+  if (startDate && !DATE_RE.test(startDate)) return { error: "Boshlanish sanasi noto'g'ri." };
+  const fee = Number(String(form.get("monthly_fee") ?? "").replace(/\D/g, "") || 0);
+  if (fee > 100_000_000) return { error: "Oylik to'lov juda katta." };
+  // Charging starts from the chosen month; when a fee is first entered it defaults to this month.
+  const billingStart = String(form.get("billing_start") ?? "").trim();
+  if (billingStart && !/^\d{4}-(0[1-9]|1[0-2])$/.test(billingStart)) return { error: "To'lov boshlanadigan oy noto'g'ri." };
+  return {
+    row: {
+      name,
+      days,
+      start_time: startTime,
+      duration_min: duration >= 15 && duration <= 300 ? duration : 90,
+      room: room || null,
+      course_id: courseId || null,
+      start_date: startDate || null,
+      monthly_fee: fee,
+      billing_start: billingStart || (fee > 0 ? todayString().slice(0, 7) : null),
+    },
+  };
+}
+
+export async function createClass(_: ActionState, form: FormData): Promise<ActionState> {
+  const teacher = await requireTeacher();
+  const parsed = parseGroup(form);
+  if ("error" in parsed) return { error: parsed.error };
+  const { data, error } = await db()
+    .from("classes")
+    .insert({ ...parsed.row, teacher_id: teacher.id })
+    .select("id")
+    .single();
+  if (error) return { error: isMissingColumn(error) ? MISSING_COLUMN : error.message };
   revalidatePath("/teacher");
-  return { ok: true };
+  redirect(`/teacher/groups/${data.id}/new`);
 }
 
 export async function deleteClass(classId: string) {
@@ -57,6 +98,18 @@ export async function deleteClass(classId: string) {
   redirect("/teacher");
 }
 
+const MISSING_COLUMN = "Bazaga yangi ustunlar qo'shilmagan: supabase/schema.sql faylini Supabase SQL Editor'da qayta ishga tushiring.";
+
+/** Postgres "undefined column" / PostgREST "column not in schema cache". */
+function isMissingColumn(error: { code?: string } | null) {
+  return error?.code === "42703" || error?.code === "PGRST204";
+}
+
+/**
+ * Adds a student to a group. The login is the student's own phone number, or the parent's when the
+ * student has none (9 digits, without +998); every student starts with the password 1234.
+ * Siblings sharing a parent's phone get "901234567-2", "-3"…
+ */
 export async function addStudent(_: ActionState, form: FormData): Promise<ActionState> {
   const teacher = await requireTeacher();
   const classId = String(form.get("class_id") ?? "");
@@ -68,68 +121,201 @@ export async function addStudent(_: ActionState, form: FormData): Promise<Action
     last_name: field("last_name"),
     parent_phone: field("parent_phone"),
     phone: field("phone"),
-    username: field("username").toLowerCase(),
+    age: field("age"),
   };
-  const fail = (error: string): ActionState => ({ error, values });
+  const result = await insertStudent(classId, values);
+  if ("error" in result) return { error: result.error, values };
+  revalidatePath(`/teacher/groups/${classId}`);
+  return { created: result.created };
+}
 
+/** Validates and saves one student. Shared by the add form and the Excel import. */
+async function insertStudent(
+  classId: string,
+  values: StudentFormValues,
+): Promise<{ error: string } | { created: NewStudent }> {
+  const fail = (error: string) => ({ error });
   if (!values.first_name || !values.last_name) return fail("Ism va familiyani kiriting.");
   if (values.first_name.length > 40 || values.last_name.length > 40) return fail("Ism yoki familiya juda uzun.");
 
   const parentPhone = normalizePhone(values.parent_phone);
   const phone = normalizePhone(values.phone);
   if (parentPhone === false || phone === false) return fail("Telefon raqami 9 ta raqamdan iborat bo'lsin: 90 123 45 67");
-
-  let username = values.username;
-  if (username) {
-    if (!USERNAME_RE.test(username)) {
-      return fail("Foydalanuvchi nomi 3–32 belgi: lotin harflari, raqamlar, nuqta yoki chiziqcha.");
-    }
-    const { data: taken } = await db().from("users").select("id").eq("username", username).maybeSingle();
-    if (taken) return fail("Bu foydalanuvchi nomi band. Boshqasini yozing yoki bo'sh qoldiring.");
-  } else {
-    const base = usernameBase(`${values.first_name} ${values.last_name}`);
-    const { data: similar } = await db().from("users").select("username").like("username", `${base}%`);
-    const taken = new Set((similar ?? []).map((u) => u.username as string));
-    username = base;
-    for (let n = 2; taken.has(username); n++) username = `${base}${n}`;
+  if (!phone && !parentPhone) {
+    return fail("Kamida bitta telefon raqamini kiriting: o'quvchining o'zi yoki ota-onasiniki. Login shu raqam bo'ladi.");
   }
 
-  const typedPassword = String(form.get("password") ?? "");
-  if (typedPassword && typedPassword.length < 6) return fail("Parol kamida 6 belgidan iborat bo'lsin.");
-  const password = typedPassword || generatePassword();
+  let birthYear: number | null = null;
+  if (values.age) {
+    const age = Number(values.age);
+    if (!Number.isInteger(age) || age < 5 || age > 70) return fail("Yoshni 5 dan 70 gacha son bilan yozing.");
+    birthYear = new Date().getFullYear() - age;
+  }
 
+  const base = phoneLogin((phone || parentPhone) as string);
+  const { data: similar } = await db().from("users").select("username").like("username", `${base}%`);
+  const taken = new Set((similar ?? []).map((u) => u.username as string));
+  let username = base;
+  for (let n = 2; taken.has(username); n++) username = `${base}-${n}`;
+
+  const password = DEFAULT_PASSWORD;
   const fullName = `${values.first_name} ${values.last_name}`;
-  const { error } = await db().from("users").insert({
-    role: "student",
-    username,
-    full_name: fullName,
-    phone,
-    parent_phone: parentPhone,
-    class_id: classId,
-    password_hash: hashPassword(password),
-  });
+  const { data, error } = await db()
+    .from("users")
+    .insert({
+      role: "student",
+      username,
+      full_name: fullName,
+      phone,
+      parent_phone: parentPhone,
+      birth_year: birthYear,
+      class_id: classId,
+      password_hash: hashPassword(password),
+      password_enc: encryptPassword(password),
+      parent_token: randomBytes(18).toString("base64url"),
+    })
+    .select("id")
+    .single();
   if (error) {
-    return fail(error.code === "23505" ? "Bu foydalanuvchi nomi band." : "Saqlab bo'lmadi: " + error.message);
+    if (isMissingColumn(error)) return fail(MISSING_COLUMN);
+    return fail(error.code === "23505" ? "Bu login band, qaytadan urinib ko'ring." : "Saqlab bo'lmadi: " + error.message);
   }
-
-  revalidatePath(`/teacher/groups/${classId}`);
+  await logEvent({ user_id: data.id, kind: "joined", to_class: classId });
   return { created: { full_name: fullName, username, password } };
 }
 
-/** "90 123 45 67" or "+998901234567" → "+998901234567"; empty → null; anything else → false. */
-function normalizePhone(raw: string): string | null | false {
-  let digits = raw.replace(/\D/g, "");
-  if (!digits) return null;
-  if (digits.length === 12 && digits.startsWith("998")) digits = digits.slice(3);
-  return digits.length === 9 ? `+998${digits}` : false;
+export type ImportRow = StudentFormValues;
+export type ImportResult = { row: number; name: string; username?: string; error?: string }[];
+
+/** Adds many students at once (from an Excel sheet). Each row is saved or reported on its own. */
+export async function importStudents(classId: string, rows: ImportRow[]): Promise<ImportResult> {
+  const teacher = await requireTeacher();
+  await ownClass(teacher.id, classId);
+  const results: ImportResult = [];
+  for (const [i, raw] of rows.slice(0, 300).entries()) {
+    const values = Object.fromEntries(
+      Object.entries(raw).map(([k, v]) => [k, String(v ?? "").trim().slice(0, 60)]),
+    ) as StudentFormValues;
+    const r = await insertStudent(classId, values);
+    const name = `${values.first_name} ${values.last_name}`.trim() || "—";
+    results.push("error" in r ? { row: i + 1, name, error: r.error } : { row: i + 1, name, username: r.created.username });
+  }
+  revalidatePath(`/teacher/groups/${classId}`);
+  revalidatePath("/teacher");
+  return results;
 }
 
+/** Puts the student's password back to the common 1234. */
 export async function resetStudentPassword(studentId: string) {
   const teacher = await requireTeacher();
-  await ownStudent(teacher.id, studentId);
-  const password = generatePassword();
-  await db().from("users").update({ password_hash: hashPassword(password) }).eq("id", studentId);
+  const student = await ownStudent(teacher.id, studentId);
+  const password = DEFAULT_PASSWORD;
+  await db()
+    .from("users")
+    .update({ password_hash: hashPassword(password), password_enc: encryptPassword(password) })
+    .eq("id", studentId);
+  revalidatePath(`/teacher/groups/${student.class_id}`);
   return { password };
+}
+
+async function logEvent(row: {
+  user_id: string;
+  kind: StudentEventKind;
+  from_class?: string | null;
+  to_class?: string | null;
+  note?: string;
+}) {
+  await db()
+    .from("student_events")
+    .insert({ ...row, note: (row.note ?? "").slice(0, 300), date: todayString() });
+}
+
+function refreshStudent(...classIds: (string | null | undefined)[]) {
+  for (const id of classIds) if (id) revalidatePath(`/teacher/groups/${id}`);
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/payments");
+}
+
+/** Moves a student to another of the teacher's groups; their XP and results go with them. */
+export async function moveStudent(studentId: string, toClassId: string, note = "") {
+  const teacher = await requireTeacher();
+  const student = await ownStudent(teacher.id, studentId);
+  await ownClass(teacher.id, toClassId);
+  if (toClassId === student.class_id) return;
+  await db().from("users").update({ class_id: toClassId }).eq("id", studentId);
+  await logEvent({ user_id: studentId, kind: "moved", from_class: student.class_id, to_class: toClassId, note });
+  refreshStudent(student.class_id, toClassId);
+}
+
+/** Frozen: stays in the group, but is left out of roll call and isn't charged for months that start frozen. */
+export async function setStudentFrozen(studentId: string, frozen: boolean, note = "") {
+  const teacher = await requireTeacher();
+  const student = await ownStudent(teacher.id, studentId);
+  await db()
+    .from("users")
+    .update({ status: frozen ? "frozen" : "active" })
+    .eq("id", studentId);
+  await logEvent({ user_id: studentId, kind: frozen ? "frozen" : "unfrozen", from_class: student.class_id, note });
+  refreshStudent(student.class_id);
+}
+
+/** Left: moves to the group's archive and can no longer log in. Nothing is deleted. */
+export async function markStudentLeft(studentId: string, note = "") {
+  const teacher = await requireTeacher();
+  const student = await ownStudent(teacher.id, studentId);
+  await db().from("users").update({ status: "left" }).eq("id", studentId);
+  await logEvent({ user_id: studentId, kind: "left", from_class: student.class_id, note });
+  refreshStudent(student.class_id);
+}
+
+/** Brings an archived student back, into the same or another group. */
+export async function returnStudent(studentId: string, toClassId: string) {
+  const teacher = await requireTeacher();
+  const student = await ownStudent(teacher.id, studentId);
+  await ownClass(teacher.id, toClassId);
+  await db().from("users").update({ status: "active", class_id: toClassId }).eq("id", studentId);
+  await logEvent({ user_id: studentId, kind: "returned", from_class: student.class_id, to_class: toClassId });
+  refreshStudent(student.class_id, toClassId);
+}
+
+/** The parent cabinet path of a student; students added before tokens existed get one now. */
+export async function getParentLink(studentId: string) {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const { data } = await db().from("users").select("parent_token").eq("id", studentId).single();
+  let token = data?.parent_token as string | null;
+  if (!token) {
+    token = randomBytes(18).toString("base64url");
+    await db().from("users").update({ parent_token: token }).eq("id", studentId);
+  }
+  return `/p/${token}`;
+}
+
+/**
+ * The Telegram link for a student's parent: t.me/<bot>?start=<parent_token>. Opening it starts the bot,
+ * which links that chat to exactly this student (see /api/telegram) and sends the cabinet button.
+ */
+export async function getBotLink(studentId: string): Promise<{ url?: string; linked?: number; error?: string }> {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const bot = await telegramBotUsername();
+  if (!bot) return { error: "Telegram bot ulanmagan: «Telegram bot» sahifasidagi qadamlarni bajaring." };
+  const path = await getParentLink(studentId);
+  const token = path.replace("/p/", "");
+  const { count } = await db()
+    .from("telegram_links")
+    .select("chat_id", { count: "exact", head: true })
+    .eq("user_id", studentId);
+  return { url: `https://t.me/${bot}?start=${token}`, linked: count ?? 0 };
+}
+
+/** Makes the old parent link stop working and returns a new one. */
+export async function renewParentLink(studentId: string) {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const token = randomBytes(18).toString("base64url");
+  await db().from("users").update({ parent_token: token }).eq("id", studentId);
+  return `/p/${token}`;
 }
 
 export async function deleteStudent(studentId: string) {
@@ -144,25 +330,11 @@ export async function updateGroup(_: ActionState, form: FormData): Promise<Actio
   const classId = String(form.get("class_id") ?? "");
   await ownClass(teacher.id, classId);
 
-  const name = String(form.get("name") ?? "").trim();
-  if (name.length < 1 || name.length > 60) return { error: "Guruh nomini yozing (60 belgigacha)." };
-  const days = [...new Set(form.getAll("days").map(Number))].filter((d) => d >= 1 && d <= 7).sort();
-  const startTime = String(form.get("start_time") ?? "").trim();
-  if (startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return { error: "Vaqtni 18:00 ko'rinishida yozing." };
-  const duration = Number(form.get("duration_min"));
-  const room = String(form.get("room") ?? "").trim().slice(0, 40);
+  const parsed = parseGroup(form);
+  if ("error" in parsed) return { error: parsed.error };
 
-  const { error } = await db()
-    .from("classes")
-    .update({
-      name,
-      days,
-      start_time: startTime || null,
-      duration_min: duration >= 15 && duration <= 300 ? duration : 90,
-      room: room || null,
-    })
-    .eq("id", classId);
-  if (error) return { error: "Saqlab bo'lmadi: " + error.message };
+  const { error } = await db().from("classes").update(parsed.row).eq("id", classId);
+  if (error) return { error: isMissingColumn(error) ? MISSING_COLUMN : "Saqlab bo'lmadi: " + error.message };
 
   revalidatePath(`/teacher/groups/${classId}`);
   revalidatePath("/teacher");
@@ -171,11 +343,19 @@ export async function updateGroup(_: ActionState, form: FormData): Promise<Actio
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Sets (or clears, with null) one student's attendance and moves their XP by the difference. */
-async function writeAttendance(classId: string, studentId: string, date: string, status: AttendanceStatus | null) {
+/**
+ * Sets (or clears, with null) one student's attendance and moves their XP by the difference.
+ * Returns the status it had before, so callers can tell whether it really changed.
+ */
+async function writeAttendance(
+  classId: string,
+  studentId: string,
+  date: string,
+  status: AttendanceStatus | null,
+): Promise<AttendanceStatus | null> {
   const { data: existing } = await db()
     .from("attendance")
-    .select("xp")
+    .select("xp, status")
     .eq("user_id", studentId)
     .eq("date", date)
     .maybeSingle();
@@ -201,6 +381,31 @@ async function writeAttendance(classId: string, studentId: string, date: string,
       .update({ xp: Math.max(0, (user?.xp ?? 0) + diff) })
       .eq("id", studentId);
   }
+  return (existing?.status as AttendanceStatus | undefined) ?? null;
+}
+
+/** Telegram text for a parent when the child missed or was late to today's lesson. */
+function missedLessonText(fullName: string, groupName: string, status: "absent" | "late", time: string | null) {
+  const who = `<b>${escapeTg(fullName)}</b>`;
+  const where = `${escapeTg(groupName)}${time ? `, ${time}` : ""}`;
+  return status === "absent"
+    ? `❌ ${who} bugun darsga <b>kelmadi</b>.\n👥 Guruh: ${where}\n\nSababini o'qituvchiga yozib qo'ying, iltimos.`
+    : `⏱ ${who} bugun darsga <b>kechikib keldi</b>.\n👥 Guruh: ${where}`;
+}
+
+/**
+ * Tells the parents right away when a child is marked absent or late for today. Only on a real
+ * change, so re-saving the same mark (or fixing an old date) sends nothing.
+ */
+async function notifyMissed(classId: string, date: string, changes: { id: string; full_name: string; status: "absent" | "late" }[]) {
+  if (changes.length === 0 || date !== todayString()) return;
+  const { data: group } = await db().from("classes").select("name, start_time").eq("id", classId).single();
+  await notifyParents(
+    changes.map((c) => ({
+      userId: c.id,
+      text: missedLessonText(c.full_name, (group?.name as string) ?? "", c.status, (group?.start_time as string | null) ?? null),
+    })),
+  );
 }
 
 async function checkAttendanceInput(classId: string, date: string) {
@@ -213,25 +418,111 @@ export async function setAttendance(classId: string, studentId: string, date: st
   await checkAttendanceInput(classId, date);
   const { data: student } = await db()
     .from("users")
-    .select("id")
+    .select("id, full_name")
     .eq("id", studentId)
     .eq("class_id", classId)
     .maybeSingle();
   if (!student) throw new Error("O'quvchi topilmadi");
-  await writeAttendance(classId, studentId, date, status);
+  const before = await writeAttendance(classId, studentId, date, status);
+  if ((status === "absent" || status === "late") && before !== status) {
+    await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name as string, status }]);
+  }
   revalidatePath(`/teacher/groups/${classId}`);
 }
 
-/** Marks every not-yet-marked student of the group as present. Returns their ids. */
-export async function markAllPresent(classId: string, date: string) {
+const MISSING_SESSIONS =
+  "Bazada dars mavzulari jadvali yo'q: supabase/schema.sql dagi class_sessions blokini Supabase SQL Editor'da ishga tushiring.";
+
+/**
+ * Starts (or re-topics) the lesson of a date: the topic is a lesson of the group's course.
+ * Roll call is only possible once the topic is set.
+ */
+export async function startSession(classId: string, date: string, lessonId: string): Promise<{ error?: string }> {
   await checkAttendanceInput(classId, date);
-  const [{ data: students }, { data: marked }] = await Promise.all([
-    db().from("users").select("id").eq("class_id", classId).eq("role", "student"),
-    db().from("attendance").select("user_id").eq("class_id", classId).eq("date", date),
-  ]);
-  const done = new Set((marked ?? []).map((m) => m.user_id as string));
-  const ids = (students ?? []).map((s) => s.id as string).filter((id) => !done.has(id));
-  for (const id of ids) await writeAttendance(classId, id, date, "present");
+  const group = await ownClass((await requireTeacher()).id, classId);
+  if (!group.course_id) return { error: "Guruhga kurs biriktirilmagan. Sozlamalarda kursni tanlang." };
+  const course = (await getCourses(true)).find((c) => c.id === group.course_id);
+  if (!course?.lessons.some((l) => l.id === lessonId)) return { error: "Mavzu topilmadi." };
+
+  const { error } = await db()
+    .from("class_sessions")
+    .upsert({ class_id: classId, date, course_id: course.id, lesson_id: lessonId }, { onConflict: "class_id,date" });
+  if (error) return { error: error.code === "42P01" || error.code === "PGRST205" ? MISSING_SESSIONS : error.message };
   revalidatePath(`/teacher/groups/${classId}`);
-  return ids;
+  return {};
+}
+
+/**
+ * Finishes the lesson: everyone not marked yet is marked absent, and the topic's test opens for the
+ * whole group. Returns the ids of the students marked absent now.
+ */
+export async function finishSession(classId: string, date: string): Promise<{ error?: string; absent?: string[] }> {
+  await checkAttendanceInput(classId, date);
+  const { data: sessionData } = await db()
+    .from("class_sessions")
+    .select("*")
+    .eq("class_id", classId)
+    .eq("date", date)
+    .maybeSingle();
+  const session = sessionData as ClassSessionRow | null;
+  if (!session) return { error: "Avval dars mavzusini tanlang." };
+  const firstFinish = !session.finished_at;
+
+  const [{ data: students }, { data: marked }] = await Promise.all([
+    db().from("users").select("id, full_name").eq("class_id", classId).eq("role", "student").eq("status", "active"),
+    db().from("attendance").select("user_id, status").eq("class_id", classId).eq("date", date),
+  ]);
+  const marks = new Map((marked ?? []).map((m) => [m.user_id as string, m.status as AttendanceStatus]));
+  const absent = (students ?? []).map((s) => s.id as string).filter((id) => !marks.has(id));
+  for (const id of absent) {
+    await writeAttendance(classId, id, date, "absent");
+    marks.set(id, "absent");
+  }
+
+  await db()
+    .from("class_sessions")
+    .update({ finished_at: new Date().toISOString() })
+    .eq("class_id", classId)
+    .eq("date", date);
+
+  // Tell parents and students once, the first time the lesson is finished.
+  if (firstFinish) {
+    const found = await findLesson(session.course_id, session.lesson_id, true);
+    const topic = found ? `${found.index + 1}. ${found.lesson.title}` : "";
+    // Absent/late marked during the lesson were already sent at roll call (notifyMissed),
+    // so here: "came" for the present, "didn't come" for those absent only now, then the topic.
+    const autoAbsent = new Set(absent);
+    const today = date === todayString();
+    await notifyParents(
+      (students ?? []).map((s) => {
+        const id = s.id as string;
+        const name = `<b>${escapeTg(s.full_name as string)}</b>`;
+        const status = marks.get(id) ?? "absent";
+        const head =
+          status === "present"
+            ? `✅ ${name} darsga keldi.\n`
+            : autoAbsent.has(id) || !today
+              ? `❌ ${name} bugun darsga <b>kelmadi</b>.\n`
+              : `${name} — dars yakunlandi.\n`;
+        return {
+          userId: id,
+          text:
+            head +
+            (topic ? `📚 Mavzu: ${escapeTg(topic)}\n` : "") +
+            `📝 Mavzu testi saytda ochildi — uyda yechib, XP olishi mumkin.`,
+        };
+      }),
+    );
+    if (found) {
+      await pushToClasses([classId], {
+        title: "Yangi test ochildi 📝",
+        body: `${topic} — yechib XP ol!`,
+        url: `/learn/${session.course_id}/${session.lesson_id}`,
+      });
+    }
+  }
+
+  revalidatePath(`/teacher/groups/${classId}`);
+  revalidatePath("/", "layout");
+  return { absent };
 }

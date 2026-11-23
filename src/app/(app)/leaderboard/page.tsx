@@ -37,6 +37,7 @@ export default async function LeaderboardPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Reyting"
+        mascot="cool"
         subtitle={`${cls?.name ?? "Guruh"} · ${students.length} ta o'quvchi · sen ${myPlace}-o'rindasan`}
       />
 

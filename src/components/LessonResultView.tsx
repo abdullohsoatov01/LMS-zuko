@@ -30,9 +30,8 @@ export function LessonResultView({
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-4 py-10 text-center">
       <Mascot
-        pose={perfect || result.levelUp ? "jump" : accuracy >= 60 ? "sit" : "lie"}
-        face={result.levelUp ? "wow" : perfect ? "happy" : accuracy >= 60 ? "happy" : "kind"}
-        animate
+        pose={result.levelUp ? "dance" : perfect ? "jump" : accuracy >= 60 ? "sit" : "lie"}
+        face={result.levelUp ? "wow" : perfect ? "love" : accuracy >= 60 ? "happy" : "kind"}
         className={`mb-4 ${perfect || result.levelUp || accuracy >= 60 ? "w-40" : "w-56"}`}
       />
       <h1 className="font-display text-3xl font-bold tracking-tight text-zinc-900">Dars tugadi!</h1>

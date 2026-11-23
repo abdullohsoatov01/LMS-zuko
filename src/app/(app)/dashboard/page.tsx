@@ -1,25 +1,64 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Award, CalendarCheck, ChevronRight, Flame, MapPin, Play, TrendingUp, Zap } from "lucide-react";
-import { COURSES } from "@/content";
+import {
+  ArrowRight,
+  Award,
+  CalendarCheck,
+  ChevronRight,
+  Flame,
+  MapPin,
+  Megaphone,
+  Pin,
+  Play,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { BADGES, getBadge, getLevel, liveStreak } from "@/lib/gamification";
-import { getAttendance, getBadgeIds, getClassmates, getGroup, getProgress, lessonStates, progressMap } from "@/lib/queries";
-import { attendanceRate, nextSession, timeRange } from "@/lib/schedule";
-import { PageHeader, StatTile } from "@/components/AppShell";
+import { getCourses } from "@/lib/courses";
+import { db, type AnnouncementRow } from "@/lib/db";
+import { allBadges, getBadge, getLevel, liveStreak } from "@/lib/gamification";
+import {
+  getAttendance,
+  getBadgeIds,
+  getClassmates,
+  getGroup,
+  getLessonGate,
+  getProgress,
+  lessonStates,
+  progressMap,
+  taughtFor,
+} from "@/lib/queries";
+import { attendanceRate, formatDateTime, nextSession, timeRange } from "@/lib/schedule";
+import { Hero, StatTile } from "@/components/AppShell";
 import { LeaderboardList, XpBar } from "@/components/Widgets";
+import { Markdown } from "@/components/Markdown";
 import { Mascot } from "@/components/Mascot";
+
+async function getAnnouncements(classId: string | null) {
+  if (!classId) return [];
+  const { data } = await db()
+    .from("announcements")
+    .select("*")
+    .eq("class_id", classId)
+    .order("pinned", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(3);
+  return (data ?? []) as AnnouncementRow[];
+}
 
 export default async function DashboardPage() {
   const user = await requireUser();
   if (user.role === "teacher") redirect("/teacher");
 
-  const [progress, badgeRows, classmates, group, attendance] = await Promise.all([
+  const [progress, badgeRows, classmates, group, attendance, courses, announcements, gate] = await Promise.all([
     getProgress(user.id),
     getBadgeIds(user.id),
     user.class_id ? getClassmates(user.class_id) : Promise.resolve([]),
     user.class_id ? getGroup(user.class_id) : Promise.resolve(null),
     getAttendance(user.id),
+    getCourses(),
+    getAnnouncements(user.class_id),
+    getLessonGate(user),
   ]);
   const next = group ? nextSession(group) : null;
   const rate = attendanceRate(attendance);
@@ -27,24 +66,30 @@ export default async function DashboardPage() {
   const streak = liveStreak(user);
   const level = getLevel(user.xp);
 
-  const upNext = COURSES.flatMap((course) => {
-    const current = lessonStates(course, map, false).find((s) => s.state === "current");
+  const upNext = courses.flatMap((course) => {
+    const current = lessonStates(course, map, false, taughtFor(course, gate)).find((s) => s.state === "current");
     return current ? [{ course, lesson: current.lesson, index: course.lessons.indexOf(current.lesson) }] : [];
   });
 
   const badges = badgeRows
     .sort((a, b) => b.earned_at.localeCompare(a.earned_at))
-    .map((r) => getBadge(r.badge_id))
+    .map((r) => getBadge(r.badge_id, courses))
     .filter((b) => b !== undefined);
 
   return (
     <>
-      <PageHeader
+      <Hero
+        eyebrow={
+          <>
+            <Flame size={13} /> {level.level}-daraja · {level.name}
+          </>
+        }
         title={`Salom, ${user.full_name.split(" ")[0]}! 👋`}
+        face={streak > 0 ? "happy" : "kind"}
         subtitle={streak > 0 ? `Zo'r ketyapsan — ${streak} kunlik seriyani uzma!` : "Bugun bitta dars o'tib, yangi seriyani boshla."}
         actions={
           upNext[0] && (
-            <Link href={`/learn/${upNext[0].course.id}/${upNext[0].lesson.id}`} className="btn btn-primary">
+            <Link href={`/learn/${upNext[0].course.id}/${upNext[0].lesson.id}`} className="btn btn-primary btn-lg">
               <Play size={16} /> Davom etish
             </Link>
           )
@@ -90,11 +135,34 @@ export default async function DashboardPage() {
         <StatTile icon={<Zap size={18} />} label="Tajriba" value={`${user.xp} XP`} />
         <StatTile icon={<TrendingUp size={18} />} label="Daraja" value={level.level} />
         <StatTile icon={<Flame size={18} />} label="Seriya" value={`${streak} kun`} />
-        <StatTile icon={<Award size={18} />} label="Nishonlar" value={`${badges.length} / ${BADGES.length}`} />
+        <StatTile icon={<Award size={18} />} label="Nishonlar" value={`${badges.length} / ${allBadges(courses).length}`} />
       </div>
 
+      {announcements.length > 0 && (
+        <section className="card mt-4 overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-zinc-200 px-5 py-4">
+            <Megaphone size={18} className="text-primary-text" />
+            <h2 className="text-lg font-semibold text-zinc-900">E'lonlar</h2>
+          </div>
+          <ul className="divide-y divide-zinc-200">
+            {announcements.map((a) => (
+              <li key={a.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {a.pinned && <Pin size={14} className="text-primary-text" />}
+                  <span className="font-semibold text-zinc-900">{a.title}</span>
+                  <span className="text-xs text-zinc-400">{formatDateTime(a.created_at)}</span>
+                </div>
+                {a.body && (
+                  <Markdown className="mt-1 !text-[15px]">{a.body}</Markdown>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="card mt-4 flex flex-col items-center gap-4 p-5 sm:flex-row">
-        <Mascot pose="lie" face={streak >= 3 ? "cool" : "proud"} animate className="w-44" />
+        <Mascot pose="lie" face={streak >= 3 ? "cool" : streak > 0 ? "proud" : "sleep"} className="w-44" />
         <div className="w-full min-w-0 flex-1">
           <p className="mb-4 rounded-2xl rounded-tl-sm bg-primary-soft px-4 py-2.5 text-[15px] text-zinc-800">
             {streak >= 3
@@ -120,8 +188,11 @@ export default async function DashboardPage() {
         {upNext.length === 0 ? (
           <div className="px-5 py-8 text-center">
             <div className="text-4xl">🏆</div>
-            <div className="mt-2 font-semibold">Hamma darslar tugatildi!</div>
-            <p className="text-sm text-zinc-500">Yulduzlarni ko'paytirish uchun darslarni takrorlashing mumkin.</p>
+            <div className="mt-2 font-semibold">Ochiq testlarning hammasi yechildi!</div>
+            <p className="text-sm text-zinc-500">
+              Keyingi test ustoz yangi mavzuni darsda o'tgandan keyin ochiladi. Yulduzlarni ko'paytirish uchun darslarni
+              takrorlashing mumkin.
+            </p>
           </div>
         ) : (
           <ul className="divide-y divide-zinc-200">

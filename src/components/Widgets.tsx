@@ -8,7 +8,7 @@ import { getLevel, lessonXp } from "@/lib/gamification";
 export function ProgressBar({ value, className = "" }: { value: number; className?: string }) {
   return (
     <div className={`h-2 overflow-hidden rounded-full bg-zinc-100 ${className}`}>
-      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, value * 100)}%` }} />
+      <div className="h-full rounded-full bg-gradient-to-r from-[#ffad73] to-primary transition-all" style={{ width: `${Math.min(100, value * 100)}%` }} />
     </div>
   );
 }
@@ -30,11 +30,12 @@ export function XpBar({ xp }: { xp: number }) {
   );
 }
 
-export function CourseCard({ course, done }: { course: Course; done: number }) {
+export function CourseCard({ course, done, draft = false }: { course: Course; done: number; draft?: boolean }) {
   const total = course.lessons.length;
   const totalXp = course.lessons.reduce((n, l) => n + lessonXp(maxScore(l)), 0);
-  const status =
-    done === total ? (
+  const status = draft ? (
+    <span className="badge badge-amber">Qoralama</span>
+  ) : total > 0 && done === total ? (
       <span className="badge badge-green">Tugatildi</span>
     ) : done > 0 ? (
       <span className="badge badge-blue">Jarayonda</span>
@@ -43,18 +44,17 @@ export function CourseCard({ course, done }: { course: Course; done: number }) {
     );
 
   return (
-    <div className="card flex flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-semibold text-zinc-900">{course.title}</h3>
-        {status}
-      </div>
-      <div className="mt-3 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl">
+    <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgb(29_27_75/0.35)]">
+      <div className="relative flex items-start justify-between gap-3 bg-hero bg-[radial-gradient(16rem_9rem_at_100%_0%,rgb(255_106_19/0.45),transparent_70%)] px-5 pb-5 pt-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#fff5eb] text-2xl shadow-[0_3px_0_#ff6a13] transition group-hover:rotate-[-6deg]">
           {course.emoji}
         </span>
-        <p className="text-sm text-zinc-500">{course.description}</p>
+        {status}
       </div>
-      <div className="my-4 border-t border-zinc-200" />
+      <div className="flex flex-1 flex-col p-5 pt-4">
+      <h3 className="font-display text-lg font-bold text-zinc-900">{course.title}</h3>
+      <p className="mt-1 text-sm text-zinc-500">{course.description}</p>
+      <div className="my-4 border-t border-dashed border-zinc-300" />
       <ul className="space-y-2 text-[15px] text-zinc-700">
         <li className="flex items-center gap-2.5">
           <BookOpen size={16} className="text-zinc-400" />
@@ -69,11 +69,35 @@ export function CourseCard({ course, done }: { course: Course; done: number }) {
           Nishon: {course.badge.emoji} {course.badge.name}
         </li>
       </ul>
-      <ProgressBar value={done / total} className="mt-4" />
+      <div className="h-4" />
+      <ProgressBar value={total ? done / total : 0} className="mt-auto" />
       <Link href={`/courses/${course.id}`} className="btn btn-primary mt-4 w-full">
         {done === 0 ? "Boshlash" : done === total ? "Ko'rish" : "Davom etish"}
       </Link>
+      </div>
     </div>
+  );
+}
+
+const GRADE_STYLE: Record<number, string> = {
+  5: "bg-emerald-100 text-emerald-700",
+  4: "bg-sky-100 text-sky-700",
+  3: "bg-amber-100 text-amber-700",
+  2: "bg-rose-100 text-rose-700",
+  1: "bg-rose-100 text-rose-700",
+};
+
+/** A school grade 1–5 as a colored square. */
+export function GradePill({ grade, title, size = "md" }: { grade: number; title?: string; size?: "sm" | "md" }) {
+  return (
+    <span
+      title={title}
+      className={`inline-flex items-center justify-center rounded-md font-bold ${GRADE_STYLE[grade] ?? "bg-zinc-100"} ${
+        size === "sm" ? "h-7 w-7 text-sm" : "h-9 w-9 text-base"
+      }`}
+    >
+      {grade}
+    </span>
   );
 }
 

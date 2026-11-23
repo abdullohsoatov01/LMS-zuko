@@ -1,13 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { QuizStep as QuizStepType } from "@/content/types";
+import { seededShuffle } from "@/lib/shuffle";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 export function QuizStep({ step, onAnswer }: { step: QuizStepType; onAnswer: (correct: boolean) => void }) {
   const multi = Array.isArray(step.correct);
   const correct = new Set(Array.isArray(step.correct) ? step.correct : [step.correct]);
+  // Options are shown in a stable shuffled order, so the right answer isn't always in the same place.
+  const order = useMemo(
+    () =>
+      seededShuffle(
+        step.options.map((_, i) => i),
+        step.question,
+      ),
+    [step],
+  );
   const [selected, setSelected] = useState<number[]>([]);
   const [checked, setChecked] = useState(false);
 
@@ -37,7 +47,7 @@ export function QuizStep({ step, onAnswer }: { step: QuizStepType; onAnswer: (co
       </div>
       <h2 className="mb-6 text-2xl font-semibold text-zinc-900">{step.question}</h2>
       <div className="space-y-3">
-        {step.options.map((option, i) => (
+        {order.map((i, position) => (
           <button
             key={i}
             type="button"
@@ -49,9 +59,9 @@ export function QuizStep({ step, onAnswer }: { step: QuizStepType; onAnswer: (co
                 multi ? "rounded-lg" : "rounded-full"
               } ${selected.includes(i) ? "border-current" : "border-zinc-200 text-zinc-400"}`}
             >
-              {multi && selected.includes(i) ? "✓" : LETTERS[i]}
+              {multi && selected.includes(i) ? "✓" : LETTERS[position]}
             </span>
-            <span>{option}</span>
+            <span>{step.options[i]}</span>
           </button>
         ))}
       </div>

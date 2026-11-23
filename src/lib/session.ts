@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 
 export const SESSION_COOKIE = "lms_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -23,6 +23,30 @@ function secret() {
   const s = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!s) throw new Error("SESSION_SECRET is not set");
   return s;
+}
+
+function encryptionKey() {
+  return createHash("sha256").update(`password-store:${secret()}`).digest();
+}
+
+/** Reversible copy of a student password, so the teacher can see it again later. AES-256-GCM. */
+export function encryptPassword(password: string) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const data = Buffer.concat([cipher.update(password, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map((b) => b.toString("base64url")).join(".");
+}
+
+export function decryptPassword(stored: string | null) {
+  if (!stored) return null;
+  try {
+    const [iv, tag, data] = stored.split(".").map((p) => Buffer.from(p, "base64url"));
+    const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
 }
 
 function sign(payload: string) {

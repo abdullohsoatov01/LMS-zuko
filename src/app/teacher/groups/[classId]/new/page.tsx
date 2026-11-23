@@ -22,7 +22,8 @@ export default async function NewStudentPage({ params }: { params: Promise<{ cla
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Yangi o'quvchi"
-        subtitle={`${group.name} guruhiga. Foydalanuvchi nomi va parolni bo'sh qoldirsangiz, ular avtomatik yaratiladi.`}
+        mascot="happy"
+        subtitle={`${group.name} guruhiga. Login — telefon raqami, parol — 1234 (avtomatik).`}
         actions={
           <Link href={`/teacher/groups/${group.id}`} className="btn btn-outline">
             <ArrowLeft size={16} /> Orqaga

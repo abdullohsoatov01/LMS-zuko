@@ -1,4 +1,4 @@
-import { COURSES } from "@/content";
+import type { Course } from "@/content/types";
 
 export const XP_PER_CORRECT = 10;
 export const XP_LESSON_BONUS = 20;
@@ -44,7 +44,7 @@ export function getLevel(xp: number) {
 
 export type Badge = { id: string; name: string; emoji: string; description: string };
 
-export const BADGES: Badge[] = [
+const BASE_BADGES: Badge[] = [
   { id: "first-lesson", name: "Birinchi qadam", emoji: "🎯", description: "Birinchi darsni tugatding" },
   { id: "five-lessons", name: "Bilim ovchisi", emoji: "📚", description: "5 ta darsni tugatding" },
   { id: "ten-lessons", name: "Tinimsiz", emoji: "🏅", description: "10 ta darsni tugatding" },
@@ -53,16 +53,33 @@ export const BADGES: Badge[] = [
   { id: "streak-3", name: "Olovli boshlanish", emoji: "🔥", description: "3 kun ketma-ket o'qiding" },
   { id: "streak-7", name: "Haftalik qahramon", emoji: "⚡", description: "7 kun ketma-ket o'qiding" },
   { id: "level-5", name: "Raketa", emoji: "🚀", description: "5-darajaga yetding" },
-  ...COURSES.map((c) => ({
-    id: `course-${c.id}`,
-    name: c.badge.name,
-    emoji: c.badge.emoji,
-    description: `«${c.title}» kursini to'liq tugatding`,
-  })),
+  { id: "homework", name: "Mas'uliyatli", emoji: "📝", description: "Birinchi uy vazifasini topshirding" },
+  { id: "exam-5", name: "A'lochi", emoji: "🎓", description: "Imtihondan 5 oldingiz" },
 ];
 
-export function getBadge(id: string) {
-  return BADGES.find((b) => b.id === id);
+/** Fixed badges plus one badge per course. */
+export function allBadges(courses: Course[]): Badge[] {
+  return [
+    ...BASE_BADGES,
+    ...courses.map((c) => ({
+      id: `course-${c.id}`,
+      name: c.badge.name,
+      emoji: c.badge.emoji,
+      description: `«${c.title}» kursini to'liq tugatding`,
+    })),
+  ];
+}
+
+export function getBadge(id: string, courses: Course[]) {
+  return allBadges(courses).find((b) => b.id === id);
+}
+
+/** Percent of correct answers → grade on the 5-point school scale. */
+export function percentToGrade(percent: number) {
+  if (percent >= 86) return 5;
+  if (percent >= 71) return 4;
+  if (percent >= 56) return 3;
+  return 2;
 }
 
 export function todayString() {

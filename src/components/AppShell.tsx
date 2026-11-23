@@ -1,15 +1,20 @@
 import type { User } from "@/lib/db";
+import type { MascotFace, MascotPose } from "@/lib/mascot";
 import { getLevel, liveStreak } from "@/lib/gamification";
+import { unreadCount } from "@/lib/queries";
+import { Mascot } from "./Mascot";
 import { Sidebar } from "./Sidebar";
 
-export function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
+export async function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
   const level = getLevel(user.xp);
+  const unread = await unreadCount(user.id).catch(() => 0);
   return (
     <div className="lg:pl-64">
       <Sidebar
         role={user.role}
         fullName={user.full_name}
         avatar={user.avatar}
+        unread={unread}
         stats={
           user.role === "student"
             ? {
@@ -31,31 +36,100 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  mascot = "proud",
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
+  /** Zukko's face next to the title; false hides him. */
+  mascot?: MascotFace | false;
 }) {
   return (
-    <div className="no-print mb-6 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-900 sm:text-[28px]">{title}</h1>
-        {subtitle && <p className="mt-1 text-[15px] text-zinc-500">{subtitle}</p>}
+    <div className="no-print mb-6 flex flex-col gap-4 border-b-2 border-dashed border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        {mascot && (
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-hero shadow-[0_3px_0_#ff6a13] sm:h-16 sm:w-16">
+            <Mascot pose="head" face={mascot} className="w-11 sm:w-12" />
+          </span>
+        )}
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-900 sm:text-[28px]">{title}</h1>
+          {subtitle && <p className="mt-1 text-[15px] text-zinc-500">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
+/** The indigo welcome band at the top of a home page, with Zukko on the right. */
+export function Hero({
+  eyebrow,
+  title,
+  subtitle,
+  actions,
+  pose = "sit",
+  face = "happy",
+}: {
+  eyebrow?: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+  pose?: MascotPose;
+  face?: MascotFace;
+}) {
+  return (
+    <section className="hero no-print mb-5 flex items-center gap-4 p-6 sm:p-8">
+      <div className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full border-[18px] border-white/5" />
+      <div className="relative min-w-0 flex-1">
+        {eyebrow && (
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#ffcfa8]">
+            {eyebrow}
+          </div>
+        )}
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[32px] sm:leading-tight">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-xl text-[15px] text-[#fff5eb]/75">{subtitle}</p>}
+        {actions && <div className="mt-5 flex flex-wrap gap-2">{actions}</div>}
+      </div>
+      <Mascot pose={pose} face={face} className="relative -my-4 hidden w-36 shrink-0 sm:block lg:w-44" />
+    </section>
+  );
+}
+
+/** Zukko with a speech bubble: used for empty lists and hints. */
+export function EmptyState({
+  children,
+  action,
+  pose = "lie",
+  face = "kind",
+  className = "",
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  pose?: MascotPose;
+  face?: MascotFace;
+  className?: string;
+}) {
+  return (
+    <div className={`card flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left ${className}`}>
+      <Mascot pose={pose} face={face} className={pose === "head" ? "w-16" : "w-36"} />
+      <div className="flex-1">
+        <p className="rounded-2xl rounded-tl-sm bg-primary-soft px-4 py-2.5 text-[15px] text-zinc-800">{children}</p>
+        {action && <div className="mt-3">{action}</div>}
+      </div>
+    </div>
+  );
+}
+
 export function StatTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
-    <div className="card flex items-center gap-3 p-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
+    <div className="card zk-tile flex items-center gap-3 p-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_3px_0_#c2490a]">
         {icon}
       </span>
       <div className="min-w-0">
         <div className="eyebrow truncate">{label}</div>
-        <div className="text-xl font-semibold text-zinc-900">{value}</div>
+        <div className="font-display text-xl font-bold text-zinc-900">{value}</div>
       </div>
     </div>
   );

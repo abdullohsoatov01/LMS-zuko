@@ -2,9 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { login, registerTeacher } from "@/app/login/actions";
+import { login } from "@/app/login/actions";
 
-function PasswordInput({ id, minLength, autoComplete }: { id: string; minLength?: number; autoComplete?: string }) {
+function PasswordInput({ id, autoComplete }: { id: string; autoComplete?: string }) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
@@ -13,7 +13,6 @@ function PasswordInput({ id, minLength, autoComplete }: { id: string; minLength?
         name={id}
         type={visible ? "text" : "password"}
         className="input pr-10"
-        minLength={minLength}
         autoComplete={autoComplete}
         required
       />
@@ -40,7 +39,7 @@ export function LoginForm() {
     <form action={action} className="space-y-4 text-left">
       <div>
         <label className="label" htmlFor="username">
-          Login
+          Login (telefon raqam)
         </label>
         <input
           id="username"
@@ -48,7 +47,8 @@ export function LoginForm() {
           className="input"
           autoComplete="username"
           autoCapitalize="none"
-          placeholder="masalan: aziz.k"
+          inputMode="text"
+          placeholder="masalan: 901234567"
           required
         />
       </div>
@@ -61,51 +61,6 @@ export function LoginForm() {
       <ErrorText error={state?.error} />
       <button type="submit" disabled={pending} className="btn btn-primary w-full">
         {pending ? "Kirilmoqda..." : "Kirish"}
-      </button>
-    </form>
-  );
-}
-
-export function TeacherSignupForm() {
-  const [state, action, pending] = useActionState(registerTeacher, undefined);
-  return (
-    <form action={action} className="space-y-4 text-left">
-      <div>
-        <label className="label" htmlFor="full_name">
-          Ism-familiya
-        </label>
-        <input id="full_name" name="full_name" className="input" placeholder="Dilnoza Karimova" required />
-      </div>
-      <div>
-        <label className="label" htmlFor="username">
-          Login
-        </label>
-        <input
-          id="username"
-          name="username"
-          className="input"
-          autoCapitalize="none"
-          placeholder="dilnoza.k"
-          pattern="[a-z0-9._\-]{3,32}"
-          required
-        />
-      </div>
-      <div>
-        <label className="label" htmlFor="password">
-          Parol (kamida 8 belgi)
-        </label>
-        <PasswordInput id="password" minLength={8} autoComplete="new-password" />
-      </div>
-      <div>
-        <label className="label" htmlFor="code">
-          Maxfiy kod
-        </label>
-        <PasswordInput id="code" />
-        <p className="mt-1.5 text-xs text-zinc-500">Saytni o'rnatgan administrator beradi.</p>
-      </div>
-      <ErrorText error={state?.error} />
-      <button type="submit" disabled={pending} className="btn btn-primary w-full">
-        {pending ? "Yaratilmoqda..." : "Hisob yaratish"}
       </button>
     </form>
   );

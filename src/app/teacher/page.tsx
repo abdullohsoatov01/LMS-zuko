@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { BookOpen, CalendarDays, ChevronRight, Clock, GraduationCap, MapPin, Users, Zap } from "lucide-react";
-import { COURSES } from "@/content";
+import { BookOpen, CalendarDays, ChevronRight, Clock, GraduationCap, MapPin, Plus, Users, Zap } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
+import { countLessons, getCourses } from "@/lib/courses";
 import { db, type ClassRow } from "@/lib/db";
 import { todayString } from "@/lib/gamification";
 import { formatDays, formatLongDate, meetsOn, timeRange, todayState } from "@/lib/schedule";
-import { PageHeader, StatTile } from "@/components/AppShell";
-import { CreateClassForm } from "@/components/teacher/TeacherForms";
+import { EmptyState, Hero, StatTile } from "@/components/AppShell";
+import { Mascot } from "@/components/Mascot";
 
 export default async function TeacherHome() {
   const teacher = await requireTeacher();
@@ -18,6 +18,7 @@ export default async function TeacherHome() {
         .from("users")
         .select("id, class_id, xp")
         .eq("role", "student")
+        .neq("status", "left")
         .in(
           "class_id",
           classes.map((c) => c.id),
@@ -39,7 +40,9 @@ export default async function TeacherHome() {
     lessonsByUser.set(row.user_id, (lessonsByUser.get(row.user_id) ?? 0) + 1);
   }
 
-  const totalLessons = COURSES.reduce((n, c) => n + c.lessons.length, 0);
+  const courses = await getCourses();
+  const totalLessons = countLessons(courses);
+  const courseTitle = new Map(courses.map((c) => [c.id, `${c.emoji} ${c.title}`]));
   const statsFor = (classId: string) => {
     const list = students.filter((s) => s.class_id === classId);
     const avg = (f: (s: (typeof list)[number]) => number) =>
@@ -55,16 +58,24 @@ export default async function TeacherHome() {
 
   return (
     <>
-      <PageHeader
+      <Hero
+        eyebrow={<>🎓 Ustoz paneli · {formatLongDate(today)}</>}
         title={`Salom, ${teacher.full_name}!`}
         subtitle="Guruhlaringizni boshqaring va o'quvchilar natijalarini kuzating."
+        pose="lie"
+        face="proud"
+        actions={
+          <Link href="/teacher/groups/new" className="btn btn-primary btn-lg">
+            <Plus size={16} /> Yangi guruh ochish
+          </Link>
+        }
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={<GraduationCap size={18} />} label="Guruhlar" value={classes.length} />
         <StatTile icon={<Users size={18} />} label="O'quvchilar" value={students.length} />
         <StatTile icon={<Zap size={18} />} label="O'rtacha XP" value={avgXpAll} />
-        <StatTile icon={<BookOpen size={18} />} label="Kurslar" value={COURSES.length} />
+        <StatTile icon={<BookOpen size={18} />} label="Kurslar" value={courses.length} />
       </div>
 
       <section className="card mt-4 overflow-hidden">
@@ -73,9 +84,13 @@ export default async function TeacherHome() {
           <p className="text-sm text-zinc-500">{formatLongDate(today)}</p>
         </div>
         {todays.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-zinc-500">
-            Bugun dars yo'q. Guruh jadvalini guruh sahifasidagi «Sozlamalar» bo'limida kiritish mumkin.
-          </p>
+          <div className="flex items-center gap-3 px-5 py-5">
+            <Mascot pose="head" face="kind" className="w-12" />
+            <p className="text-sm text-zinc-500">
+              Bugun dars yo'q — dam olsak ham bo'ladi. Guruh jadvalini guruh sahifasidagi «Sozlamalar» bo'limida
+              kiritish mumkin.
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-zinc-200">
             {todays.map((c) => {
@@ -108,16 +123,24 @@ export default async function TeacherHome() {
         )}
       </section>
 
-      <section className="card mt-4 p-5">
-        <h2 className="mb-3 text-lg font-semibold text-zinc-900">Yangi guruh</h2>
-        <CreateClassForm />
-      </section>
-
-      <h2 className="mb-3 mt-8 text-lg font-semibold text-zinc-900">Mening guruhlarim</h2>
+      <div className="mb-3 mt-8 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-zinc-900">Mening guruhlarim</h2>
+        <Link href="/teacher/groups/new" className="btn btn-primary btn-sm">
+          <Plus size={14} /> Yangi guruh
+        </Link>
+      </div>
       {classes.length === 0 ? (
-        <p className="card p-8 text-center text-zinc-500">
-          Hali guruh yo'q. Yuqorida birinchi guruhni yarating, keyin unga o'quvchilarni qo'shing.
-        </p>
+        <EmptyState
+          pose="sit"
+          face="happy"
+          action={
+            <Link href="/teacher/groups/new" className="btn btn-primary btn-sm">
+              <Plus size={14} /> Birinchi guruhni ochish
+            </Link>
+          }
+        >
+          Hali guruh yo'q. Guruh oching: kunlari va soatini kiriting, keyin unga o'quvchilarni qo'shamiz — men yordam beraman!
+        </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {classes.map((c) => {
@@ -146,6 +169,11 @@ export default async function TeacherHome() {
                   {c.room && (
                     <li className="flex items-center gap-2.5">
                       <MapPin size={16} className="text-zinc-400" /> {c.room}
+                    </li>
+                  )}
+                  {c.course_id && courseTitle.get(c.course_id) && (
+                    <li className="flex items-center gap-2.5">
+                      <GraduationCap size={16} className="text-zinc-400" /> {courseTitle.get(c.course_id)}
                     </li>
                   )}
                   <li className="flex items-center gap-2.5">

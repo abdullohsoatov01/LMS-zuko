@@ -1,7 +1,7 @@
 import { Award, BookOpen, CalendarCheck, Flame, Gem, Mountain, TrendingUp, Zap } from "lucide-react";
-import { COURSES } from "@/content";
 import { requireUser } from "@/lib/auth";
-import { BADGES, getLevel, liveStreak } from "@/lib/gamification";
+import { countLessons, getCourses } from "@/lib/courses";
+import { allBadges, getLevel, liveStreak } from "@/lib/gamification";
 import { getAttendance, getBadgeIds, getProgress } from "@/lib/queries";
 import { attendanceRate } from "@/lib/schedule";
 import { PageHeader, StatTile } from "@/components/AppShell";
@@ -10,15 +10,21 @@ import { XpBar } from "@/components/Widgets";
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [progress, badgeRows, attendance] = await Promise.all([getProgress(user.id), getBadgeIds(user.id), getAttendance(user.id)]);
+  const [progress, badgeRows, attendance, courses] = await Promise.all([
+    getProgress(user.id),
+    getBadgeIds(user.id),
+    getAttendance(user.id),
+    getCourses(),
+  ]);
   const rate = attendanceRate(attendance);
   const owned = new Set(badgeRows.map((b) => b.badge_id));
-  const totalLessons = COURSES.reduce((n, c) => n + c.lessons.length, 0);
+  const totalLessons = countLessons(courses);
+  const BADGES = allBadges(courses);
   const perfect = progress.filter((p) => p.score === p.max_score).length;
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="Profil" subtitle="Natijalaring, nishonlaring va avataring" />
+      <PageHeader title="Profil" mascot="cool" subtitle="Natijalaring, nishonlaring va avataring" />
 
       <section className="card p-5">
         <div className="flex items-center gap-4">

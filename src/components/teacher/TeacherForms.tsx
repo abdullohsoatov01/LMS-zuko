@@ -1,32 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { KeyRound, Plus, Printer, Trash2, UserPlus } from "lucide-react";
-import {
-  addStudent,
-  createClass,
-  deleteClass,
-  deleteStudent,
-  resetStudentPassword,
-} from "@/app/teacher/actions";
-
-export function CreateClassForm() {
-  const [state, action, pending] = useActionState(createClass, undefined);
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state?.ok) formRef.current?.reset();
-  }, [state]);
-
-  return (
-    <form ref={formRef} action={action} className="flex flex-col gap-3 sm:flex-row">
-      <input name="name" className="input" placeholder="Masalan: AI-1, Prompt-3" maxLength={60} required />
-      <button type="submit" disabled={pending} className="btn btn-primary">
-        <Plus size={16} /> {pending ? "Yaratilmoqda..." : "Yangi guruh"}
-      </button>
-      {state?.error && <p className="text-sm font-medium text-rose-600">{state.error}</p>}
-    </form>
-  );
-}
+import { useActionState, useTransition } from "react";
+import { Printer, Trash2, UserPlus } from "lucide-react";
+import { addStudent, deleteClass } from "@/app/teacher/actions";
+import { CopyCredentialsButton } from "./StudentCard";
 
 function PhoneInput({ id, defaultValue }: { id: string; defaultValue?: string }) {
   return (
@@ -55,11 +32,17 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
         <div className="animate-pop rounded-xl border border-emerald-200 bg-emerald-50 p-4 print:border-0 print:p-0">
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-emerald-800">
-              O'quvchi qo'shildi. Parolni hozir saqlang yoki chop eting — u boshqa ko'rsatilmaydi!
+              O'quvchi qo'shildi. Login va parolni keyin ham o'quvchi ustiga bosib ko'rishingiz mumkin.
             </p>
-            <button type="button" onClick={() => window.print()} className="btn btn-success btn-sm">
-              <Printer size={14} /> Chop etish
-            </button>
+            <div className="flex gap-2">
+              <CopyCredentialsButton
+                className="btn-sm"
+                credentials={{ ...state.created, group: className }}
+              />
+              <button type="button" onClick={() => window.print()} className="btn btn-success btn-sm">
+                <Printer size={14} /> Chop etish
+              </button>
+            </div>
           </div>
           <div className="max-w-sm rounded-lg border border-dashed border-zinc-300 bg-surface p-4">
             <div className="eyebrow">Zukko · {className}</div>
@@ -83,7 +66,7 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
         <input type="hidden" name="class_id" value={classId} />
         <h2 className="text-base font-semibold text-zinc-900">O'quvchi ma'lumotlari</h2>
         <p className="mb-5 text-sm text-zinc-500">
-          Ism va familiya majburiy, qolgan maydonlar ixtiyoriy. Tizimga kirish — foydalanuvchi nomi va parol orqali.
+          Ism, familiya va kamida bitta telefon majburiy. Login va parol avtomatik beriladi.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -99,42 +82,40 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
             <input id="last_name" name="last_name" className="input" defaultValue={values?.last_name} required />
           </div>
           <div>
-            <label className="label" htmlFor="parent_phone">
-              Ota/ona telefoni
-            </label>
-            <PhoneInput id="parent_phone" defaultValue={values?.parent_phone} />
-          </div>
-          <div>
             <label className="label" htmlFor="phone">
-              O'quvchi telefoni
+              O'quvchining telefoni
             </label>
             <PhoneInput id="phone" defaultValue={values?.phone} />
           </div>
           <div>
-            <label className="label" htmlFor="username">
-              Foydalanuvchi nomi
+            <label className="label" htmlFor="parent_phone">
+              Ota-onasining telefoni
             </label>
-            <input
-              id="username"
-              name="username"
-              className="input"
-              autoCapitalize="none"
-              defaultValue={values?.username}
-              placeholder="Bo'sh qoldirsangiz, avtomatik yaratiladi"
-            />
+            <PhoneInput id="parent_phone" defaultValue={values?.parent_phone} />
           </div>
           <div>
-            <label className="label" htmlFor="password">
-              Parol
+            <label className="label" htmlFor="age">
+              Yoshi
             </label>
             <input
-              id="password"
-              name="password"
+              id="age"
+              name="age"
+              type="number"
+              inputMode="numeric"
+              min={5}
+              max={70}
               className="input"
-              autoComplete="new-password"
-              placeholder="Bo'sh qoldirsangiz, avtomatik yaratiladi"
+              defaultValue={values?.age}
+              placeholder="Masalan: 14"
             />
           </div>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-dashed border-primary/40 bg-primary-soft px-4 py-3 text-sm text-zinc-700">
+          🔑 <b>Login</b> — o'quvchining o'z telefon raqami (masalan <span className="font-mono">901234567</span>). Agar
+          uniki bo'lmasa, ota-onasining raqami.
+          <br />
+          🔒 <b>Parol</b> — hammaga bir xil: <span className="font-mono font-bold">1234</span>
         </div>
         {state?.error && (
           <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm font-medium text-rose-600">{state.error}</p>
@@ -145,42 +126,6 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
           </button>
         </div>
       </form>
-    </div>
-  );
-}
-
-export function StudentActions({ studentId, name }: { studentId: string; name: string }) {
-  const [pending, startTransition] = useTransition();
-  const [password, setPassword] = useState<string | null>(null);
-
-  function reset() {
-    if (!confirm(`${name} uchun yangi parol yaratilsinmi? Eski parol ishlamay qoladi.`)) return;
-    startTransition(async () => {
-      const r = await resetStudentPassword(studentId);
-      setPassword(r.password);
-    });
-  }
-
-  function remove() {
-    if (!confirm(`${name} o'chirilsinmi? Uning barcha natijalari ham o'chadi.`)) return;
-    startTransition(() => deleteStudent(studentId));
-  }
-
-  return (
-    <div className="flex items-center justify-end gap-1">
-      {password && <span className="badge badge-amber font-mono text-sm">{password}</span>}
-      <button type="button" onClick={reset} disabled={pending} className="btn btn-ghost btn-sm px-2" title="Yangi parol">
-        <KeyRound size={16} />
-      </button>
-      <button
-        type="button"
-        onClick={remove}
-        disabled={pending}
-        className="btn btn-ghost btn-sm px-2 hover:text-rose-600"
-        title="O'chirish"
-      >
-        <Trash2 size={16} />
-      </button>
     </div>
   );
 }

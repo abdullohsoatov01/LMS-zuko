@@ -1,16 +1,40 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, UserPlus } from "lucide-react";
-import { COURSES } from "@/content";
 import { requireTeacher } from "@/lib/auth";
-import { db, type AttendanceRow, type AttendanceStatus, type ClassRow, type ProgressRow } from "@/lib/db";
+import { countLessons, getCourses } from "@/lib/courses";
+import {
+  db,
+  type AttendanceRow,
+  type AttendanceStatus,
+  type ClassRow,
+  type ClassSessionRow,
+  type ProgressRow,
+  type StudentStatus,
+  type User,
+  USER_COLUMNS,
+} from "@/lib/db";
+
+const STATUS_LABEL: Record<StudentStatus, string> = { active: "Faol", frozen: "Muzlatilgan", left: "Chiqib ketgan" };
+
+function balanceText(balance: number) {
+  if (balance > 0) return `Qarz: ${formatSum(balance)}`;
+  if (balance < 0) return `Oldindan: ${formatSum(-balance)}`;
+  return "Qarz yo'q";
+}
 import { getLevel, liveStreak, todayString } from "@/lib/gamification";
 import { attendanceRate, formatDays, formatShortDate, timeRange } from "@/lib/schedule";
-import { getClassmates, progressKey } from "@/lib/queries";
-import { PageHeader } from "@/components/AppShell";
-import { DeleteClassButton, StudentActions } from "@/components/teacher/TeacherForms";
+import { getClassmates, getTeacherClasses, progressKey } from "@/lib/queries";
+import { eventLine, getLedgers } from "@/lib/billing";
+import { formatSum } from "@/lib/payments";
+import { EmptyState, PageHeader } from "@/components/AppShell";
+import { DeleteClassButton } from "@/components/teacher/TeacherForms";
+import { StudentMenu } from "@/components/teacher/StudentMenu";
+import { ImportStudents } from "@/components/teacher/ImportStudents";
 import { AttendanceSheet } from "@/components/teacher/AttendanceSheet";
 import { GroupSettingsForm } from "@/components/teacher/GroupSettingsForm";
+import { StudentCard } from "@/components/teacher/StudentCard";
+import { decryptPassword } from "@/lib/session";
 
 type Tab = "students" | "attendance" | "progress" | "settings";
 const TABS: Tab[] = ["students", "attendance", "progress", "settings"];
@@ -58,7 +82,14 @@ export default async function ClassPage({
   if (!cls) notFound();
   const classRow = cls as ClassRow;
 
-  const students = await getClassmates(classId);
+  const [students, groups, { data: archivedData }] = await Promise.all([
+    getClassmates(classId),
+    getTeacherClasses(teacher.id),
+    db().from("users").select(USER_COLUMNS).eq("class_id", classId).eq("role", "student").eq("status", "left"),
+  ]);
+  const archived = (archivedData ?? []) as unknown as User[];
+  const activeStudents = students.filter((s) => s.status !== "frozen");
+  const groupName = (id: string | null) => groups.find((g) => g.id === id)?.name;
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "students";
   const today = todayString();
   const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam <= today ? dateParam : today;
@@ -83,7 +114,40 @@ export default async function ClassPage({
     if (!byStudent.has(row.user_id)) byStudent.set(row.user_id, new Map());
     byStudent.get(row.user_id)!.set(progressKey(row.course_id, row.lesson_id), row);
   }
-  const totalLessons = COURSES.reduce((n, c) => n + c.lessons.length, 0);
+  const COURSES = await getCourses();
+  const totalLessons = countLessons(COURSES);
+
+  // Lesson topics: the group's course gives them; each taught date stores the chosen one.
+  const groupCourse = classRow.course_id ? COURSES.find((c) => c.id === classRow.course_id) : undefined;
+  const { data: sessionData } =
+    tab === "attendance" ? await db().from("class_sessions").select("*").eq("class_id", classId) : { data: [] };
+  const sessions = ((sessionData ?? []) as ClassSessionRow[]).filter((s) => s.course_id === groupCourse?.id);
+  const sessionOnDate = sessions.find((s) => s.date === date);
+  const topicOf = (d: string) => {
+    const s = sessions.find((x) => x.date === d);
+    const i = s ? (groupCourse?.lessons.findIndex((l) => l.id === s.lesson_id) ?? -1) : -1;
+    return i >= 0 ? `${i + 1}. ${groupCourse!.lessons[i].title}` : null;
+  };
+
+  const ids = students.map((s) => s.id);
+  const { data: secrets } =
+    tab === "students" && students.length
+      ? await db().from("users").select("id, password_enc").in("id", ids)
+      : { data: [] };
+  const passwords = new Map((secrets ?? []).map((r) => [r.id as string, decryptPassword(r.password_enc)]));
+  // Read separately: birth_year was added later, and a missing column must not break the page.
+  const { data: years } =
+    tab === "students" && students.length
+      ? await db().from("users").select("id, birth_year").in("id", ids)
+      : { data: [] };
+  const ledgers = tab === "students" ? await getLedgers([...students, ...archived], groups) : new Map();
+  const thisYear = new Date().getFullYear();
+  const ages = new Map(
+    ((years ?? []) as { id: string; birth_year: number | null }[]).map((r) => [
+      r.id,
+      r.birth_year ? `${thisYear - r.birth_year} yosh` : "—",
+    ]),
+  );
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "students", label: "O'quvchilar", count: students.length },
@@ -129,15 +193,25 @@ export default async function ClassPage({
         ))}
       </div>
 
-      {tab === "settings" && <GroupSettingsForm group={classRow} />}
+      {tab === "settings" && (
+        <GroupSettingsForm
+          group={classRow}
+          courses={COURSES.map((c) => ({ id: c.id, title: c.title, emoji: c.emoji }))}
+        />
+      )}
 
       {tab !== "settings" && students.length === 0 && (
-        <p className="card p-8 text-center text-zinc-500">
-          Guruhda hali o'quvchi yo'q.{" "}
-          <Link href={`/teacher/groups/${classRow.id}/new`} className="font-medium text-primary-text hover:underline">
-            O'quvchilarni qo'shish
-          </Link>
-        </p>
+        <EmptyState
+          pose="sit"
+          face="happy"
+          action={
+            <Link href={`/teacher/groups/${classRow.id}/new`} className="btn btn-primary btn-sm">
+              <UserPlus size={14} /> O'quvchi qo'shish
+            </Link>
+          }
+        >
+          Guruhda hali o'quvchi yo'q. Birinchi o'quvchini qo'shamizmi?
+        </EmptyState>
       )}
 
       {tab === "students" && students.length > 0 && (
@@ -148,11 +222,13 @@ export default async function ClassPage({
                 <th className="px-4 py-3 font-medium">F.I.O</th>
                 <th className="px-4 py-3 font-medium">Login</th>
                 <th className="px-4 py-3 font-medium">Telefon</th>
-                <th className="px-4 py-3 font-medium">Ota/ona telefoni</th>
+                <th className="px-4 py-3 font-medium">Ota-onasining telefoni</th>
+                <th className="px-4 py-3 font-medium">Yoshi</th>
                 <th className="px-4 py-3 font-medium">XP</th>
                 <th className="px-4 py-3 font-medium">Daraja</th>
                 <th className="px-4 py-3 font-medium">Darslar</th>
                 <th className="px-4 py-3 font-medium">Davomat</th>
+                <th className="px-4 py-3 font-medium">To'lov</th>
                 <th className="px-4 py-3 font-medium">Seriya</th>
                 <th className="px-4 py-3 font-medium">Oxirgi faollik</th>
                 <th className="px-4 py-3 text-right font-medium">Amal</th>
@@ -162,15 +238,45 @@ export default async function ClassPage({
               {students.map((s) => {
                 const done = byStudent.get(s.id)?.size ?? 0;
                 const streak = liveStreak(s);
+                const rate = attendanceRate(attendanceOf(s.id));
+                const entry = ledgers.get(s.id);
+                const balance = entry?.ledger.balance ?? 0;
                 return (
-                  <tr key={s.id}>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-zinc-900">
-                      <span className="mr-2">{s.avatar}</span>
-                      {s.full_name}
+                  <tr key={s.id} className={s.status === "frozen" ? "bg-sky-50/50" : ""}>
+                    <td className="px-4 py-2.5">
+                      {s.status === "frozen" && (
+                        <span className="badge mr-2 bg-sky-100 text-sky-700" title="Muzlatilgan">
+                          ❄️
+                        </span>
+                      )}
+                      <StudentCard
+                        student={{
+                          id: s.id,
+                          avatar: s.avatar,
+                          full_name: s.full_name,
+                          username: s.username,
+                          password: passwords.get(s.id) ?? null,
+                          group: classRow.name,
+                          phone: formatPhone(s.phone),
+                          parent_phone: formatPhone(s.parent_phone),
+                          age: ages.get(s.id) ?? "—",
+                          xp: s.xp,
+                          level: getLevel(s.xp).level,
+                          lessons: `${done} / ${totalLessons}`,
+                          attendance: rate ? `${rate.percent}% (${rate.attended} / ${rate.total} dars)` : "—",
+                          streak: streak > 0 ? `🔥 ${streak} kun` : "—",
+                          last_active: formatDate(s.last_active),
+                          created_at: formatDate(s.created_at.slice(0, 10)),
+                          status: STATUS_LABEL[s.status],
+                          balance: classRow.monthly_fee ? balanceText(balance) : undefined,
+                          history: [...(entry?.events ?? [])].reverse().map((e) => eventLine(e, groupName)),
+                        }}
+                      />
                     </td>
                     <td className="px-4 py-2.5 font-mono text-[13px] text-zinc-600">{s.username}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-zinc-600">{formatPhone(s.phone)}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-zinc-600">{formatPhone(s.parent_phone)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-zinc-600">{ages.get(s.id) ?? "—"}</td>
                     <td className="px-4 py-2.5 font-medium">{s.xp}</td>
                     <td className="px-4 py-2.5">{getLevel(s.xp).level}</td>
                     <td className="px-4 py-2.5">
@@ -179,10 +285,23 @@ export default async function ClassPage({
                       </span>
                     </td>
                     <td className="px-4 py-2.5">{attendanceCell(attendanceOf(s.id))}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      {!classRow.monthly_fee ? (
+                        <span className="text-zinc-400">—</span>
+                      ) : balance > 0 ? (
+                        <span className="badge bg-rose-50 text-rose-600">−{formatSum(balance)}</span>
+                      ) : (
+                        <span className="badge badge-green">{balance < 0 ? `+${formatSum(-balance)}` : "To'langan"}</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5">{streak > 0 ? `🔥 ${streak}` : "—"}</td>
                     <td className="px-4 py-2.5 text-zinc-500">{formatDate(s.last_active)}</td>
                     <td className="px-4 py-2.5">
-                      <StudentActions studentId={s.id} name={s.full_name} />
+                      <StudentMenu
+                        student={{ id: s.id, full_name: s.full_name, status: s.status }}
+                        classId={classRow.id}
+                        groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+                      />
                     </td>
                   </tr>
                 );
@@ -192,15 +311,66 @@ export default async function ClassPage({
         </div>
       )}
 
+      {tab === "students" && (
+        <div className="mt-4">
+          <ImportStudents classId={classRow.id} />
+        </div>
+      )}
+
+      {tab === "students" && archived.length > 0 && (
+        <section className="card mt-4 overflow-hidden">
+          <h2 className="border-b border-zinc-200 px-5 py-4 text-lg font-semibold text-zinc-900">
+            Arxiv: chiqib ketganlar <span className="badge badge-gray ml-1">{archived.length}</span>
+          </h2>
+          <ul className="divide-y divide-zinc-200">
+            {archived.map((s) => {
+              const entry = ledgers.get(s.id);
+              const left = [...(entry?.events ?? [])].reverse().find((e) => e.kind === "left");
+              const balance = entry?.ledger.balance ?? 0;
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <span>{s.avatar}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-zinc-900">{s.full_name}</div>
+                    <div className="text-sm text-zinc-500">
+                      {left ? eventLine(left, groupName) : "Chiqib ketgan"} · {s.xp} XP
+                    </div>
+                  </div>
+                  {balance > 0 && <span className="badge bg-rose-50 text-rose-600">Qarz: {formatSum(balance)}</span>}
+                  <StudentMenu
+                    student={{ id: s.id, full_name: s.full_name, status: "left" }}
+                    classId={classRow.id}
+                    groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {tab === "attendance" && students.length > 0 && (
         <div className="space-y-4">
+          {activeStudents.length < students.length && (
+            <p className="text-sm text-zinc-500">
+              ❄️ Muzlatilgan o'quvchilar ({students.length - activeStudents.length}) yo'qlamada ko'rsatilmaydi.
+            </p>
+          )}
           <AttendanceSheet
             key={date}
             classId={classRow.id}
             date={date}
             today={today}
-            students={students.map((s) => ({ id: s.id, full_name: s.full_name, avatar: s.avatar }))}
+            students={activeStudents.map((s) => ({
+              id: s.id,
+              full_name: s.full_name,
+              avatar: s.avatar,
+              parent_phone: s.parent_phone ? formatPhone(s.parent_phone) : null,
+            }))}
             initial={marksOnDate}
+            lessons={groupCourse ? groupCourse.lessons.map((l) => ({ id: l.id, title: l.title, emoji: l.emoji })) : null}
+            session={sessionOnDate ? { lesson_id: sessionOnDate.lesson_id, finished: Boolean(sessionOnDate.finished_at) } : null}
+            taught={sessions.filter((s) => s.finished_at && s.date !== date).map((s) => s.lesson_id)}
           />
           {historyDates.length > 0 && (
             <section className="card overflow-hidden">
@@ -212,7 +382,11 @@ export default async function ClassPage({
                       <th className="px-3 py-2 font-medium" />
                       {historyDates.map((d) => (
                         <th key={d} className="px-1 py-2 text-center font-medium">
-                          <Link href={`?tab=attendance&date=${d}`} className="hover:text-zinc-900">
+                          <Link
+                            href={`?tab=attendance&date=${d}`}
+                            className="hover:text-zinc-900"
+                            title={topicOf(d) ?? "Mavzu belgilanmagan"}
+                          >
                             {formatShortDate(d)}
                           </Link>
                         </th>

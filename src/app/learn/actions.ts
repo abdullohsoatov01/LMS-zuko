@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { COURSES, getLesson, hasCode, maxScore } from "@/content";
+import { hasCode, maxScore } from "@/content";
 import { requireUser } from "@/lib/auth";
+import { findLesson, getCourses } from "@/lib/courses";
 import { db } from "@/lib/db";
 import { addDays, getBadge, getLevel, lessonXp, todayString, type Badge } from "@/lib/gamification";
+import { awardBadges, getLessonGate, taughtFor } from "@/lib/queries";
+import { escapeTg, notifyParents } from "@/lib/notify";
 
 export type LessonResult = {
   preview: boolean;
@@ -20,7 +23,7 @@ export type LessonResult = {
 
 export async function completeLesson(courseId: string, lessonId: string, rawScore: number): Promise<LessonResult> {
   const user = await requireUser();
-  const found = getLesson(courseId, lessonId);
+  const found = await findLesson(courseId, lessonId, user.role === "teacher");
   if (!found) throw new Error("Lesson not found");
 
   const max = maxScore(found.lesson);
@@ -40,6 +43,10 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
       newBadges: [],
     };
   }
+
+  // In the group's course a lesson's test only counts once the lesson was taught in class.
+  const taught = taughtFor(found.course, await getLessonGate(user));
+  if (taught && !taught.has(lessonId)) throw new Error("Bu dars hali o'tilmagan");
 
   const xp = lessonXp(score);
   const { data: existing } = await db()
@@ -82,9 +89,9 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
     .update({ xp: totalXp, streak, best_streak: Math.max(user.best_streak, streak), last_active: today })
     .eq("id", user.id);
 
-  const [{ data: progress }, { data: owned }] = await Promise.all([
+  const [{ data: progress }, courses] = await Promise.all([
     db().from("lesson_progress").select("course_id, lesson_id").eq("user_id", user.id),
-    db().from("achievements").select("badge_id").eq("user_id", user.id),
+    getCourses(),
   ]);
   const done = new Set((progress ?? []).map((p) => `${p.course_id}/${p.lesson_id}`));
   const level = getLevel(totalXp);
@@ -98,16 +105,23 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
   if (streak >= 3) earned.push("streak-3");
   if (streak >= 7) earned.push("streak-7");
   if (level.level >= 5) earned.push("level-5");
-  for (const course of COURSES) {
+  for (const course of courses) {
     if (course.lessons.every((l) => done.has(`${course.id}/${l.id}`))) earned.push(`course-${course.id}`);
   }
 
-  const ownedIds = new Set((owned ?? []).map((a) => a.badge_id));
-  const newIds = earned.filter((id) => !ownedIds.has(id));
-  if (newIds.length > 0) {
-    await db()
-      .from("achievements")
-      .insert(newIds.map((badge_id) => ({ user_id: user.id, badge_id })));
+  const newIds = await awardBadges(user.id, earned);
+
+  // Parents hear about the first try of every test (later replays would only be noise).
+  if (!existing) {
+    await notifyParents([
+      {
+        userId: user.id,
+        text:
+          `📝 <b>${escapeTg(user.full_name)}</b> mavzu testini yechdi:\n` +
+          `${escapeTg(`${found.index + 1}. ${found.lesson.title}`)} — <b>${score} / ${max}</b>` +
+          (xpGained > 0 ? ` (+${xpGained} XP)` : ""),
+      },
+    ]);
   }
 
   revalidatePath("/", "layout");
@@ -121,6 +135,6 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
     streak,
     levelUp: level.level > getLevel(user.xp).level,
     level,
-    newBadges: newIds.map(getBadge).filter((b): b is Badge => Boolean(b)),
+    newBadges: newIds.map((id) => getBadge(id, courses)).filter((b): b is Badge => Boolean(b)),
   };
 }

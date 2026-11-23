@@ -44,6 +44,59 @@ export function formatLongDate(date: string) {
   return `${d}-${MONTHS[m - 1]}, ${WEEKDAYS[isoWeekday(date) - 1].full}`;
 }
 
+const TZ = () => process.env.APP_TIMEZONE || "Asia/Tashkent";
+
+/** ISO timestamp → "2026-11-20" in the school's time zone. */
+export function localDate(iso: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ(), year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    new Date(iso),
+  );
+}
+
+/** ISO timestamp → "20.11.2026, 18:30" in the school's time zone. */
+export function formatDateTime(iso: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ(),
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("day")}.${get("month")}.${get("year")}, ${get("hour")}:${get("minute")}`;
+}
+
+/** Local "2026-11-20T18:30" (from <input type="datetime-local">) in the school's time zone → ISO, or null. */
+export function fromLocalInput(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  // Asia/Tashkent has no DST, so the zone offset is the same all year; compute it for that instant anyway.
+  const guess = new Date(`${value}:00Z`);
+  const shown = new Date(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: TZ(),
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .format(guess)
+      .replace(/(\d+)\/(\d+)\/(\d+), (\d+):(\d+)/, "$3-$1-$2T$4:$5:00Z"),
+  );
+  return new Date(guess.getTime() - (shown.getTime() - guess.getTime())).toISOString();
+}
+
+/** ISO → value for <input type="datetime-local"> in the school's time zone. */
+export function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const [date, time] = formatDateTime(iso).split(", ");
+  const [d, m, y] = date.split(".");
+  return `${y}-${m}-${d}T${time}`;
+}
+
 /** "2026-11-20" → "20.11" */
 export function formatShortDate(date: string) {
   const [, m, d] = date.split("-");

@@ -2,8 +2,9 @@ import type { Course, Lesson } from "./types";
 import { isInteractive } from "./types";
 import { aiBasics } from "./courses/ai-asoslari";
 import { promptEngineering } from "./courses/prompt-muhandisligi";
+import { aiItBasics } from "./courses/ai-it";
 
-export const COURSES: Course[] = [aiBasics, promptEngineering];
+export const COURSES: Course[] = [aiItBasics, aiBasics, promptEngineering];
 
 export function getCourse(courseId: string) {
   return COURSES.find((c) => c.id === courseId);

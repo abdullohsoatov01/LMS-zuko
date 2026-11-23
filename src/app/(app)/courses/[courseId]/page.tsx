@@ -1,22 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Lock, Star } from "lucide-react";
-import { getCourse } from "@/content";
+import { ArrowLeft, Award, Check, Lock, Star } from "lucide-react";
+import { getMaterials } from "@/lib/materials";
+import { LessonMaterials } from "@/components/LessonMaterials";
 import { requireUser } from "@/lib/auth";
-import { getProgress, lessonStates, progressMap } from "@/lib/queries";
+import { findCourse } from "@/lib/courses";
+import { getLessonGate, getProgress, lessonStates, progressMap, taughtFor } from "@/lib/queries";
 import { PageHeader } from "@/components/AppShell";
 import { ProgressBar } from "@/components/Widgets";
 
 export default async function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
-  const course = getCourse(courseId);
+  const user = await requireUser();
+  const course = await findCourse(courseId, user.role === "teacher");
   if (!course) notFound();
 
-  const user = await requireUser();
-  const map = progressMap(await getProgress(user.id));
-  const states = lessonStates(course, map, user.role === "teacher");
+  const [progress, gate] = await Promise.all([getProgress(user.id), getLessonGate(user)]);
+  const taught = taughtFor(course, gate);
+  const states = lessonStates(course, progressMap(progress), user.role === "teacher", taught);
   const done = states.filter((s) => s.state === "done").length;
-  const total = course.lessons.length;
+  const total = Math.max(1, course.lessons.length);
+  const isTeacher = user.role === "teacher";
+  // Students only get the materials of lessons that are open to them.
+  const materials = await getMaterials(
+    course.id,
+    isTeacher ? undefined : states.filter((s) => s.state !== "locked").map((s) => s.lesson.id),
+  );
+  const completed = !isTeacher && course.lessons.length > 0 && done === course.lessons.length;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -82,6 +92,17 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
                     )}
                   </div>
                   <p className="mt-0.5 text-sm text-zinc-500">{lesson.description}</p>
+                  {state === "locked" && taught && (
+                    <p className="mt-1 text-xs font-medium text-zinc-400">Test darsda o'tilgandan keyin ochiladi</p>
+                  )}
+                  {(isTeacher || state !== "locked") && (
+                    <LessonMaterials
+                      courseId={course.id}
+                      lessonId={lesson.id}
+                      materials={materials.filter((m) => m.lesson_id === lesson.id)}
+                      canEdit={isTeacher}
+                    />
+                  )}
                 </div>
                 {state !== "locked" && (
                   <Link
@@ -101,12 +122,19 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
         className={`card mt-6 flex items-center gap-4 p-5 ${done === total ? "border-amber-200 bg-amber-50" : ""}`}
       >
         <span className={`text-4xl ${done === total ? "" : "opacity-40 grayscale"}`}>{course.badge.emoji}</span>
-        <div>
-          <div className="font-semibold text-zinc-900">Nishon: {course.badge.name}</div>
+        <div className="flex-1">
+          <div className="font-semibold text-zinc-900">Nishon va sertifikat: {course.badge.name}</div>
           <div className="text-sm text-zinc-500">
-            {done === total ? "Kurs tugatildi — nishon sening!" : "Barcha darslarni tugatsang, shu nishonni olasan."}
+            {done === total
+              ? "Kurs tugatildi — nishon va sertifikat sening!"
+              : "Barcha darslarni tugatsang, shu nishon va kurs sertifikatini olasan."}
           </div>
         </div>
+        {completed && (
+          <Link href={`/certificate/${course.id}`} className="btn btn-primary">
+            <Award size={16} /> Sertifikat
+          </Link>
+        )}
       </div>
     </div>
   );

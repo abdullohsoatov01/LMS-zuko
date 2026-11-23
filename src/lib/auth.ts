@@ -23,6 +23,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     .eq("id", session.u)
     .maybeSingle();
   if (!data || passwordVersion(data.password_hash) !== session.v) return null;
+  if (data.status === "left") return null;
 
   const { password_hash: _, ...user } = data;
   return user as User;
