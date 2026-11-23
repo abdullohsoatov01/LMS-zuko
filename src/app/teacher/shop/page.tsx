@@ -4,14 +4,17 @@ import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { formatDateTime } from "@/lib/schedule";
 import { getTeacherClasses } from "@/lib/queries";
 import { EmptyState, PageHeader } from "@/components/AppShell";
-import { ActionButton, ActionForm, Field } from "@/components/Forms";
+import { ActionButton } from "@/components/Forms";
 import { OrderButtons } from "@/components/ShopButtons";
-import { createReward, deleteReward, setRewardActive } from "@/app/(app)/shop/actions";
+import { AddDefaultRewardsButton, NewRewardForm, RewardImageButtons, RewardPicture } from "@/components/RewardImage";
+import { deleteReward, setRewardActive } from "@/app/(app)/shop/actions";
+import { rewardImages } from "@/lib/rewards";
 
 export default async function TeacherShopPage() {
   const teacher = await requireTeacher();
   const { data: rewardData } = await db().from("rewards").select("*").eq("teacher_id", teacher.id).order("price");
   const rewards = (rewardData ?? []) as RewardRow[];
+  const images = await rewardImages();
   const { data: orderData } = rewards.length
     ? await db()
         .from("reward_orders")
@@ -45,7 +48,11 @@ export default async function TeacherShopPage() {
 
   return (
     <>
-      <PageHeader title="XP do'koni" mascot="love" subtitle="O'quvchilar XP'ni shu sovg'alarga almashtiradi." />
+      <PageHeader
+        title="Sichqon do'koni"
+        mascot="love"
+        subtitle="O'quvchilar darsda olgan sichqonlarini 🐭 shu sovg'alarga almashtiradi."
+      />
 
       {pending.length > 0 && (
         <section className="card mb-4 overflow-hidden border-primary/40">
@@ -59,7 +66,7 @@ export default async function TeacherShopPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-zinc-900">{rewardTitle.get(o.reward_id)}</div>
                   <div className="text-sm text-zinc-500">
-                    {buyer.get(o.user_id)} · {formatDateTime(o.created_at)} · {o.price} XP
+                    {buyer.get(o.user_id)} · {formatDateTime(o.created_at)} · 🐭 {o.price}
                   </div>
                 </div>
                 <OrderButtons orderId={o.id} />
@@ -72,24 +79,36 @@ export default async function TeacherShopPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <section>
           {rewards.length === 0 ? (
-            <EmptyState face="think">Hali sovg'a yo'q. O'ngdagi formadan birinchisini qo'shing: ruchka, stiker, darsdan 5 daqiqa oldin chiqish…</EmptyState>
+            <EmptyState
+              face="think"
+              action={
+                <div className="max-w-xs">
+                  <AddDefaultRewardsButton compact />
+                </div>
+              }
+            >
+              Hali sovg'a yo'q. Tayyor sovg'alarni bir bosishda qo'shing yoki o'ngdagi formadan o'zingiznikini qo'shing.
+            </EmptyState>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {rewards.map((r) => (
-                <li key={r.id} className={`card p-4 ${r.active ? "" : "opacity-60"}`}>
-                  <div className="flex items-start gap-3">
-                    <span className="text-3xl">{r.emoji}</span>
+                <li key={r.id} className={`card overflow-hidden ${r.active ? "" : "opacity-60"}`}>
+                  <RewardPicture image={images.get(r.id)} emoji={r.emoji} title={r.title} className="h-32" />
+                  <div className="flex items-start gap-3 p-4">
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-zinc-900">{r.title}</div>
+                      <div className="font-semibold text-zinc-900">
+                        {r.emoji} {r.title}
+                      </div>
                       <div className="flex items-center gap-1 text-sm font-bold text-amber-600">
-                        <Zap size={13} /> {r.price} XP
+                        🐭 {r.price}
                         <span className="ml-2 font-normal text-zinc-400">
                           {r.stock === null ? "cheklanmagan" : `${r.stock} ta qoldi`}
                         </span>
                       </div>
                       {r.description && <p className="mt-1 text-sm text-zinc-500">{r.description}</p>}
                     </div>
-                    <div className="flex shrink-0 gap-1">
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                      <RewardImageButtons rewardId={r.id} hasImage={images.has(r.id)} />
                       <ActionButton
                         action={setRewardActive.bind(null, r.id, !r.active)}
                         className="btn btn-ghost btn-sm px-2"
@@ -99,7 +118,7 @@ export default async function TeacherShopPage() {
                       </ActionButton>
                       <ActionButton
                         action={deleteReward.bind(null, r.id)}
-                        confirmText="Sovg'a o'chirilsinmi? Kutilayotgan buyurtmalar uchun XP qaytariladi."
+                        confirmText="Sovg'a o'chirilsinmi? Kutilayotgan buyurtmalar uchun sichqonlar qaytariladi."
                         className="btn btn-ghost btn-sm px-2 hover:text-rose-600"
                         title="O'chirish"
                       >
@@ -133,29 +152,9 @@ export default async function TeacherShopPage() {
 
         <section className="card self-start p-5">
           <h2 className="mb-4 text-lg font-semibold text-zinc-900">Yangi sovg'a</h2>
-          <ActionForm action={createReward} submitLabel="Qo'shish" successText="Sovg'a qo'shildi!">
-            <div className="grid grid-cols-[80px_1fr] gap-3">
-              <Field label="Emoji" htmlFor="emoji">
-                <input id="emoji" name="emoji" className="input text-center text-xl" defaultValue="🎁" maxLength={8} />
-              </Field>
-              <Field label="Nomi" htmlFor="title">
-                <input id="title" name="title" className="input" maxLength={80} required placeholder="Zukko stikeri" />
-              </Field>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <Field label="Narxi (XP)" htmlFor="price">
-                <input id="price" name="price" type="number" min={1} className="input" required placeholder="200" />
-              </Field>
-              <Field label="Soni" htmlFor="stock" hint="Bo'sh — cheklanmagan">
-                <input id="stock" name="stock" type="number" min={0} className="input" />
-              </Field>
-            </div>
-            <div className="mt-3">
-              <Field label="Tavsif" htmlFor="description">
-                <textarea id="description" name="description" rows={2} className="input" maxLength={300} />
-              </Field>
-            </div>
-          </ActionForm>
+          <NewRewardForm />
+          <div className="my-4 border-t border-dashed border-zinc-200" />
+          <AddDefaultRewardsButton compact />
         </section>
       </div>
     </>

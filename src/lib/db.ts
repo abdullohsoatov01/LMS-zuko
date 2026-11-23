@@ -130,6 +130,8 @@ export type ClassSessionRow = {
   started_at: string;
   /** Set when the teacher finishes the lesson; from then on the lesson's test is open to the group. */
   finished_at: string | null;
+  /** Homework given at this lesson (added later, so may be missing). */
+  homework?: string | null;
 };
 
 export type ProgressRow = {

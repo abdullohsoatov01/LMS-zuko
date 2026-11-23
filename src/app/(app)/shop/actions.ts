@@ -6,6 +6,8 @@ import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { text } from "@/lib/guards";
 import { escapeTg, notifyParents } from "@/lib/notify";
 import type { FormResult } from "@/components/Forms";
+import { DEFAULT_REWARDS } from "@/lib/default-rewards";
+import { MAX_REWARD_IMAGE_MB, REWARDS_BUCKET, ensureRewardsBucket } from "@/lib/rewards";
 
 function refresh() {
   revalidatePath("/shop");
@@ -19,16 +21,17 @@ async function ownReward(teacherId: string, id: string) {
   return data as RewardRow;
 }
 
-export async function createReward(_: FormResult, form: FormData): Promise<FormResult> {
+/** Creates a gift; returns its id so the form can upload the picture next. */
+export async function createReward(_: FormResult, form: FormData): Promise<FormResult & { id?: string }> {
   const teacher = await requireTeacher();
   const title = text(form, "title", 80);
   if (!title) return { error: "Sovg'a nomini yozing." };
   const price = Number(form.get("price"));
-  if (!Number.isInteger(price) || price < 1 || price > 100000) return { error: "Narxni 1 dan 100 000 XP gacha kiriting." };
+  if (!Number.isInteger(price) || price < 1 || price > 10000) return { error: "Narxni 1 dan 10 000 🐭 gacha kiriting." };
   const stockRaw = String(form.get("stock") ?? "").trim();
   const stock = stockRaw ? Number(stockRaw) : null;
   if (stock !== null && (!Number.isInteger(stock) || stock < 0 || stock > 10000)) return { error: "Soni noto'g'ri." };
-  const { error } = await db()
+  const { data, error } = await db()
     .from("rewards")
     .insert({
       teacher_id: teacher.id,
@@ -37,10 +40,48 @@ export async function createReward(_: FormResult, form: FormData): Promise<FormR
       description: text(form, "description", 300),
       price,
       stock,
-    });
+    })
+    .select("id")
+    .single();
   if (error) return { error: "Saqlab bo'lmadi: " + error.message };
   refresh();
-  return { ok: true };
+  return { ok: true, id: data.id as string };
+}
+
+/** A one-time URL the teacher's browser uploads the gift picture to (replacing any old one). */
+export async function createRewardImageUpload(rewardId: string, size: number) {
+  const teacher = await requireTeacher();
+  await ownReward(teacher.id, rewardId);
+  if (size > MAX_REWARD_IMAGE_MB * 1024 * 1024) return { error: `Rasm ${MAX_REWARD_IMAGE_MB} MB dan katta bo'lmasin.` };
+  await ensureRewardsBucket();
+  const { data, error } = await db().storage.from(REWARDS_BUCKET).createSignedUploadUrl(rewardId, { upsert: true });
+  if (error || !data) return { error: `Rasmni yuklab bo'lmadi: ${error?.message}` };
+  return { signedUrl: data.signedUrl };
+}
+
+/** Called after the picture is uploaded, so the pages show it. */
+export async function rewardImageSaved(rewardId: string) {
+  const teacher = await requireTeacher();
+  await ownReward(teacher.id, rewardId);
+  refresh();
+}
+
+export async function removeRewardImage(rewardId: string) {
+  const teacher = await requireTeacher();
+  await ownReward(teacher.id, rewardId);
+  await db().storage.from(REWARDS_BUCKET).remove([rewardId]);
+  refresh();
+}
+
+/** Adds the ready-made gifts this teacher doesn't have yet (matched by title). */
+export async function addDefaultRewards(): Promise<{ added: number }> {
+  const teacher = await requireTeacher();
+  const { data } = await db().from("rewards").select("title").eq("teacher_id", teacher.id);
+  const have = new Set((data ?? []).map((r) => (r.title as string).toLowerCase()));
+  const missing = DEFAULT_REWARDS.filter((r) => !have.has(r.title.toLowerCase()));
+  if (missing.length) await db().from("rewards").insert(missing.map((r) => ({ ...r, teacher_id: teacher.id, stock: null })));
+  refresh();
+  return { added: missing.length };
 }
 
 export async function setRewardActive(id: string, active: boolean) {
@@ -53,27 +94,36 @@ export async function setRewardActive(id: string, active: boolean) {
 export async function deleteReward(id: string) {
   const teacher = await requireTeacher();
   await ownReward(teacher.id, id);
-  // Orders waiting for this reward get their XP back first.
+  // Orders waiting for this reward get their mice back first.
   const { data } = await db().from("reward_orders").select("*").eq("reward_id", id).eq("status", "pending");
   for (const o of (data ?? []) as RewardOrderRow[]) await refund(o);
   await db().from("rewards").delete().eq("id", id);
+  await db().storage.from(REWARDS_BUCKET).remove([id]);
   refresh();
 }
 
+/**
+ * Spends (delta > 0) or returns (delta < 0) mice 🐭 — the shop's currency, given by the teacher.
+ * Optimistic update, so two purchases at once can't both spend the same mice.
+ */
 async function changeSpent(userId: string, delta: number) {
-  // Optimistic update so two purchases at once can't both spend the same XP.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data } = await db().from("users").select("xp, spent_xp").eq("id", userId).single();
-    const spent = (data?.spent_xp as number) ?? 0;
-    const next = Math.max(0, spent + delta);
-    if (delta > 0 && next > ((data?.xp as number) ?? 0)) return false;
+    const { data, error } = await db().from("users").select("mice").eq("id", userId).single();
+    if (error) return false;
+    const have = (data?.mice as number) ?? 0;
+    if (delta > 0 && have < delta) return false;
     const { data: updated } = await db()
       .from("users")
-      .update({ spent_xp: next })
+      .update({ mice: Math.max(0, have - delta) })
       .eq("id", userId)
-      .eq("spent_xp", spent)
+      .eq("mice", have)
       .select("id");
-    if (updated && updated.length > 0) return true;
+    if (updated && updated.length > 0) {
+      await db()
+        .from("mouse_events")
+        .insert({ user_id: userId, amount: -delta, reason: delta > 0 ? "Do'kondan xarid" : "Xarid bekor qilindi" });
+      return true;
+    }
   }
   return false;
 }
@@ -85,7 +135,7 @@ async function refund(order: RewardOrderRow) {
   if (reward && reward.stock !== null) await db().from("rewards").update({ stock: reward.stock + 1 }).eq("id", order.reward_id);
 }
 
-/** A student buys a reward with XP. The teacher hands it over later and marks the order as given. */
+/** A student buys a reward with mice. The teacher hands it over later and marks the order as given. */
 export async function buyReward(rewardId: string): Promise<{ error?: string; ok?: boolean }> {
   const user = await requireUser();
   if (user.role !== "student" || !user.class_id) return { error: "Faqat o'quvchilar xarid qila oladi." };
@@ -95,7 +145,7 @@ export async function buyReward(rewardId: string): Promise<{ error?: string; ok?
   if (!reward || reward.teacher_id !== cls?.teacher_id) return { error: "Sovg'a topilmadi." };
   if (reward.stock !== null && reward.stock <= 0) return { error: "Bu sovg'a tugagan." };
 
-  if (!(await changeSpent(user.id, reward.price))) return { error: "XP yetmaydi." };
+  if (!(await changeSpent(user.id, reward.price))) return { error: "Sichqonlaring yetmaydi 🐭" };
   if (reward.stock !== null) {
     const { data: took } = await db()
       .from("rewards")
@@ -126,7 +176,7 @@ export async function handleOrder(orderId: string, status: "given" | "cancelled"
     await notifyParents([
       {
         userId: order.user_id,
-        text: `🎁 ${escapeTg((u?.full_name as string) ?? "")} to'plagan XP'iga sovg'a oldi: <b>${escapeTg(reward.emoji + " " + reward.title)}</b>. Barakalla!`,
+        text: `🎁 ${escapeTg((u?.full_name as string) ?? "")} to'plagan sichqonlariga 🐭 sovg'a oldi: <b>${escapeTg(reward.emoji + " " + reward.title)}</b>. Barakalla!`,
       },
     ]);
   }

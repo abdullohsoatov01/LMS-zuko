@@ -6,6 +6,7 @@ import { getAttendance, getBadgeIds, getProgress } from "@/lib/queries";
 import { attendanceRate } from "@/lib/schedule";
 import { PageHeader, StatTile } from "@/components/AppShell";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { TypingSection } from "@/components/TypingSection";
 import { XpBar } from "@/components/Widgets";
 
 export default async function ProfilePage() {
@@ -54,6 +55,8 @@ export default async function ProfilePage() {
           value={rate ? `${rate.percent}% (${rate.attended}/${rate.total})` : "—"}
         />
       </div>
+
+      {user.role === "student" && <TypingSection user={user} />}
 
       <section className="card mt-4 p-5">
         <h2 className="mb-4 text-lg font-semibold text-zinc-900">Avatar tanla</h2>

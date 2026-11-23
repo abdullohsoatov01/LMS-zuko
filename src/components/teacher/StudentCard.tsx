@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, ClipboardCopy, Copy, KeyRound, X } from "lucide-react";
-import { resetStudentPassword } from "@/app/teacher/actions";
+import { Check, ClipboardCopy, Copy, KeyRound, Send, X } from "lucide-react";
+import { getBotLink, resetStudentPassword } from "@/app/teacher/actions";
 
 export type StudentInfo = {
   id: string;
@@ -149,12 +149,51 @@ function CredentialRow({ label, value }: { label: string; value: string | null }
   );
 }
 
+/** Event a table row sends to open its student's card (see StudentRow). */
+export const OPEN_STUDENT_EVENT = "zk:open-student";
+
+/** Copies the parent's Telegram bot link for this student. */
+function TelegramLinkButton({ studentId }: { studentId: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            const r = await getBotLink(studentId);
+            if (r.url) await writeClipboard(r.url);
+            setNote(
+              r.error ??
+                (r.linked
+                  ? `Nusxalandi. Ota-ona allaqachon ulangan (${r.linked} ta chat).`
+                  : "Nusxalandi — ota-onaga yuboring. Hali hech kim ulanmagan."),
+            );
+          })
+        }
+        className="btn btn-outline w-full border-sky-200 text-sky-700 hover:border-sky-300 hover:bg-sky-50"
+      >
+        <Send size={16} /> {pending ? "..." : "Telegram bot havolasi (ota-ona uchun)"}
+      </button>
+      {note && <p className="mt-1.5 text-center text-sm text-zinc-500">{note}</p>}
+    </div>
+  );
+}
+
 export function StudentCard({ student }: { student: StudentInfo }) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState(student.password);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => setPassword(student.password), [student.password]);
+  // A click anywhere on the student's row opens the card.
+  useEffect(() => {
+    const onOpen = (e: Event) => (e as CustomEvent<string>).detail === student.id && setOpen(true);
+    window.addEventListener(OPEN_STUDENT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_STUDENT_EVENT, onOpen);
+  }, [student.id]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -198,8 +237,11 @@ export function StudentCard({ student }: { student: StudentInfo }) {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4"
-          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-50 flex cursor-default items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(false);
+          }}
         >
           <div
             role="dialog"
@@ -233,6 +275,7 @@ export function StudentCard({ student }: { student: StudentInfo }) {
                 <KeyRound size={16} /> {pending ? "..." : "1234 ga qaytarish"}
               </button>
             </div>
+            <TelegramLinkButton studentId={student.id} />
 
             <dl className="mt-5 divide-y divide-zinc-100 text-[15px]">
               {details.map(([label, value]) => (

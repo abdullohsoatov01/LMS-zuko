@@ -5,11 +5,13 @@ import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { formatDateTime } from "@/lib/schedule";
 import { EmptyState, PageHeader } from "@/components/AppShell";
 import { BuyButton } from "@/components/ShopButtons";
+import { RewardPicture } from "@/components/RewardImage";
+import { rewardImages } from "@/lib/rewards";
 
 const ORDER_STATUS: Record<RewardOrderRow["status"], { label: string; cls: string }> = {
   pending: { label: "Ustoz beradi", cls: "badge-amber" },
   given: { label: "Olindi", cls: "badge-green" },
-  cancelled: { label: "Bekor qilindi, XP qaytdi", cls: "badge-gray" },
+  cancelled: { label: "Bekor qilindi, 🐭 qaytdi", cls: "badge-gray" },
 };
 
 export default async function ShopPage() {
@@ -23,8 +25,10 @@ export default async function ShopPage() {
     db().from("reward_orders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
   ]);
   const rewards = (rewardData ?? []) as RewardRow[];
+  const images = await rewardImages();
   const orders = (orderData ?? []) as RewardOrderRow[];
-  const balance = Math.max(0, user.xp - user.spent_xp);
+  const { data: miceRow } = await db().from("users").select("mice").eq("id", user.id).maybeSingle();
+  const balance = (miceRow?.mice as number | undefined) ?? 0;
   const { data: orderedRewards } = orders.length
     ? await db()
         .from("rewards")
@@ -39,35 +43,39 @@ export default async function ShopPage() {
   return (
     <>
       <PageHeader
-        title="XP do'koni"
+        title="Sichqon do'koni"
         mascot="love"
-        subtitle="To'plagan XP'ingni sovg'aga almashtir. Daraja va reyting kamaymaydi!"
+        subtitle="Ustoz darsda bergan sichqonlaringni 🐭 sovg'aga almashtir. Zukko ularni juda yaxshi ko'radi 😺"
         actions={
           <span className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2 text-lg font-bold text-amber-700">
-            <Zap size={18} /> {balance} XP
+            🐭 {balance}
           </span>
         }
       />
 
       {rewards.length === 0 ? (
         <EmptyState pose="sit" face="think">
-          Do'kon hali bo'sh. Ustoz tez orada sovg'alar qo'shadi — shu orada XP to'playver! ⚡
+          Do'kon hali bo'sh. Ustoz tez orada sovg'alar qo'shadi — shu orada sichqon to'playver! 🐭
         </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rewards.map((r) => (
-            <div key={r.id} className="card flex flex-col p-5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-3xl">
-                  {r.emoji}
+            <div key={r.id} className="card card-hover flex flex-col overflow-hidden">
+              <div className="relative">
+                <RewardPicture image={images.get(r.id)} emoji={r.emoji} title={r.title} className="h-44" />
+                <span className="absolute right-3 top-3 rounded-full bg-[#1d1b4b] px-3 py-1 text-sm font-bold text-white shadow-[0_2px_0_#ff6a13]">
+                  🐭 {r.price}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-zinc-900">{r.title}</h3>
-                  <div className="mt-0.5 flex items-center gap-1 text-sm font-bold text-amber-600">
-                    <Zap size={14} /> {r.price} XP
-                  </div>
-                </div>
+                {balance >= r.price && (
+                  <span className="absolute left-3 top-3 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-bold text-white">
+                    Olsa bo'ladi!
+                  </span>
+                )}
               </div>
+              <div className="flex flex-1 flex-col p-5 pt-4">
+              <h3 className="font-semibold text-zinc-900">
+                {r.emoji} {r.title}
+              </h3>
               {r.description && <p className="mt-3 text-sm text-zinc-600">{r.description}</p>}
               <p className="mt-2 text-xs text-zinc-400">
                 {r.stock === null ? "Cheklanmagan" : r.stock > 0 ? `Qoldi: ${r.stock} ta` : "Tugagan"}
@@ -80,6 +88,7 @@ export default async function ShopPage() {
                 ) : (
                   <BuyButton rewardId={r.id} price={r.price} balance={balance} title={r.title} />
                 )}
+              </div>
               </div>
             </div>
           ))}
@@ -97,7 +106,7 @@ export default async function ShopPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-zinc-900">{rewardName.get(o.reward_id) ?? "Sovg'a"}</div>
                   <div className="text-xs text-zinc-500">
-                    {formatDateTime(o.created_at)} · {o.price} XP
+                    {formatDateTime(o.created_at)} · 🐭 {o.price}
                   </div>
                 </div>
                 <span className={`badge ${ORDER_STATUS[o.status].cls}`}>{ORDER_STATUS[o.status].label}</span>

@@ -15,14 +15,14 @@ export function BuyButton({ rewardId, price, balance, title }: { rewardId: strin
         disabled={pending || !enough}
         className={`btn w-full ${enough ? "btn-primary" : "btn-outline"}`}
         onClick={() => {
-          if (!confirm(`«${title}» ${price} XP evaziga olinsinmi?`)) return;
+          if (!confirm(`«${title}» ${price} ta sichqon evaziga olinsinmi?`)) return;
           startTransition(async () => {
             const r = await buyReward(rewardId);
             setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: "Olindi! Ustozdan sovg'angni ol 🎉" });
           });
         }}
       >
-        <ShoppingBag size={16} /> {enough ? `${price} XP ga olish` : `Yana ${price - balance} XP kerak`}
+        <ShoppingBag size={16} /> {enough ? `🐭 ${price} ga olish` : `Yana ${price - balance} 🐭 kerak`}
       </button>
       {msg && (
         <p className={`mt-2 text-center text-sm font-medium ${msg.ok ? "text-emerald-600" : "text-rose-600"}`}>{msg.text}</p>
@@ -47,9 +47,9 @@ export function OrderButtons({ orderId }: { orderId: string }) {
         type="button"
         disabled={pending}
         className="btn btn-outline btn-sm"
-        title="Bekor qilish — XP qaytariladi"
+        title="Bekor qilish — sichqonlar qaytariladi"
         onClick={() => {
-          if (confirm("Buyurtma bekor qilinsinmi? XP o'quvchiga qaytariladi.")) startTransition(() => handleOrder(orderId, "cancelled"));
+          if (confirm("Buyurtma bekor qilinsinmi? Sichqonlar o'quvchiga qaytariladi.")) startTransition(() => handleOrder(orderId, "cancelled"));
         }}
       >
         <X size={14} /> Bekor

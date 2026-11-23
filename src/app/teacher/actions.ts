@@ -509,6 +509,7 @@ export async function finishSession(classId: string, date: string): Promise<{ er
           text:
             head +
             (topic ? `📚 Mavzu: ${escapeTg(topic)}\n` : "") +
+            (session.homework ? `🏠 Uyga vazifa: ${escapeTg(session.homework)}\n` : "") +
             `📝 Mavzu testi saytda ochildi — uyda yechib, XP olishi mumkin.`,
         };
       }),
@@ -525,4 +526,78 @@ export async function finishSession(classId: string, date: string): Promise<{ er
   revalidatePath(`/teacher/groups/${classId}`);
   revalidatePath("/", "layout");
   return { absent };
+}
+
+export type HomeworkMark = "done" | "partial" | "none";
+
+/** Whether a student did the homework from the last lesson; kept on that day's attendance row. */
+export async function setHomeworkMark(classId: string, studentId: string, date: string, mark: HomeworkMark | null) {
+  await checkAttendanceInput(classId, date);
+  if (mark && !["done", "partial", "none"].includes(mark)) throw new Error("Noto'g'ri belgi");
+  const { data: row } = await db().from("attendance").select("status").eq("user_id", studentId).eq("date", date).eq("class_id", classId).maybeSingle();
+  if (!row) return { error: "Avval davomatni belgilang." };
+  const { error } = await db().from("attendance").update({ homework: mark }).eq("user_id", studentId).eq("date", date);
+  if (error) return { error: MISSING_LESSON_COLUMNS };
+  revalidatePath(`/teacher/groups/${classId}`);
+  return {};
+}
+
+const MISSING_LESSON_COLUMNS =
+  "Bazaga yangi ustunlar qo'shilmagan: supabase/schema.sql dagi «Sichqonlar» va «uyga vazifa» blokini Supabase'da ishga tushiring.";
+
+/** The homework given at this lesson; students see it on their home page, parents get it at the finish. */
+export async function saveSessionHomework(classId: string, date: string, text: string) {
+  await checkAttendanceInput(classId, date);
+  const homework = String(text ?? "").trim().slice(0, 1000) || null;
+  const { data, error } = await db()
+    .from("class_sessions")
+    .update({ homework })
+    .eq("class_id", classId)
+    .eq("date", date)
+    .select("finished_at");
+  if (error) return { error: MISSING_LESSON_COLUMNS };
+  if (!data?.length) return { error: "Avval dars mavzusini tanlang." };
+  // Homework added after the lesson was already finished goes to the parents on its own.
+  if (homework && data[0].finished_at && date === todayString()) {
+    const { data: students } = await db().from("users").select("id, full_name").eq("class_id", classId).eq("status", "active");
+    await notifyParents(
+      (students ?? []).map((s) => ({
+        userId: s.id as string,
+        text: `🏠 <b>${escapeTg(s.full_name as string)}</b> uchun uyga vazifa:\n${escapeTg(homework)}`,
+      })),
+    );
+  }
+  revalidatePath(`/teacher/groups/${classId}`);
+  revalidatePath("/dashboard");
+  return {};
+}
+
+/** Gives (amount > 0) or takes (amount < 0) mice 🐭 — the currency students spend in the shop. */
+export async function giveMice(studentId: string, amount: number, reason = "") {
+  const teacher = await requireTeacher();
+  const student = await ownStudent(teacher.id, studentId);
+  const delta = Math.round(Number(amount));
+  if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1000) return { error: "Sonni to'g'ri kiriting (1–1000)." };
+
+  const { data: row, error } = await db().from("users").select("mice, full_name").eq("id", studentId).single();
+  if (error) return { error: MISSING_LESSON_COLUMNS };
+  const next = Math.max(0, ((row?.mice as number) ?? 0) + delta);
+  await db().from("users").update({ mice: next }).eq("id", studentId);
+  await db()
+    .from("mouse_events")
+    .insert({ user_id: studentId, amount: delta, reason: String(reason ?? "").trim().slice(0, 200) });
+
+  const why = String(reason ?? "").trim();
+  await notifyParents([
+    {
+      userId: studentId,
+      text:
+        `🐭 <b>${escapeTg((row?.full_name as string) ?? "")}</b> ${delta > 0 ? `${delta} ta sichqon oldi` : `${-delta} ta sichqondan ayrildi`}` +
+        (why ? ` — ${escapeTg(why)}` : "") +
+        `.\nJami: ${next} 🐭`,
+    },
+  ]);
+  revalidatePath(`/teacher/groups/${student.class_id}`);
+  revalidatePath("/", "layout");
+  return { mice: next };
 }

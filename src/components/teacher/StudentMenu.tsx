@@ -19,6 +19,7 @@ import {
   deleteStudent,
   getBotLink,
   getParentLink,
+  giveMice,
   markStudentLeft,
   moveStudent,
   renewParentLink,
@@ -38,15 +39,18 @@ async function copyText(text: string) {
   }
 }
 
-/** The "⋮" menu of a student row: move, freeze, archive, parent link, password, delete. */
+/** The "⋮" menu of a student row: mice, move, freeze, archive, parent links, password, delete. */
 export function StudentMenu({
   student,
   classId,
   groups,
+  onMice,
 }: {
   student: { id: string; full_name: string; status: StudentStatus };
   classId: string;
   groups: Group[];
+  /** Called with the new mice total after giving or taking mice. */
+  onMice?: (total: number | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   // The table scrolls sideways, so the menu is positioned against the viewport instead of the cell.
@@ -108,7 +112,7 @@ export function StudentMenu({
       {open && (
         <div
           style={{ top: pos.top, right: pos.right }}
-          className="fixed z-50 max-h-[380px] w-64 overflow-y-auto rounded-xl border border-zinc-200 bg-surface p-1.5 shadow-xl"
+          className="fixed z-50 max-h-[420px] w-64 overflow-y-auto rounded-xl border border-zinc-200 bg-surface p-1.5 shadow-xl"
         >
           {note && (
             <p className="mb-1 flex items-center gap-1.5 rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
@@ -158,6 +162,35 @@ export function StudentMenu({
             </>
           ) : (
             <>
+              {(
+                [
+                  [1, "🐭 Sichqon berish"],
+                  [-1, "🙀 Sichqon olib qo'yish"],
+                ] as const
+              ).map(([sign, label]) => (
+                <button
+                  key={sign}
+                  type="button"
+                  className={`${item} font-semibold ${sign > 0 ? "text-emerald-700" : "text-rose-600"}`}
+                  disabled={pending}
+                  onClick={() => {
+                    const raw = window.prompt(`${student.full_name}: nechta sichqon ${sign > 0 ? "beramiz" : "olamiz"}?`, "1");
+                    if (raw === null) return;
+                    const n = Math.abs(Math.round(Number(raw)));
+                    if (!n) return;
+                    const reason = askReason(sign > 0 ? "Nima uchun? (masalan: faol qatnashdi)" : "Nima uchun? (masalan: darsga xalaqit berdi)");
+                    if (reason === null) return;
+                    startTransition(async () => {
+                      const r = await giveMice(student.id, sign * n, reason);
+                      setNote(r.error ?? `${sign > 0 ? "+" : "−"}${n} 🐭 · jami ${r.mice} 🐭`);
+                      onMice?.(r.mice ?? null);
+                    });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <div className="my-1 border-t border-zinc-100" />
               {others.length > 0 && (
                 <button type="button" className={item} onClick={() => setMode("move")}>
                   <ArrowRightLeft size={15} /> Boshqa guruhga o'tkazish

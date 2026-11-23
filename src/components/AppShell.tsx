@@ -1,13 +1,28 @@
 import type { User } from "@/lib/db";
 import type { MascotFace, MascotPose } from "@/lib/mascot";
-import { getLevel, liveStreak } from "@/lib/gamification";
-import { unreadCount } from "@/lib/queries";
+import { getLevel, liveStreak, todayString } from "@/lib/gamification";
+import { getTeacherClasses, unreadCount } from "@/lib/queries";
+import { meetsOn } from "@/lib/schedule";
+import { LessonNowToast } from "./teacher/LessonNowToast";
 import { Mascot } from "./Mascot";
 import { Sidebar } from "./Sidebar";
 
 export async function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
   const level = getLevel(user.xp);
-  const unread = await unreadCount(user.id).catch(() => 0);
+  const today = todayString();
+  const [unread, todayGroups] = await Promise.all([
+    unreadCount(user.id).catch(() => 0),
+    // Teachers get a «lesson now» notice for the groups that meet today.
+    user.role === "teacher"
+      ? getTeacherClasses(user.id)
+          .then((cs) =>
+            cs
+              .filter((c) => c.start_time && meetsOn(c, today))
+              .map((c) => ({ id: c.id, name: c.name, start: c.start_time!, duration: c.duration_min ?? 90, room: c.room })),
+          )
+          .catch(() => [])
+      : Promise.resolve([]),
+  ]);
   return (
     <div className="lg:pl-64">
       <Sidebar
@@ -28,6 +43,7 @@ export async function AppShell({ user, children }: { user: User; children: React
         }
       />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      {todayGroups.length > 0 && <LessonNowToast groups={todayGroups} date={today} />}
     </div>
   );
 }

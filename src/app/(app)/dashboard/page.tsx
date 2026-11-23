@@ -10,7 +10,6 @@ import {
   Megaphone,
   Pin,
   Play,
-  TrendingUp,
   Zap,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -28,7 +27,7 @@ import {
   progressMap,
   taughtFor,
 } from "@/lib/queries";
-import { attendanceRate, formatDateTime, nextSession, timeRange } from "@/lib/schedule";
+import { attendanceRate, formatDateTime, formatShortDate, nextSession, timeRange } from "@/lib/schedule";
 import { Hero, StatTile } from "@/components/AppShell";
 import { LeaderboardList, XpBar } from "@/components/Widgets";
 import { Markdown } from "@/components/Markdown";
@@ -46,11 +45,32 @@ async function getAnnouncements(classId: string | null) {
   return (data ?? []) as AnnouncementRow[];
 }
 
+/** The student's mice 🐭 and the homework given at the group's latest lesson. Both may be missing before the SQL update. */
+async function getMiceAndHomework(userId: string, classId: string | null) {
+  const [{ data: me }, { data: last }] = await Promise.all([
+    db().from("users").select("mice").eq("id", userId).maybeSingle(),
+    classId
+      ? db()
+          .from("class_sessions")
+          .select("date, homework")
+          .eq("class_id", classId)
+          .not("homework", "is", null)
+          .order("date", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  return {
+    mice: (me?.mice as number | undefined) ?? 0,
+    homework: last ? { date: last.date as string, text: last.homework as string } : null,
+  };
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
   if (user.role === "teacher") redirect("/teacher");
 
-  const [progress, badgeRows, classmates, group, attendance, courses, announcements, gate] = await Promise.all([
+  const [progress, badgeRows, classmates, group, attendance, courses, announcements, gate, extra] = await Promise.all([
     getProgress(user.id),
     getBadgeIds(user.id),
     user.class_id ? getClassmates(user.class_id) : Promise.resolve([]),
@@ -59,6 +79,7 @@ export default async function DashboardPage() {
     getCourses(),
     getAnnouncements(user.class_id),
     getLessonGate(user),
+    getMiceAndHomework(user.id, user.class_id),
   ]);
   const next = group ? nextSession(group) : null;
   const rate = attendanceRate(attendance);
@@ -133,10 +154,20 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={<Zap size={18} />} label="Tajriba" value={`${user.xp} XP`} />
-        <StatTile icon={<TrendingUp size={18} />} label="Daraja" value={level.level} />
+        <StatTile icon={<span className="text-lg">🐭</span>} label="Sichqonlar" value={extra.mice} />
         <StatTile icon={<Flame size={18} />} label="Seriya" value={`${streak} kun`} />
         <StatTile icon={<Award size={18} />} label="Nishonlar" value={`${badges.length} / ${allBadges(courses).length}`} />
       </div>
+
+      {extra.homework && (
+        <section className="card mt-4 flex items-start gap-3 border-primary/30 p-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xl">🏠</span>
+          <div className="min-w-0">
+            <div className="eyebrow">Uyga vazifa · {formatShortDate(extra.homework.date)} darsidan</div>
+            <p className="mt-1 whitespace-pre-wrap text-[15px] text-zinc-800">{extra.homework.text}</p>
+          </div>
+        </section>
+      )}
 
       {announcements.length > 0 && (
         <section className="card mt-4 overflow-hidden">

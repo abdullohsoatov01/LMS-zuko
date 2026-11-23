@@ -232,6 +232,22 @@ create table if not exists public.typing_results (
 create index if not exists typing_results_user_idx on public.typing_results (user_id, created_at desc);
 alter table public.typing_results enable row level security;
 
+-- 🐭 Sichqonlar — o'qituvchi beradigan/oladigan valyuta; o'quvchi ularni do'konda sovg'aga almashtiradi.
+alter table public.users add column if not exists mice integer not null default 0;
+create table if not exists public.mouse_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users (id) on delete cascade,
+  amount integer not null,
+  reason text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists mouse_events_user_idx on public.mouse_events (user_id, created_at desc);
+alter table public.mouse_events enable row level security;
+
+-- Darsdagi uyga vazifa: o'qituvchi beradigan matn va har bir o'quvchi uy vazifasini bajargani.
+alter table public.class_sessions add column if not exists homework text;
+alter table public.attendance add column if not exists homework text check (homework in ('done', 'partial', 'none'));
+
 -- Dars materiallari uchun yopiq fayl ombori (50 MB gacha). Fayllar faqat vaqtinchalik havola orqali ochiladi.
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('materials', 'materials', false, 52428800)
