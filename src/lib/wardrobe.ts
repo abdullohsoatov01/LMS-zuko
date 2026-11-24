@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { ITEMS, type Slot, type Wear } from "./wardrobe-items";
+import { ITEMS, isWearable, type Slot, type Wear } from "./wardrobe-items";
 
 /**
  * Ownership lives in the achievements table, so no new SQL is needed:
@@ -18,7 +18,8 @@ export function parseWardrobe(badgeIds: string[]): Wardrobe {
   for (const b of badgeIds) {
     if (!b.startsWith(WEAR)) continue;
     const [, slot, id] = b.split(":");
-    if (owned.includes(id) && ITEMS.some((i) => i.id === id && i.slot === slot)) wear[slot as Slot] = id;
+    const sl = slot as Slot;
+    if (isWearable(sl) && owned.includes(id) && ITEMS.some((i) => i.id === id && i.slot === sl)) wear[sl] = id;
   }
   return { owned, wear };
 }

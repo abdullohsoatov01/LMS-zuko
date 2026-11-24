@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { Check, Lock, Sparkles, Zap } from "lucide-react";
 import { Mascot } from "./Mascot";
 import { buyItem, wearItem } from "@/app/(app)/wardrobe/actions";
-import { ITEMS, SLOT_LABEL, frameClass, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
+import { ITEMS, SLOT_LABEL, frameClass, isWearable, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
 
-const TABS: Slot[] = ["hat", "face", "neck", "frame", "name", "bg"];
+const TABS: Slot[] = ["hat", "face", "neck", "body", "trick", "frame", "name", "bg"];
 
 function readWallpaper() {
   try {
@@ -99,9 +99,9 @@ export function WardrobeShop({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {items.map((item) => {
           const has = owned.includes(item.id);
-          const on = item.slot === "bg" ? wallpaper === wallpaperOf(item.id) : wear[item.slot] === item.id;
+          const on = item.slot === "bg" ? wallpaper === wallpaperOf(item.id) : isWearable(item.slot) ? wear[item.slot] === item.id : false;
           const enough = spendable >= item.price;
-          const sample: Wear = { [item.slot]: item.id };
+          const sample: Wear = isWearable(item.slot) ? { [item.slot]: item.id } : {};
           return (
             <div
               key={item.id}
@@ -116,6 +116,10 @@ export function WardrobeShop({
               <div className="flex h-32 items-center justify-center bg-zinc-50">
                 {item.slot === "hat" || item.slot === "face" || item.slot === "neck" ? (
                   <Mascot pose="head" face="happy" wear={sample} interactive={false} className="w-20" />
+                ) : item.slot === "body" ? (
+                  <Mascot pose="sit" face="happy" wear={sample} interactive={false} className="w-24" />
+                ) : item.slot === "trick" ? (
+                  <span className="text-5xl">{item.emoji}</span>
                 ) : item.slot === "frame" ? (
                   <span className={`flex h-16 w-16 items-center justify-center rounded-full bg-surface text-3xl ${frameClass(sample)}`}>{avatar}</span>
                 ) : item.slot === "name" ? (
@@ -137,7 +141,7 @@ export function WardrobeShop({
                       <button
                         type="button"
                         disabled={busy === item.id}
-                        onClick={() => run(item.id, () => buyItem(item.id), `${item.emoji} ${item.name} sizniki! Zuko kiydi 🎉`)}
+                        onClick={() => run(item.id, () => buyItem(item.id), item.slot === "trick" ? `${item.emoji} Zuko «${item.name}»ni o'rgandi! Yuqorida bosib ko'ring 🎪` : item.slot === "bg" ? `${item.emoji} ${item.name} sizniki! «Fonga qo'yish»ni bosing` : `${item.emoji} ${item.name} sizniki! Zuko kiydi 🎉`)}
                         className="btn btn-primary btn-sm flex-1"
                       >
                         {busy === item.id ? "..." : "Ha, olaman"}
@@ -164,6 +168,10 @@ export function WardrobeShop({
                       )}
                     </button>
                   )
+                ) : item.slot === "trick" ? (
+                  <span className="mt-auto rounded-lg bg-emerald-50 px-2 py-1.5 text-center text-sm font-semibold text-emerald-700">
+                    <Check size={14} className="mr-1 inline" />O'rgatilgan · yuqorida bos
+                  </span>
                 ) : item.slot === "bg" ? (
                   <button type="button" disabled={on} onClick={() => applyWallpaper(item)} className={`btn btn-sm mt-auto ${on ? "btn-outline" : "btn-primary"}`}>
                     {on ? (

@@ -6,13 +6,14 @@ import { meetsOn } from "@/lib/schedule";
 import { LessonNowToast } from "./teacher/LessonNowToast";
 import { Mascot, MascotWearProvider } from "./Mascot";
 import { getWardrobe } from "@/lib/wardrobe";
+import { getPet } from "@/lib/pet";
 import type { Wear } from "@/lib/wardrobe-items";
 import { Sidebar } from "./Sidebar";
 
 export async function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
   const level = getLevel(user.xp);
   const today = todayString();
-  const [unread, todayGroups, wear] = await Promise.all([
+  const [unread, todayGroups, wear, pet] = await Promise.all([
     unreadCount(user.id).catch(() => 0),
     // Teachers get a «lesson now» notice for the groups that meet today.
     user.role === "teacher"
@@ -25,9 +26,10 @@ export async function AppShell({ user, children }: { user: User; children: React
           .catch(() => [])
       : Promise.resolve([]),
     user.role === "student" ? getWardrobe(user.id).then((w) => w.wear).catch((): Wear => ({})) : Promise.resolve<Wear>({}),
+    user.role === "student" ? getPet(user.id).catch(() => null) : Promise.resolve(null),
   ]);
   return (
-    <MascotWearProvider wear={{ hat: wear.hat, face: wear.face, neck: wear.neck }}>
+    <MascotWearProvider wear={{ hat: wear.hat, face: wear.face, neck: wear.neck, body: wear.body, fat: pet?.fat, muscle: pet?.muscle }}>
     <div className="lg:pl-64">
       <Sidebar
         role={user.role}

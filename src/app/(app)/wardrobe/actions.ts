@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { OWN, WEAR, getWardrobe } from "@/lib/wardrobe";
-import { itemById, type Slot } from "@/lib/wardrobe-items";
+import { isWearable, itemById, type Slot } from "@/lib/wardrobe-items";
+import { getPet } from "@/lib/pet";
+import { MAX_FAT, PET_ACTIONS, type PetActionId } from "@/lib/pet-rules";
 
 export type WardrobeResult = { error?: string; spendable?: number };
 
@@ -45,16 +47,44 @@ export async function buyItem(itemId: string): Promise<WardrobeResult> {
       await db().from("users").update({ spent_xp: spent }).eq("id", user.id);
       return { error: "Saqlab bo'lmadi, qaytadan urinib ko'ring." };
     }
-    if (item.slot !== "bg") await setWear(user.id, item.slot, item.id);
+    if (isWearable(item.slot)) await setWear(user.id, item.slot, item.id);
     revalidatePath("/", "layout");
     return { spendable: xp - spent - item.price };
   }
   return { error: "Qaytadan urinib ko'ring." };
 }
 
+export type PetResult = { error?: string; mice?: number };
+
+/**
+ * Feeds Zuko or takes him to the gym, paid with mice 🐭. Logged in mouse_events (amount −price) with
+ * the action's exact reason, which is also what the pet's state is rebuilt from.
+ */
+export async function petAction(action: PetActionId): Promise<PetResult> {
+  const user = await requireUser();
+  if (user.role !== "student") return { error: "Zuko o'quvchilarniki." };
+  const a = PET_ACTIONS[action];
+  if (!a) return { error: "Noma'lum amal." };
+  const pet = await getPet(user.id);
+  if (a.fat > 0 && pet.fat >= MAX_FAT) return { error: "Zuko to'yib ketdi! 🐷 Endi uni zalga olib bor." };
+  if (pet.fat < a.needFat) return { error: a.needFat > 1 ? "Og'ir mashq uchun kuch kerak: avval Zukoni yaxshilab boqing 🍗" : "Och qorin bilan mashq qilmaydi: avval sichqon bering 🐭" };
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: row } = await db().from("users").select("mice").eq("id", user.id).single();
+    const mice = (row?.mice as number | null) ?? 0;
+    if (mice < a.price) return { error: `Sichqon yetmaydi: ${a.price} 🐭 kerak, sizda ${mice}.` };
+    const { data: updated } = await db().from("users").update({ mice: mice - a.price }).eq("id", user.id).eq("mice", mice).select("id");
+    if (!updated?.length) continue;
+    await db().from("mouse_events").insert({ user_id: user.id, amount: -a.price, reason: a.reason });
+    revalidatePath("/", "layout");
+    return { mice: mice - a.price };
+  }
+  return { error: "Qaytadan urinib ko'ring." };
+}
+
 export async function wearItem(slot: Slot, itemId: string | null): Promise<WardrobeResult> {
   const user = await requireUser();
-  if (user.role !== "student" || slot === "bg") return { error: "Mumkin emas." };
+  if (user.role !== "student" || !isWearable(slot)) return { error: "Mumkin emas." };
   if (itemId) {
     const item = itemById(itemId);
     const { owned } = await getWardrobe(user.id);

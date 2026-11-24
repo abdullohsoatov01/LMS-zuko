@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { getPet } from "@/lib/pet";
 import { getWardrobe } from "@/lib/wardrobe";
 import { ITEMS, frameClass, nameClass } from "@/lib/wardrobe-items";
 import { spendableXp } from "@/lib/xp-exchange";
-import { Mascot } from "@/components/Mascot";
+import { PetStage } from "@/components/PetStage";
 import { WardrobeShop } from "@/components/WardrobeShop";
 
 export const metadata = { title: "Zuko garderobi" };
@@ -12,34 +14,37 @@ export const metadata = { title: "Zuko garderobi" };
 export default async function WardrobePage() {
   const user = await requireUser();
   if (user.role !== "student") redirect("/teacher");
-  const { owned, wear } = await getWardrobe(user.id);
+  const [{ owned, wear }, pet, { data: me }] = await Promise.all([
+    getWardrobe(user.id),
+    getPet(user.id),
+    db().from("users").select("mice").eq("id", user.id).single(),
+  ]);
   const spendable = spendableXp(user);
   const firstName = user.full_name.split(" ")[0];
+  const mice = (me?.mice as number | null) ?? 0;
 
   return (
     <>
-      <header className="hero relative mb-6 overflow-hidden p-5 sm:p-6">
-        <div className="relative flex flex-col items-center gap-5 sm:flex-row">
-          <Mascot pose="sit" face="proud" className="w-40 shrink-0 sm:w-44" />
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <div className="text-xs font-bold uppercase tracking-wide text-[#ffcfa8]">Zuko garderobi</div>
-            <h1 className="mt-1 flex items-center justify-center gap-3 font-display text-2xl font-bold sm:justify-start sm:text-3xl">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-2xl ${frameClass(wear)}`}>{user.avatar}</span>
-              <span className={`truncate ${nameClass(wear)}`}>{firstName}</span>
-            </h1>
-            <p className="mt-2 text-[15px] text-[#fff5eb]/80">
-              XP'ingni Zuko uchun kiyimga, avatar ramkasiga, ism rangiga va noyob fonlarga sarfla. Reyting va darajang kamaymaydi!
-            </p>
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 font-display text-lg font-bold">
-              <Zap size={18} className="text-[#ffd23f]" /> {spendable} XP sarflash mumkin
-            </div>
-            <p className="mt-2 text-xs text-[#fff5eb]/60">
-              Kolleksiya: {owned.length} / {ITEMS.length}
-            </p>
-          </div>
+      <header className="mb-5 flex flex-wrap items-center gap-3">
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-2xl shadow-sm ${frameClass(wear)}`}>{user.avatar}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl font-bold text-zinc-900 sm:text-3xl">Zuko garderobi</h1>
+          <p className="truncate text-sm text-zinc-500">
+            <span className={nameClass(wear)}>{firstName}</span>ning mushugi · kolleksiya {owned.length} / {ITEMS.length}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-display font-bold text-white shadow-sm">
+          <Zap size={17} className="text-[#ffd23f]" /> {spendable} XP
         </div>
       </header>
 
+      <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} />
+
+      <h2 className="mb-1 font-display text-xl font-bold text-zinc-900">Do'kon</h2>
+      <p className="mb-4 text-sm text-zinc-500">
+        Kiyim, qiliq, ramka va fonlar XP'ga olinadi — reyting va darajang kamaymaydi. Sotib olingan narsa abadiy sizniki. Boqish va zal
+        esa sichqon 🐭 bilan.
+      </p>
       <WardrobeShop owned={owned} wear={wear} spendable={spendable} avatar={user.avatar} firstName={firstName} />
     </>
   );
