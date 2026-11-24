@@ -19,8 +19,8 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href="/teacher/courses" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900">
-        <ArrowLeft size={16} /> Kurs muharriri
+      <Link href="/courses" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900">
+        <ArrowLeft size={16} /> Kurslar
       </Link>
       <PageHeader
         title={`${course.emoji} ${course.title}`}

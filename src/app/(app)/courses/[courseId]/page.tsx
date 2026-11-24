@@ -33,7 +33,17 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
       <Link href="/courses" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={16} /> Kurslar
       </Link>
-      <PageHeader title={`${course.emoji} ${course.title}`} subtitle={course.description} />
+      <PageHeader
+        title={`${course.emoji} ${course.title}`}
+        subtitle={course.description}
+        actions={
+          isTeacher && course.custom?.teacherId === user.id ? (
+            <Link href={`/teacher/courses/${course.id}`} className="btn btn-outline btn-sm">
+              ✏️ Tahrirlash
+            </Link>
+          ) : undefined
+        }
+      />
 
       <div className="card flex items-center gap-4 p-5">
         <div className="flex-1">

@@ -18,6 +18,8 @@ async function ownCourse(teacherId: string, courseId: string) {
 function refresh(courseId?: string) {
   revalidatePath("/teacher/courses");
   revalidatePath("/courses");
+  revalidatePath("/courses");
+  revalidatePath("/courses");
   if (courseId) revalidatePath(`/teacher/courses/${courseId}`);
 }
 
@@ -179,5 +181,5 @@ export async function deleteCourse(courseId: string) {
   await db().from("courses").delete().eq("id", course.id);
   await db().from("lesson_progress").delete().eq("course_id", course.id);
   refresh();
-  redirect("/teacher/courses");
+  redirect("/courses");
 }

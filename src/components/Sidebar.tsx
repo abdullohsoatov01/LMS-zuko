@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BookOpen,
-  ClipboardList,
   Flame,
   Gift,
   GraduationCap,
@@ -18,10 +17,7 @@ import {
   Menu,
   MessageCircle,
   Moon,
-  NotebookPen,
-  PencilRuler,
   Settings,
-  Timer,
   Trophy,
   UserRound,
   Users,
@@ -52,10 +48,6 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/teacher", label: "Guruhlar", icon: GraduationCap },
     { href: "/teacher/students", label: "O'quvchilar", icon: Users },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
-    { href: "/teacher/courses", label: "Kurs muharriri", icon: PencilRuler },
-    { href: "/teacher/homework", label: "Vazifalar", icon: ClipboardList },
-    { href: "/teacher/exams", label: "Imtihonlar", icon: Timer },
-    { href: "/teacher/grades", label: "Jurnal", icon: NotebookPen },
     { href: "/teacher/payments", label: "To'lovlar", icon: Wallet },
     { href: "/teacher/announcements", label: "E'lonlar", icon: Megaphone },
     { href: "/messages", label: "Xabarlar", icon: MessageCircle },
@@ -75,6 +67,8 @@ export type SidebarProps = {
 
 /** The most specific nav item matching the path, so /teacher/courses doesn't also light up /teacher. */
 function activeHref(items: NavItem[], pathname: string) {
+  // The course editor lives inside «Kurslar».
+  if (pathname.startsWith("/teacher/courses")) pathname = "/courses";
   return items
     .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;

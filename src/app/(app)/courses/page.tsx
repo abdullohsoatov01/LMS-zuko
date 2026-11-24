@@ -3,6 +3,7 @@ import { getCourses } from "@/lib/courses";
 import { getProgress, progressKey, progressMap } from "@/lib/queries";
 import { PageHeader } from "@/components/AppShell";
 import { CourseCard } from "@/components/Widgets";
+import { CourseEditorPanel } from "@/components/teacher/CourseEditorPanel";
 
 export default async function CoursesPage() {
   const user = await requireUser();
@@ -20,6 +21,7 @@ export default async function CoursesPage() {
             : `${courses.length} ta kurs · darslar ketma-ket ochiladi`
         }
       />
+      {user.role === "teacher" && <CourseEditorPanel teacherId={user.id} />}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {courses.map((course) => (
           <CourseCard
