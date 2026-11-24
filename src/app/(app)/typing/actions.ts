@@ -50,6 +50,6 @@ export async function saveTypingResult(input: {
     if (record) xp += XP_RECORD;
     if (xp) await addXp(user.id, xp);
   }
-  revalidatePath("/profile");
+  revalidatePath("/typing");
   return { xp, record, best: Math.max(previousBest, accuracy >= 85 ? wpm : 0) };
 }

@@ -1,8 +1,20 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { PageHeader } from "@/components/AppShell";
+import { TypingSection } from "@/components/TypingSection";
 
-// Tez yozish now lives on the student's profile; old links land there. Teachers don't have it.
+/** Tez yozish — the students' typing trainer, its own page in the student menu. */
 export default async function TypingPage() {
   const user = await requireUser();
-  redirect(user.role === "teacher" ? "/teacher" : "/profile#tez-yozish");
+  if (user.role === "teacher") redirect("/teacher");
+  return (
+    <>
+      <PageHeader
+        title="Tez yozish"
+        mascot="cool"
+        subtitle="Klaviaturada tez va xatosiz yoz. Kunning birinchi testi +10 XP, yangi rekord +15 XP."
+      />
+      <TypingSection user={user} />
+    </>
+  );
 }

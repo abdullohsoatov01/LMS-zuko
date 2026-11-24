@@ -1,11 +1,11 @@
-import { Keyboard, Medal } from "lucide-react";
+import { Medal } from "lucide-react";
 import { db, type User } from "@/lib/db";
 import { formatDateTime } from "@/lib/schedule";
 import { TypingTest } from "./TypingTest";
 
 type ResultRow = { user_id: string; wpm: number; accuracy: number; duration: number; lang: string; created_at: string };
 
-/** The typing trainer with the group's board and the student's own results; lives on the student profile. */
+/** The typing trainer with the group's board and the student's own results (the /typing page). */
 export async function TypingSection({ user }: { user: User }) {
   const { data: people } = user.class_id
     ? await db()
@@ -35,13 +35,7 @@ export async function TypingSection({ user }: { user: User }) {
     .slice(0, 15);
 
   return (
-    <section id="tez-yozish" className="mt-4 scroll-mt-6">
-      <div className="mb-3 flex items-center gap-2">
-        <Keyboard size={20} className="text-primary-text" />
-        <h2 className="text-lg font-semibold text-zinc-900">Tez yozish</h2>
-        <span className="text-sm text-zinc-500">· kunning birinchi testi +10 XP, yangi rekord +15 XP</span>
-      </div>
-
+    <section id="tez-yozish">
       <TypingTest best={myBest} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
