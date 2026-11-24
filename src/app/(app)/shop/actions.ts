@@ -163,6 +163,39 @@ export async function buyReward(rewardId: string): Promise<{ error?: string; ok?
   return { ok: true };
 }
 
+/** A student takes back an order the teacher hasn't handed over yet; the mice come back. */
+export async function cancelMyOrder(orderId: string): Promise<{ error?: string; ok?: boolean }> {
+  const user = await requireUser();
+  const { data } = await db().from("reward_orders").select("*").eq("id", orderId).eq("user_id", user.id).maybeSingle();
+  const order = data as RewardOrderRow | null;
+  if (!order) return { error: "Buyurtma topilmadi." };
+  if (order.status !== "pending") return { error: "Ustoz sovg'ani allaqachon bergan yoki bekor qilgan." };
+  await refund(order);
+  refresh();
+  return { ok: true };
+}
+
+/** Changes a gift's name, emoji, price, stock or description. */
+export async function updateReward(_: FormResult, form: FormData): Promise<FormResult> {
+  const teacher = await requireTeacher();
+  const id = String(form.get("id") ?? "");
+  await ownReward(teacher.id, id);
+  const title = text(form, "title", 80);
+  if (!title) return { error: "Sovg'a nomini yozing." };
+  const price = Number(form.get("price"));
+  if (!Number.isInteger(price) || price < 1 || price > 10000) return { error: "Narxni 1 dan 10 000 🐭 gacha kiriting." };
+  const stockRaw = String(form.get("stock") ?? "").trim();
+  const stock = stockRaw ? Number(stockRaw) : null;
+  if (stock !== null && (!Number.isInteger(stock) || stock < 0 || stock > 10000)) return { error: "Soni noto'g'ri." };
+  const { error } = await db()
+    .from("rewards")
+    .update({ title, price, stock, emoji: text(form, "emoji", 8) || "🎁", description: text(form, "description", 300) })
+    .eq("id", id);
+  if (error) return { error: "Saqlab bo'lmadi: " + error.message };
+  refresh();
+  return { ok: true };
+}
+
 export async function handleOrder(orderId: string, status: "given" | "cancelled") {
   const teacher = await requireTeacher();
   const { data } = await db().from("reward_orders").select("*").eq("id", orderId).maybeSingle();

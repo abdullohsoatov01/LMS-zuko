@@ -1,11 +1,11 @@
-import { Eye, EyeOff, Gift, Trash2, Zap } from "lucide-react";
+import { Eye, EyeOff, Gift, Trash2 } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
 import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { formatDateTime } from "@/lib/schedule";
 import { getTeacherClasses } from "@/lib/queries";
-import { EmptyState, PageHeader } from "@/components/AppShell";
+import { EmptyState, PageHeader, StatTile } from "@/components/AppShell";
 import { ActionButton } from "@/components/Forms";
-import { OrderButtons } from "@/components/ShopButtons";
+import { EditRewardButton, OrderButtons } from "@/components/ShopButtons";
 import { AddDefaultRewardsButton, NewRewardForm, RewardImageButtons, RewardPicture } from "@/components/RewardImage";
 import { deleteReward, setRewardActive } from "@/app/(app)/shop/actions";
 import { rewardImages } from "@/lib/rewards";
@@ -45,6 +45,12 @@ export default async function TeacherShopPage() {
     (buyers ?? []).map((u) => [u.id as string, `${u.avatar} ${u.full_name} · ${groupName.get(u.class_id as string) ?? ""}`]),
   );
   const rewardTitle = new Map(rewards.map((r) => [r.id, `${r.emoji} ${r.title}`]));
+  const live = orders.filter((o) => o.status !== "cancelled");
+  const boughtCount = new Map<string, number>();
+  for (const o of live) boughtCount.set(o.reward_id, (boughtCount.get(o.reward_id) ?? 0) + 1);
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+  const givenThisMonth = orders.filter((o) => o.status === "given" && (o.handled_at ?? o.created_at) >= monthStart).length;
+  const miceSpent = live.reduce((n, o) => n + o.price, 0);
 
   return (
     <>
@@ -53,6 +59,13 @@ export default async function TeacherShopPage() {
         mascot="love"
         subtitle="O'quvchilar darsda olgan sichqonlarini 🐭 shu sovg'alarga almashtiradi."
       />
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={<Gift size={18} />} label="Berilishi kerak" value={pending.length} />
+        <StatTile icon={<span className="text-lg">✅</span>} label="Bu oy berildi" value={givenThisMonth} />
+        <StatTile icon={<span className="text-lg">🐭</span>} label="Sarflangan sichqon" value={miceSpent} />
+        <StatTile icon={<span className="text-lg">🎁</span>} label="Sovg'alar" value={rewards.filter((r) => r.active).length} />
+      </div>
 
       {pending.length > 0 && (
         <section className="card mb-4 overflow-hidden border-primary/40">
@@ -103,11 +116,15 @@ export default async function TeacherShopPage() {
                         🐭 {r.price}
                         <span className="ml-2 font-normal text-zinc-400">
                           {r.stock === null ? "cheklanmagan" : `${r.stock} ta qoldi`}
+                          {boughtCount.get(r.id) ? ` · ${boughtCount.get(r.id)} marta olingan` : ""}
                         </span>
                       </div>
                       {r.description && <p className="mt-1 text-sm text-zinc-500">{r.description}</p>}
                     </div>
                     <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                      <EditRewardButton
+                        reward={{ id: r.id, emoji: r.emoji, title: r.title, price: r.price, stock: r.stock, description: r.description }}
+                      />
                       <RewardImageButtons rewardId={r.id} hasImage={images.has(r.id)} />
                       <ActionButton
                         action={setRewardActive.bind(null, r.id, !r.active)}
