@@ -32,8 +32,10 @@ async function groupOf(child: Child) {
 const head = (child: Child, emoji: string, title: string) => `${emoji} <b>${title}</b> · ${escapeTg(child.full_name)}\n━━━━━━━━━━━━━━━\n`;
 const bar = (ratio: number) => {
   const full = Math.round(Math.max(0, Math.min(1, ratio)) * 10);
-  return "🟧".repeat(full) + "⬜".repeat(10 - full);
+  return "🟩".repeat(full) + "⬜".repeat(10 - full);
 };
+/** 95676 → "95 676" */
+const miceCount = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
 
 const MARK: Record<AttendanceRow["status"], string> = { present: "✅", late: "⏱", absent: "❌" };
 
@@ -148,7 +150,10 @@ export async function miceText(child: Child) {
     .join("\n");
   return (
     head(child, "🐭", "Sichqonlar") +
-    `Hozir: <b>${mice} 🐭</b>\nSichqonlarni ustoz darsda faollik uchun beradi, ular do'konda sovg'aga almashtiriladi.` +
+    `Hozir: <b>${miceCount(mice)} ta 🐭</b>\n\n` +
+    `<b>Sichqon nima?</b> Zukko'ning rag'bat tangasi. Farzandingiz uni:\n` +
+    `✅ darsga kelgani uchun\n🏠 uyga vazifani bajargani uchun\n⭐ darsdagi faolligi uchun oladi.\n` +
+    `Yig'ilgan sichqonlar markaz do'konida sovg'aga almashtiriladi 🎁` +
     (list ? `\n\n<b>Oxirgi o'zgarishlar:</b>\n${list}` : "")
   );
 }
@@ -180,6 +185,9 @@ export async function summaryText(child: Child) {
     `${child.avatar} <b>${escapeTg(child.full_name)}</b>\n` +
     (group ? `👥 ${escapeTg(group.name)}${timeRange(group) ? ` · ${timeRange(group)}` : ""}\n` : "") +
     `🏅 ${level.level}-daraja (${escapeTg(level.name)}) · ${child.xp} XP\n` +
-    `📅 Davomat: ${rate ? `${rate.percent}%` : "—"}  ·  🐭 ${(me?.mice as number | undefined) ?? 0}`
+    `📅 Davomat: ${rate ? `${rate.percent}%` : "—"}\n` +
+    `🐭 Sichqonlar: <b>${miceCount((me?.mice as number | undefined) ?? 0)} ta</b>\n` +
+    `<i>Sichqon — Zukko'ning rag'bat tangasi: darsga kelgani, uyga vazifani bajargani va faolligi uchun beriladi. ` +
+    `Farzandingiz ularni yig'ib, markaz do'konidan sovg'aga almashtiradi 🎁</i>`
   );
 }
