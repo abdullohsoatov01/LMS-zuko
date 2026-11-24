@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Award, BookOpen, Zap } from "lucide-react";
 import type { Course } from "@/content/types";
+import { frameClass, nameClass, type Wear } from "@/lib/wardrobe-items";
 import { maxScore } from "@/content";
 import type { User } from "@/lib/db";
 import { getLevel, lessonXp } from "@/lib/gamification";
@@ -103,7 +104,16 @@ export function GradePill({ grade, title, size = "md" }: { grade: number; title?
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-export function LeaderboardList({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+export function LeaderboardList({
+  users,
+  currentUserId,
+  wears = {},
+}: {
+  users: User[];
+  currentUserId: string;
+  /** Wardrobe frames and name colours by user id. */
+  wears?: Record<string, Wear>;
+}) {
   if (users.length === 0) {
     return <p className="py-6 text-center text-sm text-zinc-500">Hali hech kim yo'q</p>;
   }
@@ -114,11 +124,11 @@ export function LeaderboardList({ users, currentUserId }: { users: User[]; curre
         return (
           <li key={u.id} className={`flex items-center gap-3 px-4 py-3 ${me ? "bg-primary-soft" : ""}`}>
             <span className="w-7 text-center text-sm font-semibold text-zinc-400">{MEDALS[i] ?? i + 1}</span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg ${frameClass(wears[u.id])}`}>
               {u.avatar}
             </span>
             <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-zinc-900">
-              {u.full_name}
+              <span className={nameClass(wears[u.id])}>{u.full_name}</span>
               {me && <span className="ml-1.5 text-primary-text">(sen)</span>}
             </span>
             <span className="hidden text-sm text-zinc-500 sm:inline">{getLevel(u.xp).level}-daraja</span>

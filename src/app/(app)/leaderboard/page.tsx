@@ -3,6 +3,8 @@ import { Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getClassmates } from "@/lib/queries";
+import { getWears } from "@/lib/wardrobe";
+import { frameClass, nameClass } from "@/lib/wardrobe-items";
 import { PageHeader } from "@/components/AppShell";
 import { LeaderboardList } from "@/components/Widgets";
 import { Mascot } from "@/components/Mascot";
@@ -30,6 +32,7 @@ export default async function LeaderboardPage() {
     getClassmates(user.class_id),
     db().from("classes").select("name").eq("id", user.class_id).maybeSingle(),
   ]);
+  const wears = Object.fromEntries(await getWears(students.map((s) => s.id)));
   const top = students.slice(0, 3);
   const myPlace = students.findIndex((s) => s.id === user.id) + 1;
 
@@ -47,10 +50,10 @@ export default async function LeaderboardPage() {
             const s = top[rank];
             return (
               <div key={s.id} className="flex w-28 flex-col items-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-2xl">
+                <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-2xl ${frameClass(wears[s.id])}`}>
                   {s.avatar}
                 </span>
-                <span className="mt-1.5 w-full truncate text-center text-sm font-semibold text-zinc-900">
+                <span className={`mt-1.5 w-full truncate text-center text-sm font-semibold text-zinc-900 ${nameClass(wears[s.id])}`}>
                   {s.full_name.split(" ")[0]}
                 </span>
                 <span className="flex items-center gap-1 text-sm text-zinc-500">
@@ -70,7 +73,7 @@ export default async function LeaderboardPage() {
       )}
 
       <div className="card overflow-hidden">
-        <LeaderboardList users={students} currentUserId={user.id} />
+        <LeaderboardList users={students} currentUserId={user.id} wears={wears} />
       </div>
       <p className="mt-4 text-center text-sm text-zinc-500">
         XP: har bir to'g'ri javob +10, dars tugashi +20. Darsni takrorlasang, faqat yaxshilangan natija uchun XP

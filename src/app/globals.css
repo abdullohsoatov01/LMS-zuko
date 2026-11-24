@@ -466,3 +466,108 @@ html[data-wallpaper="gg"] body::before,
     display: none !important;
   }
 }
+
+/* ── Wardrobe (Zuko garderobi): avatar frames, name colours and premium wallpapers bought with XP. ── */
+.zk-frame { position: relative; isolation: isolate; }
+.zk-frame::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 9999px;
+}
+.zk-frame-orange::before { background: #ff6a13; }
+.zk-frame-ice::before { background: conic-gradient(#e0f2fe, #7dd3fc, #ffffff, #38bdf8, #e0f2fe); }
+.zk-frame-neon::before { background: #39ff88; box-shadow: 0 0 10px #39ff88, 0 0 18px #22d3ee; }
+.zk-frame-fire::before { background: conic-gradient(#f59e0b, #ef4444, #f97316, #fde047, #f59e0b); box-shadow: 0 0 12px rgb(249 115 22 / 0.7); }
+.zk-frame-gold::before { background: conic-gradient(#fde68a, #f59e0b, #fff7d6, #d97706, #fde68a); box-shadow: 0 0 10px rgb(245 158 11 / 0.6); }
+.zk-frame-rainbow::before { background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); }
+
+.zk-name { font-weight: 800; }
+.zk-name-orange { color: #ff6a13; }
+.zk-name-ocean { background: linear-gradient(90deg, #0ea5e9, #6366f1); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.zk-name-neon { color: #16a34a; text-shadow: 0 0 8px rgb(57 255 136 / 0.6); }
+.dark .zk-name-neon { color: #39ff88; }
+.zk-name-fire { background: linear-gradient(90deg, #f59e0b, #ef4444, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.zk-name-gold { background: linear-gradient(90deg, #b45309, #f59e0b, #fde047, #f59e0b, #b45309); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.zk-name-rainbow { background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zk-frame-ice::before, .zk-frame-fire::before, .zk-frame-gold::before, .zk-frame-rainbow::before { animation: zk-frame-spin 4s linear infinite; }
+  .zk-name-gold, .zk-name-rainbow { animation: zk-name-shine 3s linear infinite; }
+}
+@keyframes zk-frame-spin { to { transform: rotate(360deg); } }
+@keyframes zk-name-shine { to { background-position: 200% 0; } }
+
+/* Premium wallpapers (bought in the wardrobe; ids p-*). */
+html[data-wallpaper="p-sakura"] body::before,
+[data-wallpaper-preview="p-sakura"] {
+  background:
+    radial-gradient(8px 6px at 30px 40px, rgb(244 114 182 / 0.45), transparent 70%),
+    radial-gradient(6px 5px at 120px 20px, rgb(251 207 232 / 0.9), transparent 70%),
+    radial-gradient(7px 5px at 80px 110px, rgb(244 114 182 / 0.35), transparent 70%),
+    radial-gradient(5px 4px at 160px 150px, rgb(249 168 212 / 0.6), transparent 70%),
+    radial-gradient(40rem 26rem at 90% 0%, rgb(251 207 232 / 0.55), transparent 65%),
+    linear-gradient(170deg, #fff1f7, #fff5eb 70%);
+  background-size: 190px 180px, 190px 180px, 190px 180px, 190px 180px, 100% 100%, 100% 100%;
+}
+.dark[data-wallpaper="p-sakura"] body::before,
+.dark [data-wallpaper-preview="p-sakura"] {
+  background:
+    radial-gradient(8px 6px at 30px 40px, rgb(244 114 182 / 0.5), transparent 70%),
+    radial-gradient(6px 5px at 120px 20px, rgb(251 207 232 / 0.35), transparent 70%),
+    radial-gradient(7px 5px at 80px 110px, rgb(244 114 182 / 0.4), transparent 70%),
+    radial-gradient(40rem 26rem at 90% 0%, rgb(190 24 93 / 0.35), transparent 65%),
+    linear-gradient(170deg, #2a1027, #120a1a 70%);
+  background-size: 190px 180px, 190px 180px, 190px 180px, 100% 100%, 100% 100%;
+}
+html[data-wallpaper="p-aurora"] body::before,
+[data-wallpaper-preview="p-aurora"] {
+  background:
+    radial-gradient(60rem 22rem at 20% 0%, rgb(34 211 238 / 0.28), transparent 65%),
+    radial-gradient(50rem 24rem at 80% 10%, rgb(52 211 153 / 0.28), transparent 65%),
+    radial-gradient(40rem 30rem at 60% 100%, rgb(168 85 247 / 0.2), transparent 65%),
+    linear-gradient(180deg, #ecfeff, #f5f3ff 60%, #fff5eb);
+}
+.dark[data-wallpaper="p-aurora"] body::before,
+.dark [data-wallpaper-preview="p-aurora"] {
+  background:
+    radial-gradient(1.5px 1.5px at 30px 40px, #fff, transparent),
+    radial-gradient(1px 1px at 140px 90px, #cffafe, transparent),
+    radial-gradient(60rem 22rem at 20% 0%, rgb(34 211 238 / 0.35), transparent 65%),
+    radial-gradient(50rem 24rem at 80% 10%, rgb(52 211 153 / 0.35), transparent 65%),
+    radial-gradient(40rem 30rem at 60% 100%, rgb(168 85 247 / 0.3), transparent 65%),
+    linear-gradient(180deg, #04131f, #0b0a1f);
+  background-size: 200px 160px, 200px 160px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+}
+html[data-wallpaper="p-matrix"] body::before,
+[data-wallpaper-preview="p-matrix"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160' viewBox='0 0 120 160'%3E%3Cg font-family='monospace' font-size='14' fill='%2316a34a' fill-opacity='.18'%3E%3Ctext x='6' y='20'%3E1%3C/text%3E%3Ctext x='6' y='40'%3E0%3C/text%3E%3Ctext x='6' y='60'%3E1%3C/text%3E%3Ctext x='36' y='70'%3E0%3C/text%3E%3Ctext x='36' y='90'%3E1%3C/text%3E%3Ctext x='36' y='110'%3E1%3C/text%3E%3Ctext x='66' y='30'%3E1%3C/text%3E%3Ctext x='66' y='50'%3E0%3C/text%3E%3Ctext x='96' y='100'%3E0%3C/text%3E%3Ctext x='96' y='120'%3E1%3C/text%3E%3Ctext x='96' y='140'%3E0%3C/text%3E%3Ctext x='66' y='150'%3E1%3C/text%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 160px;
+}
+.dark[data-wallpaper="p-matrix"] body::before,
+.dark [data-wallpaper-preview="p-matrix"] {
+  background-color: #020b06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160' viewBox='0 0 120 160'%3E%3Cg font-family='monospace' font-size='14' fill='%2339ff88' fill-opacity='.28'%3E%3Ctext x='6' y='20'%3E1%3C/text%3E%3Ctext x='6' y='40'%3E0%3C/text%3E%3Ctext x='6' y='60'%3E1%3C/text%3E%3Ctext x='36' y='70'%3E0%3C/text%3E%3Ctext x='36' y='90'%3E1%3C/text%3E%3Ctext x='36' y='110'%3E1%3C/text%3E%3Ctext x='66' y='30'%3E1%3C/text%3E%3Ctext x='66' y='50'%3E0%3C/text%3E%3Ctext x='96' y='100'%3E0%3C/text%3E%3Ctext x='96' y='120'%3E1%3C/text%3E%3Ctext x='96' y='140'%3E0%3C/text%3E%3Ctext x='66' y='150'%3E1%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-wallpaper="p-pizza"] body::before,
+[data-wallpaper-preview="p-pizza"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27160%27%3E%3Cg%20opacity%3D%270.22%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2712%27%20y%3D%2744%27%20font-size%3D%2728%27%20transform%3D%27rotate(-12%2012%2044)%27%3E%F0%9F%8D%95%3C%2Ftext%3E%3Ctext%20x%3D%27110%27%20y%3D%2760%27%20font-size%3D%2722%27%20transform%3D%27rotate(10%20110%2060)%27%3E%F0%9F%A5%A4%3C%2Ftext%3E%3Ctext%20x%3D%2756%27%20y%3D%27130%27%20font-size%3D%2726%27%20transform%3D%27rotate(8%2056%20130)%27%3E%F0%9F%8D%95%3C%2Ftext%3E%3Ctext%20x%3D%27140%27%20y%3D%27146%27%20font-size%3D%2720%27%20transform%3D%27rotate(-8%20140%20146)%27%3E%F0%9F%8D%9F%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 180px 160px;
+}
+html[data-wallpaper="p-royal"] body::before,
+[data-wallpaper-preview="p-royal"] {
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27140%27%3E%3Cg%20opacity%3D%270.22%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2714%27%20y%3D%2740%27%20font-size%3D%2726%27%20transform%3D%27rotate(-10%2014%2040)%27%3E%F0%9F%91%91%3C%2Ftext%3E%3Ctext%20x%3D%2796%27%20y%3D%27110%27%20font-size%3D%2722%27%20transform%3D%27rotate(10%2096%20110)%27%3E%F0%9F%92%8E%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+    radial-gradient(50rem 30rem at 50% 0%, rgb(245 158 11 / 0.22), transparent 65%),
+    linear-gradient(170deg, #fffbeb, #fff5eb 70%);
+  background-size: 160px 140px, 100% 100%, 100% 100%;
+}
+.dark[data-wallpaper="p-royal"] body::before,
+.dark [data-wallpaper-preview="p-royal"] {
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27140%27%3E%3Cg%20opacity%3D%270.3%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2714%27%20y%3D%2740%27%20font-size%3D%2726%27%20transform%3D%27rotate(-10%2014%2040)%27%3E%F0%9F%91%91%3C%2Ftext%3E%3Ctext%20x%3D%2796%27%20y%3D%27110%27%20font-size%3D%2722%27%20transform%3D%27rotate(10%2096%20110)%27%3E%F0%9F%92%8E%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+    radial-gradient(50rem 30rem at 50% 0%, rgb(245 158 11 / 0.3), transparent 65%),
+    linear-gradient(170deg, #2b1d05, #0b0a1f 70%);
+  background-size: 160px 140px, 100% 100%, 100% 100%;
+}

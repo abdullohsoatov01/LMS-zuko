@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { mascotSvg, type MascotFace, type MascotPose } from "@/lib/mascot";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { mascotSvg, type MascotFace, type MascotPose, type MascotWear } from "@/lib/mascot";
+
+/** What the signed-in student bought for Zuko: every cat on their pages wears it. */
+const WearContext = createContext<MascotWear>({});
+export function MascotWearProvider({ wear, children }: { wear: MascotWear; children: React.ReactNode }) {
+  return <WearContext.Provider value={wear}>{children}</WearContext.Provider>;
+}
 
 const IDLE_FX = ["zk-fx-hop", "zk-fx-wiggle", "zk-fx-tilt", "zk-fx-squish"];
 const CLICK_FX = ["zk-fx-spin", "zk-fx-jelly", "zk-fx-hop", "zk-fx-wiggle"];
@@ -72,6 +78,7 @@ export function Mascot({
   pose = "lie",
   face = "proud",
   hat = false,
+  wear,
   animate = true,
   interactive = true,
   className = "",
@@ -79,6 +86,8 @@ export function Mascot({
   pose?: MascotPose;
   face?: MascotFace;
   hat?: boolean;
+  /** Outfit; defaults to the signed-in student's (MascotWearProvider). Pass {} for a bare cat. */
+  wear?: MascotWear;
   animate?: boolean;
   /** Fidgets on its own and reacts to clicks. */
   interactive?: boolean;
@@ -87,7 +96,9 @@ export function Mascot({
   const ref = useRef<HTMLSpanElement>(null);
   const [fx, setFx] = useState<string | null>(null);
   const [bursts, setBursts] = useState<Burst[]>([]);
-  const html = useMemo(() => mascotSvg({ pose, face, hat }), [pose, face, hat]);
+  const ctxWear = useContext(WearContext);
+  const w = wear ?? ctxWear;
+  const html = useMemo(() => mascotSvg({ pose, face, hat, wear: w }), [pose, face, hat, w]);
   const lively = animate && interactive;
 
   function play(list: string[]) {

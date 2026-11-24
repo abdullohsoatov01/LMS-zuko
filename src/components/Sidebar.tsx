@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Moon,
   Settings,
+  Shirt,
   Trophy,
   UserRound,
   Users,
@@ -30,6 +31,7 @@ import { logout } from "@/app/login/actions";
 import { Mascot } from "./Mascot";
 import { PushToggle } from "./PushToggle";
 import type { Role } from "@/lib/db";
+import { frameClass, nameClass, type Wear } from "@/lib/wardrobe-items";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -41,6 +43,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/typing", label: "Tez yozish", icon: Keyboard },
     { href: "/leaderboard", label: "Reyting", icon: Trophy },
     { href: "/shop", label: "Sichqon do'koni", icon: Gift },
+    { href: "/wardrobe", label: "Zuko garderobi", icon: Shirt },
     { href: "/profile", label: "Profil", icon: UserRound },
     { href: "/settings", label: "Sozlamalar", icon: Settings },
   ],
@@ -61,6 +64,7 @@ export type SidebarProps = {
   role: Role;
   fullName: string;
   avatar: string;
+  wear?: Wear;
   unread?: number;
   stats?: { xp: number; streak: number; level: number; levelName: string; progress: number };
 };
@@ -135,7 +139,7 @@ function ThemeIconButton() {
   );
 }
 
-function SidebarBody({ role, fullName, avatar, stats, unread = 0 }: SidebarProps) {
+function SidebarBody({ role, fullName, avatar, wear, stats, unread = 0 }: SidebarProps) {
   const pathname = usePathname();
   const current = activeHref(NAV[role], pathname);
   return (
@@ -200,11 +204,11 @@ function SidebarBody({ role, fullName, avatar, stats, unread = 0 }: SidebarProps
         )}
 
         <div className="flex items-center gap-3 px-2 pt-1">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-lg">
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-lg ${frameClass(wear)}`}>
             {avatar}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{fullName}</div>
+            <div className={`truncate text-sm font-semibold ${nameClass(wear)}`}>{fullName}</div>
             <div className="text-xs text-sidebar-muted">{role === "teacher" ? "O'qituvchi" : "O'quvchi"}</div>
           </div>
           <form action={logout}>

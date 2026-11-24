@@ -9,7 +9,8 @@ export async function getProgress(userId: string) {
 
 export async function getBadgeIds(userId: string) {
   const { data } = await db().from("achievements").select("badge_id, earned_at").eq("user_id", userId);
-  return (data ?? []) as { badge_id: string; earned_at: string }[];
+  // Wardrobe rows ("cos:…", "wear:…") share this table but aren't badges.
+  return ((data ?? []) as { badge_id: string; earned_at: string }[]).filter((b) => !/^(cos|wear):/.test(b.badge_id));
 }
 
 export async function getClassmates(classId: string) {

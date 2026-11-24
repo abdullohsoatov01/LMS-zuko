@@ -4,13 +4,15 @@ import { getLevel, liveStreak, todayString } from "@/lib/gamification";
 import { getTeacherClasses, unreadCount } from "@/lib/queries";
 import { meetsOn } from "@/lib/schedule";
 import { LessonNowToast } from "./teacher/LessonNowToast";
-import { Mascot } from "./Mascot";
+import { Mascot, MascotWearProvider } from "./Mascot";
+import { getWardrobe } from "@/lib/wardrobe";
+import type { Wear } from "@/lib/wardrobe-items";
 import { Sidebar } from "./Sidebar";
 
 export async function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
   const level = getLevel(user.xp);
   const today = todayString();
-  const [unread, todayGroups] = await Promise.all([
+  const [unread, todayGroups, wear] = await Promise.all([
     unreadCount(user.id).catch(() => 0),
     // Teachers get a «lesson now» notice for the groups that meet today.
     user.role === "teacher"
@@ -22,13 +24,16 @@ export async function AppShell({ user, children }: { user: User; children: React
           )
           .catch(() => [])
       : Promise.resolve([]),
+    user.role === "student" ? getWardrobe(user.id).then((w) => w.wear).catch((): Wear => ({})) : Promise.resolve<Wear>({}),
   ]);
   return (
+    <MascotWearProvider wear={{ hat: wear.hat, face: wear.face, neck: wear.neck }}>
     <div className="lg:pl-64">
       <Sidebar
         role={user.role}
         fullName={user.full_name}
         avatar={user.avatar}
+        wear={wear}
         unread={unread}
         stats={
           user.role === "student"
@@ -45,6 +50,7 @@ export async function AppShell({ user, children }: { user: User; children: React
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
       {todayGroups.length > 0 && <LessonNowToast groups={todayGroups} date={today} />}
     </div>
+    </MascotWearProvider>
   );
 }
 

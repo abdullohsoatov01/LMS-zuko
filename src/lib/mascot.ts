@@ -72,7 +72,56 @@ const EXTRAS: Partial<Record<MascotFace, string>> = {
 
 const DOPPI = `<path d="M36 50 L42 24 Q66 15 90 21 L97 45 Q66 37 36 50 Z" fill="${I}"/><path d="M36 50 Q66 37 97 45" fill="none" stroke="${C}" stroke-width="3"/><path d="M50 38 q5 -9 11 -2 q-2 7 -11 2z M74 34 q5 -9 11 -2 q-2 7 -11 2z M62 27 q4 -7 9 -1 q-2 5 -9 1z" fill="${W}"/>`;
 
-function head(face: MascotFace, hat: boolean, tilt: number) {
+/** Things bought in the wardrobe, drawn in head-local coordinates (head center 66,80; lenses at 52,78 and 82,74). */
+export type MascotWear = { hat?: string; face?: string; neck?: string };
+
+const star = (x: number, y: number, r: number, fill: string) => {
+  const p = Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    const rr = i % 2 ? r * 0.45 : r;
+    return `${(x + rr * Math.cos(a)).toFixed(1)},${(y + rr * Math.sin(a)).toFixed(1)}`;
+  }).join(" ");
+  return `<polygon points="${p}" fill="${fill}" stroke="${I}" stroke-width="2.5" stroke-linejoin="round"/>`;
+};
+
+const HATS: Record<string, string> = {
+  "hat-doppi": DOPPI,
+  "hat-cap": `<path d="M30 54 Q30 18 66 16 Q100 18 100 50 Z" fill="#2563eb" ${line}/><path d="M66 16 v36" stroke="#1e40af" stroke-width="3"/><circle cx="66" cy="17" r="4" fill="#1e40af"/>
+    <path d="M94 48 q28 -6 40 6 q-20 10 -42 2 z" fill="#1d4ed8" ${line}/><text x="52" y="44" font-family="Arial Black,sans-serif" font-size="15" fill="${W}">Z</text>`,
+  "hat-party": `<path d="M48 44 L70 -8 L90 40 Z" fill="#a855f7" ${line}/><path d="M56 26 L82 22 M62 12 L77 10" stroke="${G}" stroke-width="5"/><circle cx="70" cy="-10" r="7" fill="${G}" stroke="${I}" stroke-width="2.5"/>`,
+  "hat-headphones": `<path d="M18 80 Q16 18 66 16 Q116 18 114 76" fill="none" stroke="${I}" stroke-width="9"/><path d="M18 80 Q16 18 66 16 Q116 18 114 76" fill="none" stroke="#ef4444" stroke-width="4"/>
+    <rect x="6" y="64" width="22" height="36" rx="9" fill="#ef4444" ${line}/><rect x="104" y="58" width="22" height="36" rx="9" fill="#ef4444" ${line}/>`,
+  "hat-wizard": `<path d="M30 46 Q66 34 104 42 L76 -26 Q72 -30 68 -24 Z" fill="#4c1d95" ${line}/><ellipse cx="66" cy="44" rx="44" ry="9" fill="#5b21b6" ${line}/>
+    ${star(66, 4, 9, G)}<circle cx="80" cy="22" r="3" fill="${G}"/><circle cx="56" cy="26" r="2.5" fill="${G}"/>`,
+  "hat-crown": `<path d="M38 46 L32 10 L50 26 L66 0 L82 26 L100 10 L94 46 Z" fill="${G}" ${line}/><path d="M38 46 h56" stroke="#d97706" stroke-width="5"/>
+    <circle cx="50" cy="36" r="4.5" fill="#ef4444"/><circle cx="66" cy="34" r="5" fill="#3b82f6"/><circle cx="82" cy="36" r="4.5" fill="#22c55e"/><circle cx="66" cy="0" r="4" fill="#ef4444" stroke="${I}" stroke-width="2"/>`,
+};
+
+const heartAt = (x: number, y: number, s: number, fill: string) =>
+  `<path transform="translate(${x} ${y}) scale(${s})" d="M0 10 C-16 -2 -14 -16 -4 -16 C0 -16 0 -12 0 -11 C0 -12 0 -16 4 -16 C14 -16 16 -2 0 10z" fill="${fill}" stroke="${I}" stroke-width="${3 / s}"/>`;
+
+const GLASSES: Record<string, string> = {
+  "face-sun": `<circle cx="52" cy="78" r="15" fill="${I}"/><circle cx="82" cy="74" r="15" fill="${I}"/><path d="M66 76 l2 -2" stroke="${I}" stroke-width="4"/>
+    <path d="M44 72 l8 -6 M74 68 l8 -6" stroke="${W}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+  "face-heart": `${heartAt(52, 82, 1.35, "#f43f5e")}${heartAt(82, 78, 1.35, "#f43f5e")}<path d="M74 72 l-6 0" stroke="${I}" stroke-width="4"/>`,
+  "face-star": `${star(52, 78, 18, G)}${star(82, 74, 18, G)}`,
+  "face-cyber": `<path d="M30 70 L104 60 Q108 72 104 84 L32 92 Q28 82 30 70 Z" fill="#22d3ee" fill-opacity=".85" ${line}/>
+    <path d="M36 80 L100 72" stroke="${W}" stroke-width="3" opacity=".8"/><circle cx="52" cy="80" r="3" fill="#0f172a"/><circle cx="82" cy="76" r="3" fill="#0f172a"/>`,
+};
+
+const NECK: Record<string, string> = {
+  "neck-bow": `<path d="M66 124 L44 112 L44 136 Z M66 124 L88 112 L88 136 Z" fill="#ef4444" ${line}/><circle cx="66" cy="124" r="6" fill="#b91c1c" stroke="${I}" stroke-width="3"/>`,
+  "neck-scarf": `<path d="M30 112 Q66 132 104 108 L108 122 Q66 146 28 126 Z" fill="#22c55e" ${line}/><path d="M86 124 l10 30 l-14 2 l-6 -28 z" fill="#16a34a" ${line}/>
+    <path d="M40 118 l4 10 M56 124 l3 10 M72 124 l2 10" stroke="${W}" stroke-width="3" opacity=".7"/>`,
+  "neck-medal": `<path d="M48 112 L60 140 M84 112 L72 140" stroke="#2563eb" stroke-width="7"/><circle cx="66" cy="146" r="13" fill="${G}" ${line}/>${star(66, 146, 7, "#f59e0b")}`,
+  "neck-chain": `<path d="M34 112 Q66 140 100 108" fill="none" stroke="${G}" stroke-width="7" stroke-dasharray="7 4"/><path d="M34 112 Q66 140 100 108" fill="none" stroke="#d97706" stroke-width="2"/>
+    <rect x="56" y="126" width="22" height="24" rx="5" fill="${G}" ${line}/><text x="67" y="144" text-anchor="middle" font-family="Arial Black,sans-serif" font-size="15" fill="${I}">Z</text>`,
+};
+
+/** Hats and medals may stick out of the drawing box; let them show instead of shrinking the cat. */
+const OVER = (wear: MascotWear) => (wear.hat || wear.neck ? ` overflow="visible"` : "");
+
+function head(face: MascotFace, hat: boolean, tilt: number, wear: MascotWear = {}) {
   const f = FACES[face];
   const lenses = f.shades
     ? `<circle cx="52" cy="78" r="14" fill="${I}" stroke="${I}" stroke-width="4"/><circle cx="82" cy="74" r="14" fill="${I}" stroke="${I}" stroke-width="4"/><path d="M44 74 l8 -7 M74 70 l8 -7" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>`
@@ -91,7 +140,9 @@ function head(face: MascotFace, hat: boolean, tilt: number) {
     <g class="zk-look"><g class="${face === "sleep" ? "" : "zk-blink"}">${f.eyes}</g></g>${f.brows ?? ""}
     <path d="M63 92 h11 l-5.5 6 z" fill="${I}" stroke="${I}" stroke-width="2" stroke-linejoin="round"/>
     ${f.mouth}
-    ${hat ? DOPPI : ""}
+    ${(wear.face && GLASSES[wear.face]) || ""}
+    ${(wear.neck && NECK[wear.neck]) || ""}
+    ${(wear.hat && HATS[wear.hat]) || (hat ? DOPPI : "")}
   </g></g>`;
 }
 
@@ -106,8 +157,8 @@ function tail(d: string, cls: string) {
   return `<g class="${cls}"><path d="${d}" fill="none" stroke="${I}" stroke-width="19" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${O}" stroke-width="13" stroke-linecap="round"/></g>`;
 }
 
-function lie(face: MascotFace, hat: boolean) {
-  return `<svg viewBox="-12 -8 300 198" xmlns="http://www.w3.org/2000/svg">
+function lie(face: MascotFace, hat: boolean, wear: MascotWear) {
+  return `<svg viewBox="-12 -8 300 198" xmlns="http://www.w3.org/2000/svg"${OVER(wear)}>
     <ellipse class="zk-shadow" cx="150" cy="178" rx="118" ry="8" fill="${I}" opacity=".08"/>
     ${tail("M232 132 C272 128 276 84 250 76", "zk-tail")}
     <g class="zk-belly">
@@ -118,7 +169,7 @@ function lie(face: MascotFace, hat: boolean) {
     </g>
     <g class="zk-feet"><ellipse cx="236" cy="160" rx="18" ry="12" fill="${C}" ${line}/><ellipse cx="214" cy="170" rx="16" ry="10" fill="${C}" ${line}/></g>
     <g class="zk-paw-tap">${limb("M196 86 Q186 66 164 70", 160, 72)}</g>
-    <g transform="translate(66 100) scale(1.22) translate(-66 -100)">${head(face, hat, -16)}</g>
+    <g transform="translate(66 100) scale(1.22) translate(-66 -100)">${head(face, hat, -16, wear)}</g>
     ${limb("M112 150 Q56 182 42 128", 40, 120, -24)}
     ${EXTRAS[face] ?? ""}
   </svg>`;
@@ -126,7 +177,7 @@ function lie(face: MascotFace, hat: boolean) {
 
 type Upright = "sit" | "jump" | "dance";
 
-function upright(face: MascotFace, hat: boolean, mode: Upright) {
+function upright(face: MascotFace, hat: boolean, mode: Upright, wear: MascotWear) {
   const jumping = mode === "jump";
   const pawsUp = mode !== "sit";
   const lift = jumping ? -12 : 0;
@@ -137,7 +188,7 @@ function upright(face: MascotFace, hat: boolean, mode: Upright) {
     ? `<ellipse cx="76" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(14 76 214)"/><ellipse cx="124" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(-14 124 214)"/>`
     : `<ellipse class="zk-step-l" cx="72" cy="218" rx="18" ry="10" fill="${C}" ${line}/><ellipse class="zk-step-r" cx="128" cy="218" rx="18" ry="10" fill="${C}" ${line}/>`;
   const bodyClass = mode === "jump" ? "zk-bounce" : mode === "dance" ? "zk-dance" : "zk-sit";
-  return `<svg viewBox="0 -14 200 248" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 -14 200 248" xmlns="http://www.w3.org/2000/svg"${OVER(wear)}>
     <ellipse class="zk-shadow" cx="100" cy="228" rx="${jumping ? 46 : 70}" ry="7" fill="${I}" opacity="${jumping ? 0.05 : 0.08}"/>
     <g class="${bodyClass}"><g transform="translate(0 ${lift})">
       ${tail(jumping ? "M148 190 C188 186 196 130 172 116" : "M150 204 C194 204 200 152 176 140", "zk-tail")}
@@ -145,7 +196,7 @@ function upright(face: MascotFace, hat: boolean, mode: Upright) {
       <ellipse cx="100" cy="172" rx="46" ry="44" fill="${C}"/>
       <path d="M94 182 q6 4 12 0" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/></g>
       ${feet}
-      <g transform="translate(100 74) scale(1.25) translate(-66 -80)">${head(face, hat, pawsUp ? 0 : -6)}</g>
+      <g transform="translate(100 74) scale(1.25) translate(-66 -80)">${head(face, hat, pawsUp ? 0 : -6, wear)}</g>
       ${arms}
       <g transform="translate(34 -10)">${EXTRAS[face] ?? ""}</g>
     </g></g>
@@ -156,14 +207,16 @@ export function mascotSvg({
   pose = "lie",
   face = "proud",
   hat = false,
+  wear = {},
 }: {
   pose?: MascotPose;
   face?: MascotFace;
   hat?: boolean;
+  wear?: MascotWear;
 } = {}) {
   if (pose === "head") {
-    return `<svg viewBox="6 8 124 122" xmlns="http://www.w3.org/2000/svg">${head(face, hat, -8)}</svg>`;
+    return `<svg viewBox="6 8 124 122" xmlns="http://www.w3.org/2000/svg"${OVER(wear)}>${head(face, hat, -8, wear)}</svg>`;
   }
-  if (pose === "lie") return lie(face, hat);
-  return upright(face, hat, pose);
+  if (pose === "lie") return lie(face, hat, wear);
+  return upright(face, hat, pose, wear);
 }
