@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 
 export const WALLPAPERS = [
-  { id: "glow", name: "Olov nuri", hint: "Standart" },
-  { id: "fire", name: "Quyosh botishi", hint: "Olov rang" },
-  { id: "stars", name: "Yulduzli tun", hint: "Yulduzchalar" },
-  { id: "paws", name: "Mushuk izlari", hint: "Zukko yurgan" },
+  { id: "paws", name: "Mushuk izlari", hint: "Standart · Zukko yurgan" },
   { id: "dots", name: "Nuqtalar", hint: "Quvnoq" },
   { id: "grid", name: "Daftar", hint: "IT katak" },
+  { id: "galaxy", name: "Galaktika", hint: "Tunda — koinot" },
+  { id: "waves", name: "Okean", hint: "To'lqinlar" },
+  { id: "code", name: "Kod", hint: "{ } </> 01" },
+  { id: "confetti", name: "Konfetti", hint: "Bayram" },
+  { id: "fish", name: "Baliqchalar", hint: "Zukkoning sevimlisi" },
+  { id: "moai", name: "Moai 🗿", hint: "Mem" },
+  { id: "cats", name: "Kulayotgan mushuklar 😹", hint: "Mem" },
+  { id: "memes", name: "Mem stikerlar 💀", hint: "😂 🔥 💯 🤡 👀" },
+  { id: "gg", name: "GG / XD", hint: "O'yinchilar tili" },
   { id: "plain", name: "Oddiy", hint: "Fonsiz" },
 ] as const;
 
@@ -24,12 +30,14 @@ function save(key: string, value: string) {
 /** Theme and wallpaper; both are remembered on this device. */
 export function AppearanceSettings() {
   const [dark, setDark] = useState(false);
-  const [wallpaper, setWallpaper] = useState<WallpaperId>("glow");
+  const [wallpaper, setWallpaper] = useState<WallpaperId>("paws");
 
   useEffect(() => {
     const d = document.documentElement;
     setDark(d.classList.contains("dark"));
-    setWallpaper((d.dataset.wallpaper as WallpaperId) || "glow");
+    // A saved choice that no longer exists shows as the default (its CSS falls back to paws too).
+    const saved = d.dataset.wallpaper as WallpaperId | undefined;
+    setWallpaper(saved && WALLPAPERS.some((w) => w.id === saved) ? saved : "paws");
   }, []);
 
   function pickTheme(next: boolean) {

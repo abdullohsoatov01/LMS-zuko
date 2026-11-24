@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, ClipboardCopy, Copy, KeyRound, Send, X } from "lucide-react";
+import Link from "next/link";
+import { Check, ClipboardCopy, Copy, KeyRound, Send } from "lucide-react";
 import { getBotLink, resetStudentPassword } from "@/app/teacher/actions";
 
 export type StudentInfo = {
@@ -149,9 +150,6 @@ function CredentialRow({ label, value }: { label: string; value: string | null }
   );
 }
 
-/** Event a table row sends to open its student's card (see StudentRow). */
-export const OPEN_STUDENT_EVENT = "zk:open-student";
-
 /** Copies the parent's Telegram bot link for this student. */
 function TelegramLinkButton({ studentId }: { studentId: string }) {
   const [note, setNote] = useState<string | null>(null);
@@ -182,24 +180,28 @@ function TelegramLinkButton({ studentId }: { studentId: string }) {
   );
 }
 
-export function StudentCard({ student }: { student: StudentInfo }) {
-  const [open, setOpen] = useState(false);
+/** The student's name; opens the student's own page (not a pop-up). */
+export function StudentCard({ student }: { student: Pick<StudentInfo, "id" | "avatar" | "full_name"> }) {
+  return (
+    <Link
+      href={`/teacher/students/${student.id}`}
+      className="whitespace-nowrap text-left text-zinc-900 hover:text-primary-text hover:underline"
+    >
+      <span className="mr-2">{student.avatar}</span>
+      {student.full_name}
+    </Link>
+  );
+}
+
+/** Login, password and the copy / reset / Telegram buttons, for the student's page. */
+export function StudentCredentials({
+  student,
+}: {
+  student: { id: string; full_name: string; username: string; password: string | null; group: string };
+}) {
   const [password, setPassword] = useState(student.password);
   const [pending, startTransition] = useTransition();
-
   useEffect(() => setPassword(student.password), [student.password]);
-  // A click anywhere on the student's row opens the card.
-  useEffect(() => {
-    const onOpen = (e: Event) => (e as CustomEvent<string>).detail === student.id && setOpen(true);
-    window.addEventListener(OPEN_STUDENT_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_STUDENT_EVENT, onOpen);
-  }, [student.id]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   function reset() {
     if (!confirm(`${student.full_name} paroli 1234 ga qaytarilsinmi?`)) return;
@@ -209,96 +211,19 @@ export function StudentCard({ student }: { student: StudentInfo }) {
     });
   }
 
-  const details: [string, string][] = [
-    ["Guruh", student.group],
-    ...(student.status ? ([["Holati", student.status]] as [string, string][]) : []),
-    ...(student.balance ? ([["To'lov balansi", student.balance]] as [string, string][]) : []),
-    ["Telefon", student.phone],
-    ["Ota-onasining telefoni", student.parent_phone],
-    ["Yoshi", student.age],
-    ["XP / Daraja", `${student.xp} XP · ${student.level}-daraja`],
-    ["Darslar", student.lessons],
-    ["Davomat", student.attendance],
-    ["Seriya", student.streak],
-    ["Oxirgi faollik", student.last_active],
-    ["Qo'shilgan sana", student.created_at],
-  ];
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="whitespace-nowrap text-left text-zinc-900 hover:text-primary-text hover:underline"
-      >
-        <span className="mr-2">{student.avatar}</span>
-        {student.full_name}
-      </button>
-
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex cursor-default items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="card animate-pop max-h-[90vh] w-full max-w-md overflow-y-auto p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-2xl">
-                  {student.avatar}
-                </span>
-                <div>
-                  <h2 className="text-lg font-semibold text-zinc-900">{student.full_name}</h2>
-                  <p className="text-sm text-zinc-500">{student.group}</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm px-2" aria-label="Yopish">
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <CredentialRow label="Login" value={student.username} />
-              <CredentialRow label="Parol" value={password} />
-            </div>
-
-            <div className="mt-3 flex gap-2">
-              <CopyCredentialsButton className="flex-1" credentials={password ? { ...student, password } : null} />
-              <button type="button" onClick={reset} disabled={pending} className="btn btn-outline" title="Parolni 1234 ga qaytarish">
-                <KeyRound size={16} /> {pending ? "..." : "1234 ga qaytarish"}
-              </button>
-            </div>
-            <TelegramLinkButton studentId={student.id} />
-
-            <dl className="mt-5 divide-y divide-zinc-100 text-[15px]">
-              {details.map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 py-2">
-                  <dt className="text-zinc-500">{label}</dt>
-                  <dd className="text-right font-medium text-zinc-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            {student.history && student.history.length > 0 && (
-              <div className="mt-4">
-                <h3 className="mb-2 text-sm font-semibold text-zinc-900">Tarix</h3>
-                <ol className="space-y-1.5 border-l-2 border-zinc-200 pl-3 text-sm text-zinc-600">
-                  {student.history.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </>
+    <div>
+      <div className="space-y-2">
+        <CredentialRow label="Login" value={student.username} />
+        <CredentialRow label="Parol" value={password} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <CopyCredentialsButton className="flex-1" credentials={password ? { ...student, password } : null} />
+        <button type="button" onClick={reset} disabled={pending} className="btn btn-outline" title="Parolni 1234 ga qaytarish">
+          <KeyRound size={16} /> {pending ? "..." : "1234 ga qaytarish"}
+        </button>
+      </div>
+      <TelegramLinkButton studentId={student.id} />
+    </div>
   );
 }

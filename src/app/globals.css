@@ -102,56 +102,8 @@ body::before {
   z-index: -1;
   pointer-events: none;
 }
-/* "glow" — the default: warm fire glow on top, a hint of indigo below. */
+/* Paw prints: Zukko walked across the page. The default, also for anyone whose saved choice was removed. */
 body::before,
-[data-wallpaper-preview="glow"] {
-  background:
-    radial-gradient(60rem 30rem at 100% -10%, rgb(255 106 19 / 0.1), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 110%, rgb(29 27 75 / 0.06), transparent 60%);
-}
-.dark body::before,
-.dark [data-wallpaper-preview="glow"] {
-  background:
-    radial-gradient(60rem 30rem at 100% -10%, rgb(255 106 19 / 0.14), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 110%, rgb(255 245 235 / 0.04), transparent 60%);
-}
-html[data-wallpaper="plain"] body::before,
-[data-wallpaper-preview="plain"] {
-  background: none;
-}
-/* Fire: a big soft orange sunset across the page. */
-html[data-wallpaper="fire"] body::before,
-[data-wallpaper-preview="fire"] {
-  background:
-    radial-gradient(70rem 40rem at 50% 115%, rgb(255 106 19 / 0.28), transparent 65%),
-    radial-gradient(40rem 25rem at 0% 0%, rgb(255 210 63 / 0.16), transparent 60%),
-    linear-gradient(180deg, transparent 40%, rgb(255 106 19 / 0.08));
-}
-/* Night sky: indigo with little stars, fine in both modes. */
-html[data-wallpaper="stars"] body::before,
-[data-wallpaper-preview="stars"] {
-  background:
-    radial-gradient(1.5px 1.5px at 20px 30px, rgb(255 106 19 / 0.7), transparent),
-    radial-gradient(1px 1px at 90px 80px, rgb(29 27 75 / 0.45), transparent),
-    radial-gradient(2px 2px at 150px 20px, rgb(255 210 63 / 0.7), transparent),
-    radial-gradient(1px 1px at 60px 140px, rgb(29 27 75 / 0.4), transparent),
-    radial-gradient(1.5px 1.5px at 170px 120px, rgb(255 106 19 / 0.5), transparent),
-    radial-gradient(60rem 30rem at 100% 0%, rgb(29 27 75 / 0.1), transparent 60%);
-  background-size: 200px 170px, 200px 170px, 200px 170px, 200px 170px, 200px 170px, 100% 100%;
-}
-.dark[data-wallpaper="stars"] body::before,
-.dark [data-wallpaper-preview="stars"] {
-  background:
-    radial-gradient(1.5px 1.5px at 20px 30px, rgb(255 245 235 / 0.8), transparent),
-    radial-gradient(1px 1px at 90px 80px, rgb(255 245 235 / 0.5), transparent),
-    radial-gradient(2px 2px at 150px 20px, rgb(255 210 63 / 0.8), transparent),
-    radial-gradient(1px 1px at 60px 140px, rgb(255 245 235 / 0.45), transparent),
-    radial-gradient(1.5px 1.5px at 170px 120px, rgb(255 106 19 / 0.7), transparent),
-    radial-gradient(60rem 30rem at 100% 0%, rgb(255 106 19 / 0.12), transparent 60%);
-  background-size: 200px 170px, 200px 170px, 200px 170px, 200px 170px, 200px 170px, 100% 100%;
-}
-/* Paw prints: Zukko walked across the page. */
-html[data-wallpaper="paws"] body::before,
 [data-wallpaper-preview="paws"] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23ff6a13' fill-opacity='.11'%3E%3Cellipse cx='30' cy='38' rx='9' ry='7'/%3E%3Ccircle cx='19' cy='26' r='4'/%3E%3Ccircle cx='27' cy='21' r='4'/%3E%3Ccircle cx='35' cy='21' r='4'/%3E%3Ccircle cx='42' cy='27' r='4'/%3E%3Cg transform='translate(56 56) rotate(20)'%3E%3Cellipse cx='14' cy='18' rx='9' ry='7'/%3E%3Ccircle cx='3' cy='6' r='4'/%3E%3Ccircle cx='11' cy='1' r='4'/%3E%3Ccircle cx='19' cy='1' r='4'/%3E%3Ccircle cx='26' cy='7' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-size: 120px 120px;
@@ -187,6 +139,111 @@ html[data-wallpaper="grid"] body::before,
     linear-gradient(90deg, rgb(255 245 235 / 0.05) 1px, transparent 1px),
     radial-gradient(50rem 30rem at 100% 0%, rgb(255 106 19 / 0.14), transparent 60%);
   background-size: 28px 28px, 28px 28px, 100% 100%;
+}
+
+/* Galaxy: by day a pale lilac sky with an orange nebula; at night deep indigo space full of stars. */
+html[data-wallpaper="galaxy"] body::before,
+[data-wallpaper-preview="galaxy"] {
+  background:
+    radial-gradient(1.5px 1.5px at 25px 35px, rgb(29 27 75 / 0.35), transparent),
+    radial-gradient(2px 2px at 160px 25px, rgb(255 106 19 / 0.6), transparent),
+    radial-gradient(1px 1px at 55px 150px, rgb(29 27 75 / 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 180px 130px, rgb(255 106 19 / 0.45), transparent),
+    radial-gradient(40rem 22rem at 80% 20%, rgb(255 106 19 / 0.16), transparent 65%),
+    radial-gradient(36rem 26rem at 10% 90%, rgb(168 85 247 / 0.14), transparent 65%),
+    linear-gradient(160deg, #f6f1ff, #fff5eb 70%);
+  background-size: 210px 180px, 210px 180px, 210px 180px, 210px 180px, 100% 100%, 100% 100%, 100% 100%;
+}
+.dark[data-wallpaper="galaxy"] body::before,
+.dark [data-wallpaper-preview="galaxy"] {
+  background:
+    radial-gradient(1.5px 1.5px at 25px 35px, #fff, transparent),
+    radial-gradient(1px 1px at 95px 75px, #ffd9b8, transparent),
+    radial-gradient(2px 2px at 160px 25px, #ffd23f, transparent),
+    radial-gradient(1px 1px at 55px 150px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 180px 130px, #ffad73, transparent),
+    radial-gradient(40rem 22rem at 80% 20%, rgb(255 106 19 / 0.35), transparent 65%),
+    radial-gradient(36rem 26rem at 10% 90%, rgb(168 85 247 / 0.25), transparent 65%),
+    linear-gradient(160deg, #1d1b4b, #0b0a1f 70%);
+  background-size: 210px 180px, 210px 180px, 210px 180px, 210px 180px, 210px 180px, 100% 100%, 100% 100%, 100% 100%;
+}
+/* Ocean waves along the bottom. */
+html[data-wallpaper="waves"] body::before,
+[data-wallpaper-preview="waves"] {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cpath d='M0 30 Q30 10 60 30 T120 30 T180 30 T240 30' fill='none' stroke='%23ff6a13' stroke-opacity='.16' stroke-width='2.5'/%3E%3Cpath d='M0 48 Q30 28 60 48 T120 48 T180 48 T240 48' fill='none' stroke='%231d1b4b' stroke-opacity='.08' stroke-width='2'/%3E%3C/svg%3E"),
+    radial-gradient(60rem 30rem at 50% 120%, rgb(14 165 233 / 0.14), transparent 70%);
+  background-size: 240px 60px, 100% 100%;
+}
+.dark[data-wallpaper="waves"] body::before,
+.dark [data-wallpaper-preview="waves"] {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cpath d='M0 30 Q30 10 60 30 T120 30 T180 30 T240 30' fill='none' stroke='%23ff6a13' stroke-opacity='.22' stroke-width='2.5'/%3E%3Cpath d='M0 48 Q30 28 60 48 T120 48 T180 48 T240 48' fill='none' stroke='%23fff5eb' stroke-opacity='.07' stroke-width='2'/%3E%3C/svg%3E"),
+    radial-gradient(60rem 30rem at 50% 120%, rgb(14 165 233 / 0.18), transparent 70%);
+  background-size: 240px 60px, 100% 100%;
+}
+
+/* Code: programmer symbols scattered like a notebook margin. */
+html[data-wallpaper="code"] body::before,
+[data-wallpaper-preview="code"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' font-family='monospace' font-weight='700'%3E%3Ctext x='12' y='34' font-size='22' fill='%23ff6a13' fill-opacity='.16'%3E%7B %7D%3C/text%3E%3Ctext x='96' y='60' font-size='18' fill='%231d1b4b' fill-opacity='.1'%3E%26lt;/%26gt;%3C/text%3E%3Ctext x='30' y='112' font-size='16' fill='%231d1b4b' fill-opacity='.1'%3E01%3C/text%3E%3Ctext x='104' y='136' font-size='22' fill='%23ff6a13' fill-opacity='.14'%3E()%3C/text%3E%3Ctext x='70' y='92' font-size='14' fill='%23ff6a13' fill-opacity='.14'%3E;%3C/text%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+.dark[data-wallpaper="code"] body::before,
+.dark [data-wallpaper-preview="code"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' font-family='monospace' font-weight='700'%3E%3Ctext x='12' y='34' font-size='22' fill='%23ff6a13' fill-opacity='.22'%3E%7B %7D%3C/text%3E%3Ctext x='96' y='60' font-size='18' fill='%23fff5eb' fill-opacity='.09'%3E%26lt;/%26gt;%3C/text%3E%3Ctext x='30' y='112' font-size='16' fill='%23fff5eb' fill-opacity='.09'%3E01%3C/text%3E%3Ctext x='104' y='136' font-size='22' fill='%23ff6a13' fill-opacity='.2'%3E()%3C/text%3E%3Ctext x='70' y='92' font-size='14' fill='%23ff6a13' fill-opacity='.2'%3E;%3C/text%3E%3C/svg%3E");
+}
+
+/* Confetti: little colored pieces everywhere. */
+html[data-wallpaper="confetti"] body::before,
+[data-wallpaper-preview="confetti"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Crect x='14' y='18' width='10' height='4' rx='2' fill='%23ff6a13' fill-opacity='.4' transform='rotate(25 19 20)'/%3E%3Crect x='90' y='30' width='10' height='4' rx='2' fill='%23ffd23f' fill-opacity='.55' transform='rotate(-30 95 32)'/%3E%3Ccircle cx='60' cy='70' r='3' fill='%23ec4899' fill-opacity='.35'/%3E%3Crect x='110' y='96' width='10' height='4' rx='2' fill='%236366f1' fill-opacity='.35' transform='rotate(60 115 98)'/%3E%3Ccircle cx='28' cy='112' r='3' fill='%2310b981' fill-opacity='.35'/%3E%3Crect x='64' y='120' width='8' height='4' rx='2' fill='%23ff6a13' fill-opacity='.35' transform='rotate(-15 68 122)'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+}
+
+/* Fish: Zukko's favourite snack. */
+html[data-wallpaper="fish"] body::before,
+[data-wallpaper-preview="fish"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='120' viewBox='0 0 150 120'%3E%3Cg fill='%23ff6a13' fill-opacity='.13'%3E%3Cpath d='M20 30 q16 -14 32 0 q-16 14 -32 0z M52 30 l12 -9 v18z'/%3E%3Cpath d='M90 88 q16 -14 32 0 q-16 14 -32 0z M122 88 l12 -9 v18z'/%3E%3C/g%3E%3Cg fill='%231d1b4b' fill-opacity='.1'%3E%3Ccircle cx='27' cy='28' r='2'/%3E%3Ccircle cx='97' cy='86' r='2'/%3E%3Ccircle cx='110' cy='30' r='3'/%3E%3Ccircle cx='118' cy='22' r='2'/%3E%3Ccircle cx='40' cy='92' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 150px 120px;
+}
+
+/* Plain: no pattern at all. */
+html[data-wallpaper="plain"] body::before,
+[data-wallpaper-preview="plain"] {
+  background: none;
+}
+
+/* Moai 🗿 — the stone-face meme. */
+html[data-wallpaper="moai"] body::before,
+[data-wallpaper-preview="moai"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27160%27%20viewBox%3D%270%200%20180%20160%27%3E%3Cg%20opacity%3D%270.2%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2714%27%20y%3D%2746%27%20font-size%3D%2730%27%20transform%3D%27rotate(-8%2014%2046)%27%3E%F0%9F%97%BF%3C%2Ftext%3E%3Ctext%20x%3D%27110%27%20y%3D%2770%27%20font-size%3D%2724%27%20transform%3D%27rotate(10%20110%2070)%27%3E%F0%9F%97%BF%3C%2Ftext%3E%3Ctext%20x%3D%2750%27%20y%3D%27140%27%20font-size%3D%2722%27%20transform%3D%27rotate(4%2050%20140)%27%3E%F0%9F%97%BF%3C%2Ftext%3E%3Ctext%20x%3D%27140%27%20y%3D%27150%27%20font-size%3D%2728%27%20transform%3D%27rotate(-12%20140%20150)%27%3E%F0%9F%97%BF%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 180px 160px;
+}
+
+/* Laughing cats 😹 — Zukko's friends. */
+html[data-wallpaper="cats"] body::before,
+[data-wallpaper-preview="cats"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27160%27%20viewBox%3D%270%200%20180%20160%27%3E%3Cg%20opacity%3D%270.22%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2712%27%20y%3D%2740%27%20font-size%3D%2726%27%20transform%3D%27rotate(-10%2012%2040)%27%3E%F0%9F%98%B9%3C%2Ftext%3E%3Ctext%20x%3D%27112%27%20y%3D%2752%27%20font-size%3D%2722%27%20transform%3D%27rotate(12%20112%2052)%27%3E%F0%9F%98%BC%3C%2Ftext%3E%3Ctext%20x%3D%2760%27%20y%3D%27104%27%20font-size%3D%2724%27%20transform%3D%27rotate(6%2060%20104)%27%3E%F0%9F%99%80%3C%2Ftext%3E%3Ctext%20x%3D%27140%27%20y%3D%27140%27%20font-size%3D%2724%27%20transform%3D%27rotate(-8%20140%20140)%27%3E%F0%9F%98%BB%3C%2Ftext%3E%3Ctext%20x%3D%2714%27%20y%3D%27150%27%20font-size%3D%2720%27%20transform%3D%27rotate(10%2014%20150)%27%3E%F0%9F%98%B8%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 180px 160px;
+}
+
+/* Meme stickers: 💀 😂 🔥 💯 🤡 👀. */
+html[data-wallpaper="memes"] body::before,
+[data-wallpaper-preview="memes"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27200%27%20height%3D%27170%27%20viewBox%3D%270%200%20200%20170%27%3E%3Cg%20opacity%3D%270.2%27%20font-family%3D%27Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2CNoto%20Color%20Emoji%2Csans-serif%27%3E%3Ctext%20x%3D%2712%27%20y%3D%2740%27%20font-size%3D%2724%27%20transform%3D%27rotate(-10%2012%2040)%27%3E%F0%9F%92%80%3C%2Ftext%3E%3Ctext%20x%3D%27100%27%20y%3D%2736%27%20font-size%3D%2722%27%20transform%3D%27rotate(8%20100%2036)%27%3E%F0%9F%98%82%3C%2Ftext%3E%3Ctext%20x%3D%27166%27%20y%3D%2772%27%20font-size%3D%2720%27%20transform%3D%27rotate(-6%20166%2072)%27%3E%F0%9F%94%A5%3C%2Ftext%3E%3Ctext%20x%3D%2740%27%20y%3D%27100%27%20font-size%3D%2722%27%20transform%3D%27rotate(12%2040%20100)%27%3E%F0%9F%92%AF%3C%2Ftext%3E%3Ctext%20x%3D%27120%27%20y%3D%27120%27%20font-size%3D%2724%27%20transform%3D%27rotate(-8%20120%20120)%27%3E%F0%9F%A4%A1%3C%2Ftext%3E%3Ctext%20x%3D%2720%27%20y%3D%27158%27%20font-size%3D%2720%27%20transform%3D%27rotate(6%2020%20158)%27%3E%F0%9F%91%80%3C%2Ftext%3E%3Ctext%20x%3D%27160%27%20y%3D%27162%27%20font-size%3D%2720%27%20transform%3D%27rotate(10%20160%20162)%27%3E%F0%9F%97%BF%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 200px 170px;
+}
+
+/* GG / XD / lol — gamer chat words. */
+html[data-wallpaper="gg"] body::before,
+[data-wallpaper-preview="gg"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27200%27%20height%3D%27170%27%20viewBox%3D%270%200%20200%20170%27%3E%3Cg%20font-family%3D%27Arial%20Black%2CImpact%2Csans-serif%27%20font-weight%3D%27900%27%20fill%3D%27%23ff6a13%27%20fill-opacity%3D%270.16%27%3E%3Ctext%20x%3D%2714%27%20y%3D%2740%27%20font-size%3D%2726%27%20transform%3D%27rotate(-12%2014%2040)%27%3EGG%3C%2Ftext%3E%3Ctext%20x%3D%27120%27%20y%3D%2734%27%20font-size%3D%2722%27%20transform%3D%27rotate(10%20120%2034)%27%3EXD%3C%2Ftext%3E%3Ctext%20x%3D%2770%27%20y%3D%2792%27%20font-size%3D%2720%27%20transform%3D%27rotate(-6%2070%2092)%27%3Elol%3C%2Ftext%3E%3Ctext%20x%3D%27160%27%20y%3D%27110%27%20font-size%3D%2730%27%20transform%3D%27rotate(14%20160%20110)%27%3EW%3C%2Ftext%3E%3Ctext%20x%3D%2720%27%20y%3D%27140%27%20font-size%3D%2720%27%20transform%3D%27rotate(8%2020%20140)%27%3EOK%3C%2Ftext%3E%3Ctext%20x%3D%27104%27%20y%3D%27158%27%20font-size%3D%2716%27%20transform%3D%27rotate(-10%20104%20158)%27%3Ebrb%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 200px 170px;
+}
+.dark[data-wallpaper="gg"] body::before,
+.dark [data-wallpaper-preview="gg"] {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27200%27%20height%3D%27170%27%20viewBox%3D%270%200%20200%20170%27%3E%3Cg%20font-family%3D%27Arial%20Black%2CImpact%2Csans-serif%27%20font-weight%3D%27900%27%20fill%3D%27%23fff5eb%27%20fill-opacity%3D%270.09%27%3E%3Ctext%20x%3D%2714%27%20y%3D%2740%27%20font-size%3D%2726%27%20transform%3D%27rotate(-12%2014%2040)%27%3EGG%3C%2Ftext%3E%3Ctext%20x%3D%27120%27%20y%3D%2734%27%20font-size%3D%2722%27%20transform%3D%27rotate(10%20120%2034)%27%3EXD%3C%2Ftext%3E%3Ctext%20x%3D%2770%27%20y%3D%2792%27%20font-size%3D%2720%27%20transform%3D%27rotate(-6%2070%2092)%27%3Elol%3C%2Ftext%3E%3Ctext%20x%3D%27160%27%20y%3D%27110%27%20font-size%3D%2730%27%20transform%3D%27rotate(14%20160%20110)%27%3EW%3C%2Ftext%3E%3Ctext%20x%3D%2720%27%20y%3D%27140%27%20font-size%3D%2720%27%20transform%3D%27rotate(8%2020%20140)%27%3EOK%3C%2Ftext%3E%3Ctext%20x%3D%27104%27%20y%3D%27158%27%20font-size%3D%2716%27%20transform%3D%27rotate(-10%20104%20158)%27%3Ebrb%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 }
 
 /* ── Fun motion. Everything here is skipped for people who ask the system for reduced motion. ── */

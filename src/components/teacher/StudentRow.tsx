@@ -1,9 +1,9 @@
 "use client";
 
-import { OPEN_STUDENT_EVENT } from "./StudentCard";
+import { useRouter } from "next/navigation";
 
 /**
- * A table row that opens its student's card when clicked anywhere, except on its own buttons,
+ * A table row that opens the student's page when clicked anywhere, except on its own buttons,
  * links and inputs (the ⋮ menu, copy buttons…), which keep working as before.
  */
 export function StudentRow({
@@ -15,12 +15,13 @@ export function StudentRow({
   className?: string;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   return (
     <tr
       className={`cursor-pointer transition hover:bg-primary-soft/60 ${className}`}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("button, a, input, select, textarea, [role=dialog], [role=menu]")) return;
-        window.dispatchEvent(new CustomEvent(OPEN_STUDENT_EVENT, { detail: studentId }));
+        router.push(`/teacher/students/${studentId}`);
       }}
     >
       {children}
