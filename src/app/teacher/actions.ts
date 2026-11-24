@@ -8,7 +8,7 @@ import { db, type AttendanceStatus, type ClassRow, type ClassSessionRow, type St
 import { findLesson, getCourses } from "@/lib/courses";
 import { escapeTg, notifyParents, pushToClasses } from "@/lib/notify";
 import { telegramBotUsername } from "@/lib/telegram";
-import { ATTENDANCE_XP, todayString } from "@/lib/gamification";
+import { ATTENDANCE_XP, LESSON_MICE, todayString } from "@/lib/gamification";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
 import { encryptPassword, hashPassword } from "@/lib/session";
 
@@ -498,9 +498,12 @@ export async function finishSession(classId: string, date: string): Promise<{ er
         const id = s.id as string;
         const name = `<b>${escapeTg(s.full_name as string)}</b>`;
         const status = marks.get(id) ?? "absent";
+        // On the lesson day «keldi» was already sent the moment «+» was set in the journal.
         const head =
           status === "present"
-            ? `✅ ${name} darsga keldi.\n`
+            ? today
+              ? `📚 ${name} — bugungi dars yakunlandi.\n`
+              : `✅ ${name} darsga keldi.\n`
             : autoAbsent.has(id) || !today
               ? `❌ ${name} bugun darsga <b>kelmadi</b>.\n`
               : `${name} — dars yakunlandi.\n`;
@@ -600,4 +603,161 @@ export async function giveMice(studentId: string, amount: number, reason = "") {
   revalidatePath(`/teacher/groups/${student.class_id}`);
   revalidatePath("/", "layout");
   return { mice: next };
+}
+
+export type LessonConfirmInput = {
+  /** The topic (a lesson of the group's course); optional when the group has no course. */
+  lessonId?: string | null;
+  homeworkText?: string;
+};
+
+export type LessonConfirmResult = {
+  error?: string;
+  present?: number;
+  absent?: number;
+  homeworkDone?: number;
+};
+
+const ddmm = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
+const comeReason = (date: string) => `Darsga keldi · ${ddmm(date)}`;
+const homeworkReason = (date: string) => `Uyga vazifani bajardi · ${ddmm(date)}`;
+
+/**
+ * Turns one lesson reward on or off: «on» gives the mice once (logged with that exact reason),
+ * «off» takes back what was given for that reason. Returns the student's new total.
+ */
+async function setLessonReward(studentId: string, reason: string, amount: number, on: boolean) {
+  const { data: rows } = await db().from("mouse_events").select("id, amount").eq("user_id", studentId).eq("reason", reason);
+  const given = (rows ?? []).reduce((n, r) => n + (r.amount as number), 0);
+  const { data: me } = await db().from("users").select("mice").eq("id", studentId).single();
+  let total = (me?.mice as number) ?? 0;
+  if (on && !rows?.length && amount > 0) {
+    total += amount;
+    await db().from("users").update({ mice: total }).eq("id", studentId);
+    await db().from("mouse_events").insert({ user_id: studentId, amount, reason });
+  } else if (!on && rows?.length) {
+    total = Math.max(0, total - given);
+    await db().from("users").update({ mice: total }).eq("id", studentId);
+    await db().from("mouse_events").delete().eq("user_id", studentId).eq("reason", reason);
+  }
+  return total;
+}
+
+async function journalStudent(classId: string, studentId: string) {
+  const { data } = await db()
+    .from("users")
+    .select("id, full_name")
+    .eq("id", studentId)
+    .eq("class_id", classId)
+    .eq("role", "student")
+    .maybeSingle();
+  if (!data) throw new Error("O'quvchi topilmadi");
+  return data as { id: string; full_name: string };
+}
+
+/**
+ * «+» / «−» in the lesson journal, saved at once: «+» gives the mice for coming straight away and tells
+ * the parents; «−» takes them back (and the homework mark with its mice), and tells the parents too.
+ */
+export async function markAttendanceLive(
+  classId: string,
+  date: string,
+  studentId: string,
+  status: "present" | "absent",
+): Promise<{ error?: string; mice?: number }> {
+  await checkAttendanceInput(classId, date);
+  const student = await journalStudent(classId, studentId);
+  const before = await writeAttendance(classId, studentId, date, status);
+  let mice = await setLessonReward(studentId, comeReason(date), LESSON_MICE.coming, status === "present");
+  if (status === "absent") {
+    await db().from("attendance").update({ homework: null }).eq("user_id", studentId).eq("date", date);
+    mice = await setLessonReward(studentId, homeworkReason(date), LESSON_MICE.homework, false);
+  }
+
+  // Parents hear about a real change on the day of the lesson only.
+  if (before !== status && date === todayString()) {
+    if (status === "absent") await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name, status: "absent" }]);
+    else
+      await notifyParents([
+        {
+          userId: studentId,
+          text: `✅ <b>${escapeTg(student.full_name)}</b> darsga keldi.\n🐭 +${LESSON_MICE.coming} sichqon · jami ${mice}`,
+        },
+      ]);
+  }
+  revalidatePath(`/teacher/groups/${classId}`);
+  return { mice };
+}
+
+/** Homework «✓» / «✗» in the journal, saved at once: «✓» gives the mice and tells the parents, «✗» takes them back. */
+export async function markHomeworkLive(
+  classId: string,
+  date: string,
+  studentId: string,
+  mark: "done" | "none",
+): Promise<{ error?: string; mice?: number }> {
+  await checkAttendanceInput(classId, date);
+  const student = await journalStudent(classId, studentId);
+  const { data: row } = await db().from("attendance").select("status, homework").eq("user_id", studentId).eq("date", date).maybeSingle();
+  if (!row || row.status === "absent") return { error: "Avval + qo'ying: uyga vazifa faqat kelganlarga belgilanadi." };
+  const { error } = await db().from("attendance").update({ homework: mark }).eq("user_id", studentId).eq("date", date);
+  if (error) return { error: MISSING_LESSON_COLUMNS };
+  const mice = await setLessonReward(studentId, homeworkReason(date), LESSON_MICE.homework, mark === "done");
+
+  if (row.homework !== mark && date === todayString()) {
+    await notifyParents([
+      {
+        userId: studentId,
+        text:
+          mark === "done"
+            ? `🏠 <b>${escapeTg(student.full_name)}</b> uyga vazifani bajarib keldi.\n🐭 +${LESSON_MICE.homework} sichqon · jami ${mice}`
+            : `🏠 <b>${escapeTg(student.full_name)}</b> bugun uyga vazifani <b>bajarmagan</b>. Uyda yordam berib turing, iltimos.`,
+      },
+    ]);
+  }
+  revalidatePath(`/teacher/groups/${classId}`);
+  return { mice };
+}
+
+/**
+ * The «Tasdiqlash» button: marks and mice are already saved live, so this saves the topic and the
+ * homework text and finishes the lesson (opens the topic test, sends parents the lesson summary).
+ */
+export async function confirmLesson(classId: string, date: string, input: LessonConfirmInput): Promise<LessonConfirmResult> {
+  await checkAttendanceInput(classId, date);
+  const group = await ownClass((await requireTeacher()).id, classId);
+
+  const [{ data: studentData }, { data: marks }] = await Promise.all([
+    db().from("users").select("id").eq("class_id", classId).eq("role", "student").eq("status", "active"),
+    db().from("attendance").select("user_id, status, homework").eq("class_id", classId).eq("date", date),
+  ]);
+  const ids = (studentData ?? []).map((s) => s.id as string);
+  const markOf = new Map((marks ?? []).map((m) => [m.user_id as string, m as { status: string; homework: string | null }]));
+  const missing = ids.filter((id) => !markOf.has(id));
+  if (missing.length) return { error: `${missing.length} ta o'quvchi belgilanmagan: har biriga + yoki − qo'ying.` };
+
+  // Topic and homework text first, so the finish message can mention them.
+  if (input.lessonId && group.course_id) {
+    const course = (await getCourses(true)).find((c) => c.id === group.course_id);
+    if (!course?.lessons.some((l) => l.id === input.lessonId)) return { error: "Mavzu topilmadi." };
+    const homework = String(input.homeworkText ?? "").trim().slice(0, 1000) || null;
+    const { error } = await db()
+      .from("class_sessions")
+      .upsert({ class_id: classId, date, course_id: course.id, lesson_id: input.lessonId, homework }, { onConflict: "class_id,date" });
+    if (error) return { error: error.code === "42P01" || error.code === "PGRST205" ? MISSING_SESSIONS : error.message };
+  }
+
+  const present = ids.filter((id) => markOf.get(id)!.status !== "absent").length;
+  const homeworkDone = ids.filter((id) => markOf.get(id)!.homework === "done").length;
+
+  // With a topic this also opens the test and sends parents the lesson summary (only the first time).
+  const { data: session } = await db().from("class_sessions").select("class_id").eq("class_id", classId).eq("date", date).maybeSingle();
+  if (session) {
+    const r = await finishSession(classId, date);
+    if (r.error) return { error: r.error };
+  }
+
+  revalidatePath(`/teacher/groups/${classId}`);
+  revalidatePath("/", "layout");
+  return { present, absent: ids.length - present, homeworkDone };
 }

@@ -6,6 +6,9 @@ export const XP_LESSON_BONUS = 20;
 /** XP for showing up to a live lesson in class. */
 export const ATTENDANCE_XP = { present: 15, late: 5, absent: 0 } as const;
 
+/** Mice 🐭 given automatically in the lesson journal: the moment «+» or the homework «✓» is set. */
+export const LESSON_MICE = { coming: 2, homework: 3 } as const;
+
 export function lessonXp(score: number) {
   return score * XP_PER_CORRECT + XP_LESSON_BONUS;
 }
