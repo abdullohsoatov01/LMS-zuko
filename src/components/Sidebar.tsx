@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BookOpen,
-  CalendarDays,
   ClipboardList,
   Flame,
   Gift,
@@ -44,7 +43,6 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard", label: "Bosh sahifa", icon: LayoutGrid },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
     { href: "/grades", label: "Baholarim", icon: Star },
-    { href: "/calendar", label: "Kalendar", icon: CalendarDays },
     { href: "/messages", label: "Xabarlar", icon: MessageCircle },
     { href: "/typing", label: "Tez yozish", icon: Keyboard },
     { href: "/leaderboard", label: "Reyting", icon: Trophy },
@@ -62,7 +60,6 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/teacher/grades", label: "Jurnal", icon: NotebookPen },
     { href: "/teacher/payments", label: "To'lovlar", icon: Wallet },
     { href: "/teacher/announcements", label: "E'lonlar", icon: Megaphone },
-    { href: "/calendar", label: "Kalendar", icon: CalendarDays },
     { href: "/messages", label: "Xabarlar", icon: MessageCircle },
     { href: "/teacher/shop", label: "Sichqon do'koni", icon: Gift },
     { href: "/teacher/telegram", label: "Telegram bot", icon: Send },
