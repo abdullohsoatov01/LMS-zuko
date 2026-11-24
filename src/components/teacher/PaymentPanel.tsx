@@ -34,8 +34,9 @@ export function PaymentPanel({ student, fee, monthly, balance, paid, months, pay
   const monthOptions = [...new Set([...months.map((m) => m.month), currentMonth])].sort().reverse();
 
   return (
-    <li className="px-5 py-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
+    <li className="px-4 py-3 sm:px-5">
+      {/* Phones: name on top, money below; wider screens: one row. */}
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-left sm:flex-nowrap">
         <span className="text-xl">{student.avatar}</span>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium text-zinc-900">
@@ -46,7 +47,7 @@ export function PaymentPanel({ student, fee, monthly, balance, paid, months, pay
             {student.discount > 0 && ` (−${student.discount}%)`}
           </div>
         </div>
-        <div className="text-right">
+        <div className="order-last w-full pl-9 text-left sm:order-none sm:w-auto sm:pl-0 sm:text-right">
           {balance > 0 ? (
             <span className="badge bg-rose-50 text-rose-600">Qarz: {formatSum(balance)}</span>
           ) : (

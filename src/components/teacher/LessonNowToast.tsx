@@ -89,7 +89,7 @@ export function LessonNowToast({ groups, date }: { groups: TodayGroup[]; date: s
   }
 
   return (
-    <div className="no-print fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[380px]">
+    <div className="no-print fixed inset-x-3 bottom-24 z-40 sm:inset-x-auto lg:bottom-5 sm:right-5 sm:w-[380px]">
       <div className="card animate-pop flex items-start gap-3 border-primary/40 p-4 shadow-2xl">
         <span className="flex h-11 w-11 shrink-0 animate-pulse items-center justify-center rounded-xl bg-primary text-white">
           <BellRing size={20} />

@@ -25,15 +25,15 @@ export default async function WardrobePage() {
 
   return (
     <>
-      <header className="mb-5 flex flex-wrap items-center gap-3">
+      <header className="mb-5 flex items-center gap-3">
         <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-2xl shadow-sm ${frameClass(wear)}`}>{user.avatar}</span>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-bold text-zinc-900 sm:text-3xl">Zuko garderobi</h1>
+          <h1 className="font-display text-xl font-bold leading-tight text-zinc-900 sm:text-3xl">Zuko garderobi</h1>
           <p className="truncate text-sm text-zinc-500">
             <span className={nameClass(wear)}>{firstName}</span>ning mushugi · kolleksiya {owned.length} / {ITEMS.length}
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-display font-bold text-white shadow-sm">
+        <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-display text-sm font-bold text-white shadow-sm sm:px-4 sm:py-2 sm:text-base">
           <Zap size={17} className="text-[#ffd23f]" /> {spendable} XP
         </div>
       </header>

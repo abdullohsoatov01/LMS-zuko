@@ -79,6 +79,14 @@ export function StudentDirectory({ students, groups }: { students: DirectoryStud
             <a
               key={letter}
               href={`#harf-${letter}`}
+              onClick={(e) => {
+                // Phones show the list, wider screens the table: jump to whichever is visible.
+                const el = [document.getElementById(`m-harf-${letter}`), document.getElementById(`harf-${letter}`)].find((x) => x && x.offsetParent !== null);
+                if (el) {
+                  e.preventDefault();
+                  el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              }}
               className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-surface px-2 text-sm font-bold text-zinc-700 shadow-card hover:bg-primary hover:text-white"
             >
               {letter}
@@ -90,7 +98,35 @@ export function StudentDirectory({ students, groups }: { students: DirectoryStud
       {shown.length === 0 ? (
         <p className="card p-6 text-center text-zinc-500">Hech kim topilmadi.</p>
       ) : (
-        <div className="card overflow-x-auto">
+        <>
+        {/* Phones: a compact list instead of the wide table. */}
+        <div className="space-y-3 sm:hidden">
+          {sections.map(([letter, list]) => (
+            <div key={letter} id={`m-harf-${letter}`} className="card overflow-hidden">
+              <div className="bg-zinc-50 px-4 py-1.5 font-display text-sm font-bold text-primary-text">{letter}</div>
+              <ul className="divide-y divide-zinc-100">
+                {list.map((s) => (
+                  <li key={s.id} className={`px-4 py-3 ${s.archived ? "opacity-60" : s.frozen ? "bg-sky-50/50" : ""}`}>
+                    <StudentCard student={s} />
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1 text-[13px] text-zinc-500">
+                      <span className="badge badge-blue">{s.group}</span>
+                      {s.frozen && <span className="badge bg-sky-100 text-sky-700">❄️ Muzlatilgan</span>}
+                      {s.archived && <span className="badge badge-gray">Arxiv</span>}
+                      {s.attendancePercent !== null && (
+                        <span className={`badge ${s.attendancePercent >= 85 ? "badge-green" : s.attendancePercent >= 60 ? "badge-amber" : "bg-rose-50 text-rose-600"}`}>
+                          📅 {s.attendancePercent}%
+                        </span>
+                      )}
+                      <span>⚡ {s.xp} XP</span>
+                      {s.phone && <a href={`tel:${s.phone}`} className="text-primary-text">📞 {s.phone}</a>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="card hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[860px] text-left text-[15px]">
             <thead>
               <tr className="border-b border-zinc-200 text-zinc-500">
@@ -153,6 +189,7 @@ export function StudentDirectory({ students, groups }: { students: DirectoryStud
             ))}
           </table>
         </div>
+        </>
       )}
     </div>
   );

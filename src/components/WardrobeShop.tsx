@@ -113,7 +113,7 @@ export function WardrobeShop({
                 </span>
               )}
               {/* Preview */}
-              <div className="flex h-32 items-center justify-center bg-zinc-50">
+              <div className="flex h-28 items-center justify-center bg-zinc-50 sm:h-32">
                 {item.slot === "hat" || item.slot === "face" || item.slot === "neck" ? (
                   <Mascot pose="head" face="happy" wear={sample} interactive={false} className="w-20" />
                 ) : item.slot === "body" ? (
@@ -130,9 +130,9 @@ export function WardrobeShop({
               </div>
 
               <div className="flex flex-1 flex-col gap-2 p-3">
-                <div className="flex items-center gap-1.5 font-semibold text-zinc-900">
+                <div className="flex min-h-[2.5rem] items-start gap-1.5 text-[14px] font-semibold leading-tight text-zinc-900">
                   <span>{item.emoji}</span>
-                  <span className="truncate">{item.name}</span>
+                  <span className="line-clamp-2">{item.name}</span>
                 </div>
 
                 {!has ? (

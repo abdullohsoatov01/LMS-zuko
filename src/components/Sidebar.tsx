@@ -279,6 +279,72 @@ export function Sidebar(props: SidebarProps) {
           </div>
         </div>
       )}
+
+      <BottomNav role={props.role} unread={props.unread ?? 0} onMore={() => setOpen(true)} />
     </>
+  );
+}
+
+/** Phones: the five most used places under the thumb; «Ko'proq» opens the full menu. */
+const BOTTOM: Record<Role, { href: string; label: string; icon: LucideIcon; big?: boolean }[]> = {
+  student: [
+    { href: "/dashboard", label: "Bosh", icon: LayoutGrid },
+    { href: "/courses", label: "Kurslar", icon: BookOpen },
+    { href: "/wardrobe", label: "Zuko", icon: Shirt, big: true },
+    { href: "/shop", label: "Do'kon", icon: Gift },
+  ],
+  teacher: [
+    { href: "/teacher", label: "Guruhlar", icon: GraduationCap },
+    { href: "/teacher/students", label: "O'quvchilar", icon: Users },
+    { href: "/teacher/payments", label: "To'lovlar", icon: Wallet },
+    { href: "/messages", label: "Xabarlar", icon: MessageCircle },
+  ],
+};
+
+function BottomNav({ role, unread, onMore }: { role: Role; unread: number; onMore: () => void }) {
+  const pathname = usePathname();
+  const items = BOTTOM[role];
+  const current = activeHref(items, pathname);
+  return (
+    <nav
+      className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      aria-label="Asosiy bo'limlar"
+    >
+      <div className="mx-auto flex max-w-md items-end justify-around px-1">
+        {items.map(({ href, label, icon: Icon, big }) => {
+          const active = href === current;
+          return big ? (
+            <Link key={href} href={href} className="-mt-5 flex flex-col items-center gap-0.5 px-2 pb-1.5" aria-current={active ? "page" : undefined}>
+              <span
+                className={`flex h-14 w-14 items-center justify-center rounded-full border-4 border-page shadow-lg transition ${active ? "bg-primary" : "bg-[#1d1b4b] dark:bg-primary/80"}`}
+              >
+                <Mascot pose="head" face="happy" interactive={false} animate={false} className="w-10" />
+              </span>
+              <span className={`text-[11px] font-bold ${active ? "text-primary" : "text-sidebar-muted"}`}>{label}</span>
+            </Link>
+          ) : (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-w-[56px] flex-col items-center gap-0.5 px-2 pb-1.5 pt-2 text-[11px] font-semibold transition ${active ? "text-primary" : "text-sidebar-muted"}`}
+            >
+              <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+              {label}
+              {href === "/messages" && unread > 0 && <span className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-primary" />}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onMore}
+          className="relative flex min-w-[56px] flex-col items-center gap-0.5 px-2 pb-1.5 pt-2 text-[11px] font-semibold text-sidebar-muted"
+        >
+          <Menu size={22} />
+          Ko'proq
+          {role === "student" && unread > 0 && <span className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-primary" />}
+        </button>
+      </div>
+    </nav>
   );
 }

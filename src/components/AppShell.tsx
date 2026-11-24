@@ -49,7 +49,7 @@ export async function AppShell({ user, children }: { user: User; children: React
             : undefined
         }
       />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-8 sm:pt-8 lg:pb-8">{children}</main>
       {todayGroups.length > 0 && <LessonNowToast groups={todayGroups} date={today} />}
     </div>
     </MascotWearProvider>
@@ -147,13 +147,14 @@ export function EmptyState({
 
 export function StatTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
-    <div className="card zk-tile flex items-center gap-3 p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_3px_0_#c2490a]">
+    // Phones: icon on top, so the label and big numbers get the full width of the tile.
+    <div className="card zk-tile flex flex-col items-start gap-2 p-3.5 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_3px_0_#c2490a] sm:h-11 sm:w-11">
         {icon}
       </span>
-      <div className="min-w-0">
-        <div className="eyebrow truncate">{label}</div>
-        <div className="font-display text-xl font-bold text-zinc-900">{value}</div>
+      <div className="w-full min-w-0">
+        <div className="eyebrow leading-tight sm:truncate">{label}</div>
+        <div className="font-display text-lg font-bold leading-tight text-zinc-900 sm:text-xl">{value}</div>
       </div>
     </div>
   );

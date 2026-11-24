@@ -34,6 +34,8 @@ import { DailyGoals, type Goal } from "@/components/DailyGoals";
 import { Hero, StatTile } from "@/components/AppShell";
 import { LeaderboardList, XpBar } from "@/components/Widgets";
 import { Markdown } from "@/components/Markdown";
+import { MediaView } from "@/components/MediaView";
+import { showBody, signMedia } from "@/lib/attachments";
 import { Mascot } from "@/components/Mascot";
 
 async function getAnnouncements(classId: string | null) {
@@ -98,6 +100,7 @@ export default async function DashboardPage() {
     getMiceAndHomework(user.id, user.class_id),
     typedToday(user.id, today),
   ]);
+  const annUrls = await signMedia(announcements.map((a) => a.body ?? ""));
   const next = group ? nextSession(group) : null;
   const rate = attendanceRate(attendance);
   const map = progressMap(progress);
@@ -255,9 +258,15 @@ export default async function DashboardPage() {
                   <span className="font-semibold text-zinc-900">{a.title}</span>
                   <span className="text-xs text-zinc-400">{formatDateTime(a.created_at)}</span>
                 </div>
-                {a.body && (
-                  <Markdown className="mt-1 !text-[15px]">{a.body}</Markdown>
-                )}
+                {(() => {
+                  const shown = showBody(a.body ?? "", annUrls);
+                  return (
+                    <>
+                      {shown.text && <Markdown className="mt-1 !text-[15px]">{shown.text}</Markdown>}
+                      <MediaView items={shown.attachments} />
+                    </>
+                  );
+                })()}
               </li>
             ))}
           </ul>
@@ -275,6 +284,9 @@ export default async function DashboardPage() {
                 : "Men shu yerda dam olyapman. Bitta dars o'tamizmi?"}
           </p>
           <XpBar xp={user.xp} />
+          <Link href="/wardrobe" className="btn btn-primary btn-sm mt-4 w-full sm:w-auto">
+            🐱 Zukoni boqish va kiyintirish <ArrowRight size={14} />
+          </Link>
         </div>
       </div>
 

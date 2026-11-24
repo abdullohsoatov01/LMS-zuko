@@ -532,7 +532,7 @@ export function CourseEditor({
         <Plus size={16} /> Yangi dars
       </button>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-surface/95 p-3 shadow-lg backdrop-blur">
+      <div className="sticky bottom-24 z-10 flex flex-wrap items-center gap-3 rounded-xl lg:bottom-0 border border-zinc-200 bg-surface/95 p-3 shadow-lg backdrop-blur">
         {result?.error ? (
           <span className="text-sm font-medium text-rose-600">{result.error}</span>
         ) : result?.ok && !dirty ? (

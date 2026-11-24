@@ -28,7 +28,7 @@ export const SLOT_LABEL: Record<Slot, { title: string; hint: string }> = {
 
 export const ITEMS: WardrobeItem[] = [
   { id: "hat-cap", slot: "hat", name: "Kepka", price: 60, emoji: "🧢" },
-  { id: "hat-doppi", slot: "hat", name: "Do'ppi", price: 80, emoji: "🇺🇿" },
+  { id: "hat-doppi", slot: "hat", name: "Do'ppi", price: 80, emoji: "🎩" },
   { id: "hat-party", slot: "hat", name: "Bayram qalpoqchasi", price: 80, emoji: "🥳" },
   { id: "hat-headphones", slot: "hat", name: "Quloqchin", price: 120, emoji: "🎧" },
   { id: "hat-wizard", slot: "hat", name: "Sehrgar shlyapasi", price: 200, emoji: "🧙", rare: true },
@@ -61,7 +61,7 @@ export const ITEMS: WardrobeItem[] = [
   { id: "body-tee", slot: "body", name: "Zuko futbolkasi", price: 80, emoji: "👕" },
   { id: "body-sport", slot: "body", name: "Sport forma", price: 120, emoji: "⚽" },
   { id: "body-hoodie", slot: "body", name: "Xudi", price: 150, emoji: "🧥" },
-  { id: "body-chopon", slot: "body", name: "Chopon", price: 200, emoji: "🇺🇿" },
+  { id: "body-chopon", slot: "body", name: "Chopon", price: 200, emoji: "👘" },
   { id: "body-tux", slot: "body", name: "Smoking", price: 260, emoji: "🤵", rare: true },
   { id: "body-astro", slot: "body", name: "Kosmonavt kostyumi", price: 320, emoji: "👨‍🚀", rare: true },
   { id: "body-cape", slot: "body", name: "Supermushuk plashi", price: 350, emoji: "🦸", rare: true },

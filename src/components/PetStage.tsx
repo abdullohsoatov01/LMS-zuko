@@ -137,7 +137,7 @@ export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; t
     <section className="card mb-6 overflow-hidden">
       <div className="grid gap-0 md:grid-cols-[1.1fr_1fr]">
         {/* The room */}
-        <div className="relative flex min-h-[300px] items-end justify-center overflow-hidden bg-gradient-to-b from-[#fff1e3] to-[#ffe2c6] px-4 pb-6 pt-10 dark:from-[#1f1c45] dark:to-[#13112e]">
+        <div className="relative flex min-h-[260px] items-end sm:min-h-[320px] justify-center overflow-hidden bg-gradient-to-b from-[#fff1e3] to-[#ffe2c6] px-4 pb-6 pt-10 dark:from-[#1f1c45] dark:to-[#13112e]">
           <div className="absolute inset-x-0 bottom-0 h-16 bg-[#f6c79c]/60 dark:bg-white/5" aria-hidden />
           <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
             <span className="badge bg-white/80 text-zinc-800 shadow-sm dark:bg-white/10 dark:text-zinc-100">
@@ -154,7 +154,7 @@ export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; t
             🥣
           </span>
           <div className={`relative z-10 ${fx?.cls ?? "zk-t-idle"}`}>
-            <Mascot pose={fx?.pose ?? "sit"} face={fx?.face ?? (pet.fat === 0 ? "think" : "proud")} className="w-52 sm:w-60" />
+            <Mascot pose={fx?.pose ?? "sit"} face={fx?.face ?? (pet.fat === 0 ? "think" : "proud")} className="w-44 sm:w-60" />
           </div>
           {bursts.map((b) => (
             <span
@@ -169,10 +169,10 @@ export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; t
 
         {/* Controls */}
         <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-zinc-900">Mening Zukom</h2>
-            <Link href="/shop" className="badge badge-amber px-3 py-1 text-sm">
-              🐭 {mice} sichqon
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="whitespace-nowrap font-display text-xl font-bold text-zinc-900">Mening Zukom</h2>
+            <Link href="/shop" className="badge badge-amber shrink-0 whitespace-nowrap px-3 py-1 text-sm" title="Sichqonlaringiz">
+              🐭 {mice.toLocaleString("en-US").replace(/,/g, " ")}
             </Link>
           </div>
 
