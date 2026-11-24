@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRightLeft,
   Check,
@@ -59,12 +60,21 @@ export function StudentMenu({
   const [note, setNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const others = groups.filter((g) => g.id !== classId);
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    const hide = () => setOpen(false);
+    const close = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    // Scrolling the page moves the button away, so close; scrolling inside the menu itself is fine.
+    const hide = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     window.addEventListener("scroll", hide, true);
     window.addEventListener("resize", hide);
@@ -109,8 +119,12 @@ export function StudentMenu({
         <MoreVertical size={16} />
       </button>
 
-      {open && (
+      {/* Rendered into <body>: a transformed ancestor (the page's entrance animation) would otherwise
+          make `fixed` relative to itself and push the menu far from the button. */}
+      {open &&
+        createPortal(
         <div
+          ref={menuRef}
           style={{ top: pos.top, right: pos.right }}
           className="fixed z-50 max-h-[420px] w-64 overflow-y-auto rounded-xl border border-zinc-200 bg-surface p-1.5 shadow-xl"
         >
@@ -283,8 +297,9 @@ export function StudentMenu({
               <DeleteItem student={student} className={item} run={run} />
             </>
           )}
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
