@@ -1,4 +1,4 @@
-/* Zukko service worker: makes the site installable and shows push notifications.
+/* Zuko service worker: makes the site installable and shows push notifications.
    Pages are always loaded from the network (no caching), so nobody sees stale data. */
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -12,10 +12,10 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Zukko", body: event.data ? event.data.text() : "" };
+    data = { title: "Zuko", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Zukko", {
+    self.registration.showNotification(data.title || "Zuko", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/icon-192.png",

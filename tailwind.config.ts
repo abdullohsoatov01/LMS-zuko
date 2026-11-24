@@ -2,14 +2,14 @@ import type { Config } from "tailwindcss";
 import colors from "tailwindcss/colors";
 import plugin from "tailwindcss/plugin";
 
-// Zukko brand "Quyosh": orange #FF6A13, indigo #1D1B4B, light #FFF5EB.
+// Zuko brand "Quyosh": orange #FF6A13, indigo #1D1B4B, light #FFF5EB.
 // Dark mode ("Tungi") works by mirroring these palettes through CSS variables:
 // in .dark, shade 50 becomes 950, 100 becomes 900, and so on. So bg-zinc-50 turns dark and
 // text-zinc-900 turns light without writing dark: variants everywhere.
 const FAMILIES = ["zinc", "emerald", "amber", "rose", "violet", "orange", "sky"] as const;
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 
-// The neutral scale, taken from Zukko himself: milky cream (his muzzle) down to indigo (his glasses).
+// The neutral scale, taken from Zuko himself: milky cream (his muzzle) down to indigo (his glasses).
 // It replaces Tailwind's cold grey, so every text, border and hover across the app is in brand colors.
 const INK: Record<number, string> = {
   50: "#fffaf4",
@@ -24,7 +24,7 @@ const INK: Record<number, string> = {
   900: "#1d1b4b",
   950: "#12112e",
 };
-// Orange stays on Zukko's fur color #ff6a13.
+// Orange stays on Zuko's fur color #ff6a13.
 const FIRE: Record<number, string> = {
   50: "#fff5eb",
   100: "#ffe8d4",

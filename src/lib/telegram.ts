@@ -47,19 +47,19 @@ export function verifyWebAppData(initData: string): number | null {
 
 // ── The bot's public face ──
 
-export const BOT_NAME = "Zukko · Ota-onalar";
+export const BOT_NAME = "Zuko · Ota-onalar";
 /** Profile "bio" (up to 120 characters). */
-export const BOT_SHORT_DESCRIPTION = "🐱 Zukko IT o'quv markazi: farzandingiz davomati, baholari, testlari va to'lovlari — bir joyda.";
+export const BOT_SHORT_DESCRIPTION = "🐱 Zuko IT o'quv markazi: davomat, testlar, yutuqlar va to'lovlar — bir joyda 💚";
 /** Shown in an empty chat before the parent presses Start (up to 512 characters). */
 export const BOT_DESCRIPTION =
-  "Assalomu alaykum! 👋 Men Zukko — o'quv markazining mushukchasi 🐱\n\n" +
-  "Bu bot orqali farzandingiz haqida hammasini bilib turasiz:\n" +
-  "📅 darsga keldi, kechikdi yoki kelmadi — darhol xabar\n" +
-  "📝 mavzu testlari natijalari\n" +
-  "⭐ baholar va 🐭 sichqonlar\n" +
-  "💳 to'lovlar va eslatmalar\n" +
-  "📊 farzandingiz kabineti — Telegram ichida\n\n" +
-  "Ustoz bergan havolani bosing yoki «Start» ni bosing 👇";
+  "🐱 Assalomu alaykum! Men Zuko — IT o'quv markazining mushukchasiman.\n\n" +
+  "Farzandingizning o'qishi endi doim ko'z oldingizda:\n" +
+  "✅ darsga keldimi — darhol xabar\n" +
+  "🏠 uyga vazifa va 📝 test natijalari\n" +
+  "🐭 rag'bat sichqonlari va 🎁 sovg'alari\n" +
+  "💳 to'lovlar, karta orqali to'lash va eslatmalar\n" +
+  "📊 shaxsiy kabinet — shu yerning o'zida\n\n" +
+  "Boshlash uchun «Start» ni bosing 👇";
 
 export const BOT_COMMANDS = [
   { command: "kabinet", description: "📊 Farzandim kabineti" },

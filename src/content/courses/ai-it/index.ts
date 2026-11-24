@@ -15,6 +15,6 @@ export const aiItBasics: Course = {
   description:
     "6 oylik dastur: raqamli savodxonlik, Word/Excel/PowerPoint, AI va prompt, HTML, algoritm va dasturlash mantig'i. Har darsdan keyin mavzu testi.",
   gradient: "from-indigo-500 to-orange-500",
-  badge: { name: "Zukko dasturchi", emoji: "🏆" },
+  badge: { name: "Zuko dasturchi", emoji: "🏆" },
   lessons: [...month1, ...month2, ...month3],
 };

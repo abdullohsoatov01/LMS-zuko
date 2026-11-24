@@ -10,7 +10,7 @@ export type TgText = { text: string; sticker: Mood };
 
 const pick = <T,>(options: T[]) => options[Math.floor(Math.random() * options.length)];
 const who = (fullName: string) => `<b>${escapeTg(fullName)}</b>`;
-const SIGN = "\n\n🐱 <i>Zukko o'quv markazi</i>";
+const SIGN = "\n\n🐱 <i>Zuko o'quv markazi</i>";
 
 export function cameText(fullName: string, mice: number, total: number): TgText {
   const n = who(fullName);

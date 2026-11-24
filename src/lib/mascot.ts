@@ -1,4 +1,4 @@
-// Zukko the cat, drawn as SVG strings so the same art works in server and client components.
+// Zuko the cat, drawn as SVG strings so the same art works in server and client components.
 // Poses: "lie" (relaxed, proud: the default), "sit" (waving hello), "jump" (celebrating),
 // "dance" (swaying with paws up), "head" (icon).
 // Parts carry zk-* classes; the animations live in globals.css and only run when `animate` is on.

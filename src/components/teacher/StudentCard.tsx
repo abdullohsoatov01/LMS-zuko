@@ -65,7 +65,7 @@ type Credentials = { full_name: string; group: string; username: string; passwor
 function credentialsText(s: Credentials, loginUrl: string) {
   const line = "━━━━━━━━━━━━━━━━━━";
   return [
-    `🎓 ZUKKO — AI bilan zukko bo'l!`,
+    `🎓 ZUKO — AI bilan zuko bo'l!`,
     line,
     `👤 O'quvchi:  ${s.full_name}`,
     `👥 Guruh:     ${s.group}`,
@@ -86,7 +86,7 @@ function credentialsHtml(s: Credentials, loginUrl: string) {
     }">${value}</td></tr>`;
   return (
     `<div style="font-family:Segoe UI,Arial,sans-serif;border:2px dashed #a1a1aa;border-radius:12px;padding:16px 20px;max-width:360px">` +
-    `<div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#6366f1;text-transform:uppercase">🎓 Zukko · ${e(s.group)}</div>` +
+    `<div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#6366f1;text-transform:uppercase">🎓 Zuko · ${e(s.group)}</div>` +
     `<div style="font-size:20px;font-weight:700;margin:6px 0 10px;color:#18181b">${e(s.full_name)}</div>` +
     `<table style="border-collapse:collapse">` +
     row("🔑 Login", e(s.username), true) +

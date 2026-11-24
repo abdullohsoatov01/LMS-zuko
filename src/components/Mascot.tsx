@@ -64,7 +64,7 @@ function watchPointer(el: HTMLElement) {
 }
 
 /**
- * Zukko the cat. Size it with a width class, e.g. className="w-40".
+ * Zuko the cat. Size it with a width class, e.g. className="w-40".
  * Animated by default: he breathes, blinks, twitches his ears, follows the cursor with his eyes,
  * fidgets now and then, and reacts with a little show when clicked.
  */

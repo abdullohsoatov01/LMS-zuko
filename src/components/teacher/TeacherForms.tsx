@@ -45,7 +45,7 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
             </div>
           </div>
           <div className="max-w-sm rounded-lg border border-dashed border-zinc-300 bg-surface p-4">
-            <div className="eyebrow">Zukko · {className}</div>
+            <div className="eyebrow">Zuko · {className}</div>
             <div className="mt-1 text-base font-semibold">{state.created.full_name}</div>
             <div className="mt-2 font-mono text-sm">
               Login: <b>{state.created.username}</b>

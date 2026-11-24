@@ -11,10 +11,10 @@ const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap";
 
 export const metadata: Metadata = {
-  title: "Zukko — AI bilan zukko bo'l!",
-  description: "Zukko: o'quvchilar uchun sun'iy intellekt va prompt muhandisligi kurslari",
-  applicationName: "Zukko",
-  appleWebApp: { capable: true, title: "Zukko", statusBarStyle: "default" },
+  title: "Zuko — AI bilan zuko bo'l!",
+  description: "Zuko: o'quvchilar uchun sun'iy intellekt va prompt muhandisligi kurslari",
+  applicationName: "Zuko",
+  appleWebApp: { capable: true, title: "Zuko", statusBarStyle: "default" },
   icons: { apple: "/apple-touch-icon.png" },
 };
 

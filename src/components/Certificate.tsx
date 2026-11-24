@@ -27,7 +27,7 @@ export function Certificate({
           <div className="relative flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Mascot pose="head" className="w-12" />
-              <span className="font-display text-2xl font-extrabold lowercase">zukko</span>
+              <span className="font-display text-2xl font-extrabold lowercase">zuko</span>
             </span>
             <span className="text-right text-xs text-zinc-500">
               № {number}

@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 
 export const WALLPAPERS = [
-  { id: "paws", name: "Mushuk izlari", hint: "Standart · Zukko yurgan" },
+  { id: "paws", name: "Mushuk izlari", hint: "Standart · Zuko yurgan" },
   { id: "dots", name: "Nuqtalar", hint: "Quvnoq" },
   { id: "grid", name: "Daftar", hint: "IT katak" },
   { id: "galaxy", name: "Galaktika", hint: "Tunda — koinot" },
   { id: "waves", name: "Okean", hint: "To'lqinlar" },
   { id: "code", name: "Kod", hint: "{ } </> 01" },
   { id: "confetti", name: "Konfetti", hint: "Bayram" },
-  { id: "fish", name: "Baliqchalar", hint: "Zukkoning sevimlisi" },
+  { id: "fish", name: "Baliqchalar", hint: "Zukoning sevimlisi" },
   { id: "moai", name: "Moai 🗿", hint: "Mem" },
   { id: "cats", name: "Kulayotgan mushuklar 😹", hint: "Mem" },
   { id: "memes", name: "Mem stikerlar 💀", hint: "😂 🔥 💯 🤡 👀" },

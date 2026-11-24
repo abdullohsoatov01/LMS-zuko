@@ -56,7 +56,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ co
         emoji={course.emoji}
         date={certificateDate(cert.issued_at)}
         number={number}
-        teacher={(teacher?.full_name as string) ?? "Zukko"}
+        teacher={(teacher?.full_name as string) ?? "Zuko"}
         verifyUrl={`${host}/c/${cert.id}`}
       />
       <p className="no-print mt-4 text-center text-sm text-zinc-500">

@@ -57,7 +57,7 @@ export function PageHeader({
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
-  /** Zukko's face next to the title; false hides him. */
+  /** Zuko's face next to the title; false hides him. */
   mascot?: MascotFace | false;
 }) {
   return (
@@ -78,7 +78,7 @@ export function PageHeader({
   );
 }
 
-/** The indigo welcome band at the top of a home page, with Zukko on the right. */
+/** The indigo welcome band at the top of a home page, with Zuko on the right. */
 export function Hero({
   eyebrow,
   title,
@@ -112,7 +112,7 @@ export function Hero({
   );
 }
 
-/** Zukko with a speech bubble: used for empty lists and hints. */
+/** Zuko with a speech bubble: used for empty lists and hints. */
 export function EmptyState({
   children,
   action,

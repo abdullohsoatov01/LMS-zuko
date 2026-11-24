@@ -269,7 +269,7 @@ export default async function DashboardPage() {
         <div className="w-full min-w-0 flex-1">
           <p className="mb-4 rounded-2xl rounded-tl-sm bg-primary-soft px-4 py-2.5 text-[15px] text-zinc-800">
             {streak >= 3
-              ? `${streak} kun ketma-ket! Men aytgandim, sen zukkosan. 😎`
+              ? `${streak} kun ketma-ket! Men aytgandim, sen zukosan. 😎`
               : streak > 0
                 ? "Yaxshi boshlading. Ertaga ham kel — seriyani birga davom ettiramiz."
                 : "Men shu yerda dam olyapman. Bitta dars o'tamizmi?"}

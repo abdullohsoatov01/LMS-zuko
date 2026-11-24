@@ -28,7 +28,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
   return (
     <main className="min-h-screen bg-page px-4 py-8">
       <p className="mx-auto mb-4 flex max-w-4xl items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-700">
-        <BadgeCheck size={18} /> Sertifikat haqiqiy: Zukko tomonidan {date} da berilgan.
+        <BadgeCheck size={18} /> Sertifikat haqiqiy: Zuko tomonidan {date} da berilgan.
       </p>
       <Certificate
         name={user.full_name as string}
@@ -36,7 +36,7 @@ export default async function VerifyCertificatePage({ params }: { params: Promis
         emoji={course.emoji}
         date={date}
         number={cert.id.slice(0, 8).toUpperCase()}
-        teacher={(teacher?.full_name as string) ?? "Zukko"}
+        teacher={(teacher?.full_name as string) ?? "Zuko"}
         verifyUrl={`${host}/c/${cert.id}`}
       />
     </main>

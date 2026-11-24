@@ -51,23 +51,23 @@ export function cabinetButton(parentToken: string | null | undefined, fullName?:
 }
 
 /**
- * Our own sticker pack — Zukko the cat (t.me/addstickers/zukko_mushuk_by_zukko_lms_bot, drawn from
+ * Our own sticker pack — Zuko the cat (t.me/addstickers/zuko_mushuk_by_zukko_lms_bot, drawn from
  * src/lib/mascot.ts). A mood picks one of its stickers by emoji, so the same event isn't always the same.
  */
-const PACK = "zukko_mushuk_by_zukko_lms_bot";
-const zukko = (...emojis: string[]) => emojis.map((e) => [PACK, e] as [string, string]);
+const PACK = "zuko_mushuk_by_zukko_lms_bot";
+const zuko = (...emojis: string[]) => emojis.map((e) => [PACK, e] as [string, string]);
 const STICKERS = {
-  hello: zukko("👋"),
-  came: zukko("👍", "🚀"),
-  proud: zukko("🥳", "💯"),
-  party: zukko("🏆", "💯"),
-  sad: zukko("🥺"),
-  think: zukko("🤔"),
-  study: zukko("🤓"),
-  money: zukko("🙏"),
-  remind: zukko("🗓"),
-  gift: zukko("🎁"),
-  news: zukko("📢"),
+  hello: zuko("👋"),
+  came: zuko("👍", "🚀"),
+  proud: zuko("🥳", "💯"),
+  party: zuko("🏆", "💯"),
+  sad: zuko("🥺"),
+  think: zuko("🤔"),
+  study: zuko("🤓"),
+  money: zuko("🙏"),
+  remind: zuko("🗓"),
+  gift: zuko("🎁"),
+  news: zuko("📢"),
 } satisfies Record<string, [string, string][]>;
 export type Mood = keyof typeof STICKERS;
 

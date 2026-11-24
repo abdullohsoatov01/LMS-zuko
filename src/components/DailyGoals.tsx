@@ -4,7 +4,7 @@ import { Mascot } from "./Mascot";
 
 export type Goal = { id: string; emoji: string; title: string; hint: string; done: boolean; href?: string };
 
-/** Today's small goals: a reason to come back every day. Zukko cheers as they get done. */
+/** Today's small goals: a reason to come back every day. Zuko cheers as they get done. */
 export function DailyGoals({ goals }: { goals: Goal[] }) {
   const done = goals.filter((g) => g.done).length;
   const all = done === goals.length;
@@ -39,7 +39,7 @@ export function DailyGoals({ goals }: { goals: Goal[] }) {
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-zinc-900">Bugungi maqsadlar</h2>
           <p className="text-sm text-zinc-500">
-            {all ? "Hammasi bajarildi! Bugun sen chempionsan 🏆" : "Har kuni ozgina — va sen zukkosan. Ertaga yangilanadi."}
+            {all ? "Hammasi bajarildi! Bugun sen chempionsan 🏆" : "Har kuni ozgina — va sen zukosan. Ertaga yangilanadi."}
           </p>
         </div>
         <Mascot pose={all ? "dance" : "head"} face={all ? "love" : done > 0 ? "happy" : "think"} className={all ? "w-20" : "w-12"} />

@@ -76,7 +76,7 @@ export default async function ShopPage() {
           </div>
           <h1 className="font-display text-2xl font-bold sm:text-[32px]">Sichqonlaringni sovg'aga almashtir</h1>
           <p className="mt-2 max-w-xl text-[15px] text-[#fff5eb]/75">
-            Zukko sichqonlarni juda yaxshi ko'radi 😺 Ustoz darsda sichqon beradi — to'pla va o'zingga yoqqan sovg'ani ol.
+            Zuko sichqonlarni juda yaxshi ko'radi 😺 Ustoz darsda sichqon beradi — to'pla va o'zingga yoqqan sovg'ani ol.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {EARN.map((e) => (

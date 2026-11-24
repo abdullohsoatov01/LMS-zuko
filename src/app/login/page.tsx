@@ -19,9 +19,9 @@ export default async function LoginPage() {
       <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-[0_30px_60px_-25px_rgb(29_27_75/0.45)]">
         <div className="relative bg-[#1d1b4b] bg-[radial-gradient(22rem_12rem_at_100%_0%,rgb(255_106_19/0.5),transparent_70%)] px-6 pb-5 pt-6 text-center">
           <div className="font-display text-[26px] font-extrabold lowercase tracking-tight text-white">
-            zukko<span className="text-[#ff6a13]">.</span>
+            zuko<span className="text-[#ff6a13]">.</span>
           </div>
-          <p className="mt-1 text-sm font-semibold text-[#ffcfa8]">AI bilan zukko bo'l!</p>
+          <p className="mt-1 text-sm font-semibold text-[#ffcfa8]">AI bilan zuko bo'l!</p>
           <Mascot pose="lie" className="mx-auto -mb-8 mt-2 w-52" />
         </div>
         <div className="px-6 pb-6 pt-10 text-center">

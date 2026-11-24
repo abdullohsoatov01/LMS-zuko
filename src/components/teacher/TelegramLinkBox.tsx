@@ -53,7 +53,7 @@ export function TelegramLinkBox({
 }) {
   const message =
     `Assalomu alaykum! 👋\n\n` +
-    `Farzandingiz ${studentName} (${groupName}) Zukko o'quv markazida o'qiydi.\n` +
+    `Farzandingiz ${studentName} (${groupName}) Zuko o'quv markazida o'qiydi.\n` +
     `Quyidagi havolani bosing va «Start» tugmasini bosing — Telegram'da uning davomati, baholari, ` +
     `testlari va to'lovlari haqida avtomatik xabar olasiz:\n\n${url}`;
 

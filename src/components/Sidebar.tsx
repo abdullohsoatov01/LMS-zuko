@@ -84,7 +84,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <span className={`flex items-center gap-2 ${dark ? "text-[#1d1b4b] dark:text-white" : "text-sidebar-fg"}`}>
       <Mascot pose="head" className="w-10" />
-      <span className="font-display text-[22px] font-extrabold lowercase tracking-tight">zukko</span>
+      <span className="font-display text-[22px] font-extrabold lowercase tracking-tight">zuko</span>
     </span>
   );
 }

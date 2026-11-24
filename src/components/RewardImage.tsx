@@ -127,7 +127,7 @@ export function NewRewardForm() {
           <label className="label" htmlFor="title">
             Nomi
           </label>
-          <input id="title" name="title" className="input" maxLength={80} required placeholder="Zukko stikeri" />
+          <input id="title" name="title" className="input" maxLength={80} required placeholder="Zuko stikeri" />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
