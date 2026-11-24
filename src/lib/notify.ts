@@ -51,21 +51,23 @@ export function cabinetButton(parentToken: string | null | undefined, fullName?:
 }
 
 /**
- * Telegram's own animated sticker packs (Cathbert the cat and Utya the duck): a mood picks one of a few
- * stickers by its emoji, so the same event doesn't always get the same sticker.
+ * Our own sticker pack — Zukko the cat (t.me/addstickers/zukko_mushuk_by_zukko_lms_bot, drawn from
+ * src/lib/mascot.ts). A mood picks one of its stickers by emoji, so the same event isn't always the same.
  */
+const PACK = "zukko_mushuk_by_zukko_lms_bot";
+const zukko = (...emojis: string[]) => emojis.map((e) => [PACK, e] as [string, string]);
 const STICKERS = {
-  hello: [["MrCat", "👋"], ["UtyaDuck", "👋"], ["UtyaDuck", "🤗"]],
-  came: [["MrCat", "👍"], ["MrCat", "😎"], ["UtyaDuck", "👍"], ["UtyaDuck", "💪"]],
-  proud: [["MrCat", "🥳"], ["UtyaDuck", "🥳"], ["UtyaDuck", "🔥"], ["UtyaDuck", "💪"]],
-  party: [["UtyaDuckFull", "🏆"], ["UtyaDuckFull", "🏅"], ["MrCat", "🥳"], ["UtyaDuck", "🥳"]],
-  sad: [["MrCat", "🥺"], ["MrCat", "😢"], ["UtyaDuck", "😢"]],
-  think: [["MrCat", "🧐"], ["MrCat", "🤨"], ["UtyaDuck", "🤔"]],
-  study: [["MrCat", "👨‍💻"], ["UtyaDuckFull", "🤓"], ["UtyaDuckFull", "🚀"]],
-  money: [["UtyaDuckFull", "💰"], ["UtyaDuck", "🤑"], ["MrCat", "😘"]],
-  remind: [["UtyaDuckFull", "🗓"], ["MrCat", "👀"]],
-  gift: [["UtyaDuckFull", "🎁"], ["UtyaDuckFull", "🛍"], ["UtyaDuck", "🥳"]],
-  news: [["UtyaDuckFull", "📰"], ["UtyaDuckFull", "🗣"], ["MrCat", "👀"]],
+  hello: zukko("👋"),
+  came: zukko("👍", "🚀"),
+  proud: zukko("🥳", "💯"),
+  party: zukko("🏆", "💯"),
+  sad: zukko("🥺"),
+  think: zukko("🤔"),
+  study: zukko("🤓"),
+  money: zukko("🙏"),
+  remind: zukko("🗓"),
+  gift: zukko("🎁"),
+  news: zukko("📢"),
 } satisfies Record<string, [string, string][]>;
 export type Mood = keyof typeof STICKERS;
 
