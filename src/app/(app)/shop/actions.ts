@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireTeacher, requireUser } from "@/lib/auth";
 import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { text } from "@/lib/guards";
-import { escapeTg, notifyParents } from "@/lib/notify";
+import { notifyParents } from "@/lib/notify";
+import { giftText } from "@/lib/tg-messages";
 import type { FormResult } from "@/components/Forms";
 import { DEFAULT_REWARDS } from "@/lib/default-rewards";
 import { MAX_REWARD_IMAGE_MB, REWARDS_BUCKET, ensureRewardsBucket } from "@/lib/rewards";
@@ -207,10 +208,7 @@ export async function handleOrder(orderId: string, status: "given" | "cancelled"
     await db().from("reward_orders").update({ status: "given", handled_at: new Date().toISOString() }).eq("id", orderId);
     const { data: u } = await db().from("users").select("full_name").eq("id", order.user_id).single();
     await notifyParents([
-      {
-        userId: order.user_id,
-        text: `🎁 ${escapeTg((u?.full_name as string) ?? "")} to'plagan sichqonlariga 🐭 sovg'a oldi: <b>${escapeTg(reward.emoji + " " + reward.title)}</b>. Barakalla!`,
-      },
+      { userId: order.user_id, ...giftText((u?.full_name as string) ?? "", `${reward.emoji} ${reward.title}`) },
     ]);
   }
   refresh();

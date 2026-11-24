@@ -5,7 +5,8 @@ import { requireTeacher } from "@/lib/auth";
 import { db, type AnnouncementRow } from "@/lib/db";
 import { ownClass, ownRow, text } from "@/lib/guards";
 import { getTeacherClasses } from "@/lib/queries";
-import { escapeTg, notifyParents, pushToClasses } from "@/lib/notify";
+import { notifyParents, pushToClasses } from "@/lib/notify";
+import { announcementText } from "@/lib/tg-messages";
 import type { FormResult } from "@/components/Forms";
 
 function refresh() {
@@ -33,8 +34,8 @@ export async function createAnnouncement(_: FormResult, form: FormData): Promise
   await pushToClasses(targets, { title: `📢 ${title}`, body: body.slice(0, 140) || "Yangi e'lon", url: "/dashboard" });
   if (form.get("notify_parents") === "on") {
     const { data: students } = await db().from("users").select("id").in("class_id", targets).eq("status", "active");
-    const message = `📢 <b>${escapeTg(title)}</b>${body ? `\n\n${escapeTg(body.slice(0, 3500))}` : ""}`;
-    await notifyParents((students ?? []).map((s) => ({ userId: s.id as string, text: message })));
+    const message = announcementText(title, body);
+    await notifyParents((students ?? []).map((s) => ({ userId: s.id as string, ...message })));
   }
   refresh();
   return { ok: true };

@@ -7,7 +7,8 @@ import { findLesson, getCourses } from "@/lib/courses";
 import { db } from "@/lib/db";
 import { addDays, getBadge, getLevel, lessonXp, todayString, type Badge } from "@/lib/gamification";
 import { awardBadges, getLessonGate, taughtFor } from "@/lib/queries";
-import { escapeTg, notifyParents } from "@/lib/notify";
+import { notifyParents } from "@/lib/notify";
+import { testText } from "@/lib/tg-messages";
 
 export type LessonResult = {
   preview: boolean;
@@ -114,13 +115,7 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
   // Parents hear about the first try of every test (later replays would only be noise).
   if (!existing) {
     await notifyParents([
-      {
-        userId: user.id,
-        text:
-          `📝 <b>${escapeTg(user.full_name)}</b> mavzu testini yechdi:\n` +
-          `${escapeTg(`${found.index + 1}. ${found.lesson.title}`)} — <b>${score} / ${max}</b>` +
-          (xpGained > 0 ? ` (+${xpGained} XP)` : ""),
-      },
+      { userId: user.id, ...testText(user.full_name, `${found.index + 1}. ${found.lesson.title}`, score, max, xpGained) },
     ]);
   }
 

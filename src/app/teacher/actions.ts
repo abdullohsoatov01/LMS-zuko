@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/auth";
 import { db, type AttendanceStatus, type ClassRow, type ClassSessionRow, type StudentEventKind } from "@/lib/db";
 import { findLesson, getCourses } from "@/lib/courses";
-import { escapeTg, notifyParents, pushToClasses } from "@/lib/notify";
+import { notifyParents, pushToClasses } from "@/lib/notify";
+import * as tg from "@/lib/tg-messages";
 import { telegramBotUsername } from "@/lib/telegram";
 import { ATTENDANCE_XP, LESSON_MICE, todayString } from "@/lib/gamification";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
@@ -384,15 +385,6 @@ async function writeAttendance(
   return (existing?.status as AttendanceStatus | undefined) ?? null;
 }
 
-/** Telegram text for a parent when the child missed or was late to today's lesson. */
-function missedLessonText(fullName: string, groupName: string, status: "absent" | "late", time: string | null) {
-  const who = `<b>${escapeTg(fullName)}</b>`;
-  const where = `${escapeTg(groupName)}${time ? `, ${time}` : ""}`;
-  return status === "absent"
-    ? `❌ ${who} bugun darsga <b>kelmadi</b>.\n👥 Guruh: ${where}\n\nSababini o'qituvchiga yozib qo'ying, iltimos.`
-    : `⏱ ${who} bugun darsga <b>kechikib keldi</b>.\n👥 Guruh: ${where}`;
-}
-
 /**
  * Tells the parents right away when a child is marked absent or late for today. Only on a real
  * change, so re-saving the same mark (or fixing an old date) sends nothing.
@@ -403,7 +395,7 @@ async function notifyMissed(classId: string, date: string, changes: { id: string
   await notifyParents(
     changes.map((c) => ({
       userId: c.id,
-      text: missedLessonText(c.full_name, (group?.name as string) ?? "", c.status, (group?.start_time as string | null) ?? null),
+      ...tg.missedText(c.full_name, (group?.name as string) ?? "", c.status, (group?.start_time as string | null) ?? null),
     })),
   );
 }
@@ -496,25 +488,17 @@ export async function finishSession(classId: string, date: string): Promise<{ er
     await notifyParents(
       (students ?? []).map((s) => {
         const id = s.id as string;
-        const name = `<b>${escapeTg(s.full_name as string)}</b>`;
         const status = marks.get(id) ?? "absent";
         // On the lesson day «keldi» was already sent the moment «+» was set in the journal.
-        const head =
+        const kind =
           status === "present"
             ? today
-              ? `📚 ${name} — bugungi dars yakunlandi.\n`
-              : `✅ ${name} darsga keldi.\n`
+              ? "present"
+              : "presentPastDay"
             : autoAbsent.has(id) || !today
-              ? `❌ ${name} bugun darsga <b>kelmadi</b>.\n`
-              : `${name} — dars yakunlandi.\n`;
-        return {
-          userId: id,
-          text:
-            head +
-            (topic ? `📚 Mavzu: ${escapeTg(topic)}\n` : "") +
-            (session.homework ? `🏠 Uyga vazifa: ${escapeTg(session.homework)}\n` : "") +
-            `📝 Mavzu testi saytda ochildi — uyda yechib, XP olishi mumkin.`,
-        };
+              ? "absentNow"
+              : "absentBefore";
+        return { userId: id, ...tg.lessonDoneText(s.full_name as string, kind, topic, session.homework) };
       }),
     );
     if (found) {
@@ -566,7 +550,7 @@ export async function saveSessionHomework(classId: string, date: string, text: s
     await notifyParents(
       (students ?? []).map((s) => ({
         userId: s.id as string,
-        text: `🏠 <b>${escapeTg(s.full_name as string)}</b> uchun uyga vazifa:\n${escapeTg(homework)}`,
+        ...tg.homeworkPostedText(s.full_name as string, homework),
       })),
     );
   }
@@ -590,15 +574,8 @@ export async function giveMice(studentId: string, amount: number, reason = "") {
     .from("mouse_events")
     .insert({ user_id: studentId, amount: delta, reason: String(reason ?? "").trim().slice(0, 200) });
 
-  const why = String(reason ?? "").trim();
   await notifyParents([
-    {
-      userId: studentId,
-      text:
-        `🐭 <b>${escapeTg((row?.full_name as string) ?? "")}</b> ${delta > 0 ? `${delta} ta sichqon oldi` : `${-delta} ta sichqondan ayrildi`}` +
-        (why ? ` — ${escapeTg(why)}` : "") +
-        `.\nJami: ${next} 🐭`,
-    },
+    { userId: studentId, ...tg.miceText((row?.full_name as string) ?? "", delta, next, String(reason ?? "").trim()) },
   ]);
   revalidatePath(`/teacher/groups/${student.class_id}`);
   revalidatePath("/", "layout");
@@ -678,12 +655,7 @@ export async function markAttendanceLive(
   if (before !== status && date === todayString()) {
     if (status === "absent") await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name, status: "absent" }]);
     else
-      await notifyParents([
-        {
-          userId: studentId,
-          text: `✅ <b>${escapeTg(student.full_name)}</b> darsga keldi.\n🐭 +${LESSON_MICE.coming} sichqon · jami ${mice}`,
-        },
-      ]);
+      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, LESSON_MICE.coming, mice) }]);
   }
   revalidatePath(`/teacher/groups/${classId}`);
   return { mice };
@@ -708,10 +680,9 @@ export async function markHomeworkLive(
     await notifyParents([
       {
         userId: studentId,
-        text:
-          mark === "done"
-            ? `🏠 <b>${escapeTg(student.full_name)}</b> uyga vazifani bajarib keldi.\n🐭 +${LESSON_MICE.homework} sichqon · jami ${mice}`
-            : `🏠 <b>${escapeTg(student.full_name)}</b> bugun uyga vazifani <b>bajarmagan</b>. Uyda yordam berib turing, iltimos.`,
+        ...(mark === "done"
+          ? tg.homeworkDoneText(student.full_name, LESSON_MICE.homework, mice)
+          : tg.homeworkMissedText(student.full_name, LESSON_MICE.homework)),
       },
     ]);
   }

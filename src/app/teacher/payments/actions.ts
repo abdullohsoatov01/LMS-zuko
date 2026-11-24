@@ -5,8 +5,8 @@ import { requireTeacher } from "@/lib/auth";
 import { getLedgers } from "@/lib/billing";
 import { db, USER_COLUMNS, type PaymentMethod, type User } from "@/lib/db";
 import { ownClass } from "@/lib/guards";
-import { escapeTg, notifyParents, telegramEnabled } from "@/lib/notify";
-import { formatMonth, formatSum } from "@/lib/payments";
+import { notifyParents, telegramEnabled } from "@/lib/notify";
+import { paymentReceivedText, paymentReminderText } from "@/lib/tg-messages";
 import { getTeacherClasses } from "@/lib/queries";
 import type { FormResult } from "@/components/Forms";
 
@@ -43,14 +43,7 @@ export async function addPayment(_: FormResult, form: FormData): Promise<FormRes
 
   const classes = await getTeacherClasses(teacher.id);
   const balance = (await getLedgers([student], classes)).get(student.id)?.ledger.balance ?? 0;
-  await notifyParents([
-    {
-      userId: student.id,
-      text:
-        `💳 <b>To'lov qabul qilindi</b>\n${escapeTg(student.full_name)}: ${formatSum(amount)} (${formatMonth(month)} uchun).\n` +
-        (balance > 0 ? `Qolgan qarz: ${formatSum(balance)}` : balance < 0 ? `Oldindan to'langan: ${formatSum(-balance)}` : "Qarz yo'q ✅"),
-    },
-  ]);
+  await notifyParents([{ userId: student.id, ...paymentReceivedText(student.full_name, amount, month, balance) }]);
   refresh();
   return { ok: true };
 }
@@ -87,9 +80,11 @@ export async function remindDebtors(classId: string | null): Promise<{ error?: s
   await notifyParents(
     debtors.map((s) => ({
       userId: s.id,
-      text:
-        `🔔 <b>To'lov eslatmasi</b>\n${escapeTg(s.full_name)} bo'yicha to'lanmagan summa: ` +
-        `<b>${formatSum(ledgers.get(s.id)!.ledger.balance)}</b>.\nIltimos, to'lovni o'z vaqtida amalga oshiring. Rahmat!`,
+      ...paymentReminderText(
+        s.full_name,
+        ledgers.get(s.id)!.ledger.balance,
+        ledgers.get(s.id)!.ledger.months.at(-1)?.charge ?? 0,
+      ),
     })),
   );
   return { sent: debtors.length };

@@ -21,14 +21,14 @@ import { eventLine, getLedgers } from "@/lib/billing";
 import { formatSum } from "@/lib/payments";
 import { decryptPassword } from "@/lib/session";
 import type { HomeworkMark } from "@/app/teacher/actions";
-import { EmptyState, PageHeader } from "@/components/AppShell";
+import { EmptyState } from "@/components/AppShell";
 import { DeleteClassButton } from "@/components/teacher/TeacherForms";
 import { StudentMenu } from "@/components/teacher/StudentMenu";
 import { ImportStudents } from "@/components/teacher/ImportStudents";
 import { GroupSettingsForm } from "@/components/teacher/GroupSettingsForm";
 import { StudentCard, type StudentInfo } from "@/components/teacher/StudentCard";
 import { StudentRow } from "@/components/teacher/StudentRow";
-import { LessonBoard } from "@/components/teacher/LessonBoard";
+import { LessonJournal } from "@/components/teacher/LessonJournal";
 
 type View = "lesson" | "table" | "progress" | "history" | "settings";
 const VIEWS: View[] = ["lesson", "table", "progress", "history", "settings"];
@@ -165,6 +165,19 @@ export default async function ClassPage({
   const schedule = [formatDays(classRow.days), timeRange(classRow), classRow.room].filter(Boolean).join(" · ");
   const live = meetsOn(classRow, today) && todayState(classRow) === "live";
   const historyDates = [...new Set(attendance.map((a) => a.date))].sort().slice(-12);
+
+  // The journal shows the last 8 lessons before the open date, then the open date itself.
+  const journalDates = [...new Set(attendance.map((a) => a.date))].filter((d) => d < date).sort().slice(-8);
+  const journalHistory: Record<string, Record<string, { status: AttendanceStatus; homework: string | null }>> = {};
+  for (const a of attendance) {
+    if (!journalDates.includes(a.date)) continue;
+    (journalHistory[a.user_id] ??= {})[a.date] = { status: a.status, homework: a.homework ?? null };
+  }
+  const taughtBefore = new Set(sessions.filter((s) => s.finished_at && s.date !== date).map((s) => s.lesson_id));
+  const suggestedLesson = groupCourse?.lessons.find((l) => !taughtBefore.has(l.id)) ?? groupCourse?.lessons.at(-1);
+  const todayTopic = sessionOnDate && groupCourse ? groupCourse.lessons.findIndex((l) => l.id === sessionOnDate.lesson_id) : -1;
+  const activeCount = students.filter((s) => s.status !== "frozen").length;
+  const groupRate = attendanceRate(attendance);
   const viewLink = (v: View, label: string, Icon: typeof Settings) => (
     <Link
       key={v}
@@ -180,20 +193,44 @@ export default async function ClassPage({
       <Link href="/teacher" className="no-print mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={16} /> Guruhlar
       </Link>
-      <PageHeader
-        title={
-          <span className="flex flex-wrap items-center gap-2">
-            {classRow.name}
-            {live && <span className="badge badge-green text-sm">● Hozir dars</span>}
-          </span>
-        }
-        subtitle={`${students.length} ta o'quvchi${schedule ? ` · ${schedule}` : " · jadval kiritilmagan"}`}
-        actions={
-          <Link href={`/teacher/groups/${classRow.id}/new`} className="btn btn-primary">
+      {/* Group info: everything the teacher needs at a glance when the lesson starts */}
+      <section className="hero no-print mb-4 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl font-bold sm:text-[30px]">{classRow.name}</h1>
+              {live && <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-bold text-white">● Hozir dars</span>}
+            </div>
+            <p className="text-[15px] text-[#fff5eb]/80">{schedule || "Jadval kiritilmagan"}</p>
+          </div>
+          <Link href={`/teacher/groups/${classRow.id}/new`} className="btn btn-primary self-start">
             <UserPlus size={16} /> O'quvchi qo'shish
           </Link>
-        }
-      />
+        </div>
+        <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            ["O'quvchilar", `${activeCount} ta${students.length > activeCount ? ` (+${students.length - activeCount} ❄️)` : ""}`],
+            ["Ustoz", teacher.full_name],
+            ["Kurs", groupCourse ? `${groupCourse.emoji} ${groupCourse.title}` : "—"],
+            [
+              date === today ? "Bugungi mavzu" : "Shu kungi mavzu",
+              todayTopic >= 0
+                ? `${todayTopic + 1}. ${groupCourse!.lessons[todayTopic].title}`
+                : suggestedLesson
+                  ? `${groupCourse!.lessons.indexOf(suggestedLesson) + 1}. ${suggestedLesson.title}`
+                  : "—",
+            ],
+            ["Davomat", groupRate ? `${groupRate.percent}%` : "—"],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl bg-white/10 px-3 py-2">
+              <dt className="text-xs uppercase tracking-wide text-[#ffcfa8]">{label}</dt>
+              <dd className="truncate font-semibold" title={value}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <div className="no-print mb-5 flex flex-wrap gap-2">
         {viewLink("lesson", "Dars", CalendarRange)}
@@ -225,7 +262,7 @@ export default async function ClassPage({
       )}
 
       {view === "lesson" && students.length > 0 && (
-        <LessonBoard
+        <LessonJournal
           key={date}
           classId={classRow.id}
           date={date}
@@ -238,19 +275,19 @@ export default async function ClassPage({
             status: s.status,
             parent_phone: s.parent_phone ? formatPhone(s.parent_phone) : null,
             mice: miceOf.get(s.id) ?? 0,
-            card: cardOf(s),
           }))}
-          initial={Object.fromEntries(attendance.filter((a) => a.date === date).map((a) => [a.user_id, a.status]))}
-          initialHomework={Object.fromEntries(
-            attendance.filter((a) => a.date === date && a.homework).map((a) => [a.user_id, a.homework as HomeworkMark]),
+          historyDates={journalDates}
+          history={journalHistory}
+          initial={Object.fromEntries(
+            attendance.filter((a) => a.date === date).map((a) => [a.user_id, { status: a.status, homework: a.homework ?? null }]),
           )}
           lessons={groupCourse ? groupCourse.lessons.map((l) => ({ id: l.id, title: l.title, emoji: l.emoji })) : null}
+          suggestedLessonId={suggestedLesson?.id ?? null}
           session={
             sessionOnDate
               ? { lesson_id: sessionOnDate.lesson_id, finished: Boolean(sessionOnDate.finished_at), homework: sessionOnDate.homework ?? "" }
               : null
           }
-          taught={sessions.filter((s) => s.finished_at && s.date !== date).map((s) => s.lesson_id)}
           previousHomework={previousHomework}
         />
       )}

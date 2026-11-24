@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, ClipboardCopy, Copy, KeyRound, Send } from "lucide-react";
-import { getBotLink, resetStudentPassword } from "@/app/teacher/actions";
+import { Check, ClipboardCopy, Copy, KeyRound } from "lucide-react";
+import { resetStudentPassword } from "@/app/teacher/actions";
 
 export type StudentInfo = {
   id: string;
@@ -150,36 +150,6 @@ function CredentialRow({ label, value }: { label: string; value: string | null }
   );
 }
 
-/** Copies the parent's Telegram bot link for this student. */
-function TelegramLinkButton({ studentId }: { studentId: string }) {
-  const [note, setNote] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  return (
-    <div className="mt-3">
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const r = await getBotLink(studentId);
-            if (r.url) await writeClipboard(r.url);
-            setNote(
-              r.error ??
-                (r.linked
-                  ? `Nusxalandi. Ota-ona allaqachon ulangan (${r.linked} ta chat).`
-                  : "Nusxalandi — ota-onaga yuboring. Hali hech kim ulanmagan."),
-            );
-          })
-        }
-        className="btn btn-outline w-full border-sky-200 text-sky-700 hover:border-sky-300 hover:bg-sky-50"
-      >
-        <Send size={16} /> {pending ? "..." : "Telegram bot havolasi (ota-ona uchun)"}
-      </button>
-      {note && <p className="mt-1.5 text-center text-sm text-zinc-500">{note}</p>}
-    </div>
-  );
-}
-
 /** The student's name; opens the student's own page (not a pop-up). */
 export function StudentCard({ student }: { student: Pick<StudentInfo, "id" | "avatar" | "full_name"> }) {
   return (
@@ -193,7 +163,7 @@ export function StudentCard({ student }: { student: Pick<StudentInfo, "id" | "av
   );
 }
 
-/** Login, password and the copy / reset / Telegram buttons, for the student's page. */
+/** Login, password and the copy / reset buttons, for the student's page (the Telegram link has its own block there). */
 export function StudentCredentials({
   student,
 }: {
@@ -223,7 +193,6 @@ export function StudentCredentials({
           <KeyRound size={16} /> {pending ? "..." : "1234 ga qaytarish"}
         </button>
       </div>
-      <TelegramLinkButton studentId={student.id} />
     </div>
   );
 }

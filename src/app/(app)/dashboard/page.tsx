@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   ChevronRight,
   Flame,
+  Keyboard,
   MapPin,
   Megaphone,
   Pin,
@@ -27,7 +28,9 @@ import {
   progressMap,
   taughtFor,
 } from "@/lib/queries";
-import { attendanceRate, formatDateTime, formatShortDate, nextSession, timeRange } from "@/lib/schedule";
+import { attendanceRate, formatDateTime, formatShortDate, localDate, meetsOn, nextSession, timeRange } from "@/lib/schedule";
+import { todayString } from "@/lib/gamification";
+import { DailyGoals, type Goal } from "@/components/DailyGoals";
 import { Hero, StatTile } from "@/components/AppShell";
 import { LeaderboardList, XpBar } from "@/components/Widgets";
 import { Markdown } from "@/components/Markdown";
@@ -66,11 +69,24 @@ async function getMiceAndHomework(userId: string, classId: string | null) {
   };
 }
 
+/** Whether the student already typed today (typing_results may be missing before its SQL). */
+async function typedToday(userId: string, today: string) {
+  const { data } = await db()
+    .from("typing_results")
+    .select("created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const last = (data ?? [])[0]?.created_at as string | undefined;
+  return last ? localDate(last) === today : false;
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
   if (user.role === "teacher") redirect("/teacher");
 
-  const [progress, badgeRows, classmates, group, attendance, courses, announcements, gate, extra] = await Promise.all([
+  const today = todayString();
+  const [progress, badgeRows, classmates, group, attendance, courses, announcements, gate, extra, typed] = await Promise.all([
     getProgress(user.id),
     getBadgeIds(user.id),
     user.class_id ? getClassmates(user.class_id) : Promise.resolve([]),
@@ -80,6 +96,7 @@ export default async function DashboardPage() {
     getAnnouncements(user.class_id),
     getLessonGate(user),
     getMiceAndHomework(user.id, user.class_id),
+    typedToday(user.id, today),
   ]);
   const next = group ? nextSession(group) : null;
   const rate = attendanceRate(attendance);
@@ -97,6 +114,50 @@ export default async function DashboardPage() {
     .map((r) => getBadge(r.badge_id, courses))
     .filter((b) => b !== undefined);
 
+  // Today's goals. "Come to class" only on the group's lesson days.
+  const learnedToday = progress.some((p) => localDate(p.completed_at) === today);
+  const markToday = attendance.find((a) => a.date === today);
+  const lessonDay = group ? meetsOn(group, today) : false;
+  const goals: Goal[] = [
+    {
+      id: "learn",
+      emoji: "📚",
+      title: "Bitta test yech",
+      hint: learnedToday ? "Bajarildi — +XP olding" : upNext[0] ? `${upNext[0].lesson.title}` : "Eski darsni takrorla",
+      done: learnedToday,
+      href: upNext[0] ? `/learn/${upNext[0].course.id}/${upNext[0].lesson.id}` : "/courses",
+    },
+    {
+      id: "typing",
+      emoji: "⌨️",
+      title: "Tez yozish testi",
+      hint: typed ? "Bajarildi" : "Kunning birinchi testi +10 XP",
+      done: typed,
+      href: "/typing",
+    },
+    lessonDay
+      ? {
+          id: "class",
+          emoji: "🎒",
+          title: "Darsga kel",
+          hint: markToday
+            ? markToday.status === "absent"
+              ? "Bugun kelmading 😿"
+              : "Keldin — barakalla!"
+            : group && timeRange(group)
+              ? `Bugun ${timeRange(group)}`
+              : "Bugun dars bor",
+          done: markToday ? markToday.status !== "absent" : false,
+        }
+      : {
+          id: "streak",
+          emoji: "🔥",
+          title: "Seriyani saqla",
+          hint: streak > 0 ? `${streak} kun — uzma!` : "Bugun boshlasang, ertaga 2 kun bo'ladi",
+          done: learnedToday || typed,
+        },
+  ];
+
   return (
     <>
       <Hero
@@ -109,13 +170,24 @@ export default async function DashboardPage() {
         face={streak > 0 ? "happy" : "kind"}
         subtitle={streak > 0 ? `Zo'r ketyapsan — ${streak} kunlik seriyani uzma!` : "Bugun bitta dars o'tib, yangi seriyani boshla."}
         actions={
-          upNext[0] && (
-            <Link href={`/learn/${upNext[0].course.id}/${upNext[0].lesson.id}`} className="btn btn-primary btn-lg">
-              <Play size={16} /> Davom etish
+          <>
+            {upNext[0] ? (
+              <Link href={`/learn/${upNext[0].course.id}/${upNext[0].lesson.id}`} className="btn btn-primary btn-lg">
+                <Play size={16} /> Davom etish
+              </Link>
+            ) : (
+              <Link href="/typing" className="btn btn-primary btn-lg">
+                <Keyboard size={16} /> Tez yozish
+              </Link>
+            )}
+            <Link href="/shop" className="btn btn-lg border border-white/20 bg-white/10 text-white hover:bg-white/20">
+              🐭 {extra.mice} · Do'kon
             </Link>
-          )
+          </>
         }
       />
+
+      <DailyGoals goals={goals} />
 
       {(next || rate) && (
         <div className="card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">

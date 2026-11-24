@@ -1,6 +1,9 @@
+import { randomBytes } from "crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen, CalendarCheck, CreditCard, History, KeyRound, UserRound, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarCheck, CreditCard, History, KeyRound, Send, UserRound, Zap } from "lucide-react";
+import { telegramBotUsername } from "@/lib/telegram";
+import { TelegramLinkBox } from "@/components/teacher/TelegramLinkBox";
 import { requireTeacher } from "@/lib/auth";
 import { eventLine, getLedgers } from "@/lib/billing";
 import { getCourses } from "@/lib/courses";
@@ -58,6 +61,25 @@ function Section({ icon, title, children, aside }: { icon: React.ReactNode; titl
   );
 }
 
+/**
+ * The parent's personal bot link t.me/<bot>?start=<parent_token> and how many chats are linked.
+ * A student added before tokens existed gets one now. null when the bot isn't set up.
+ */
+async function getTelegramLink(studentId: string) {
+  const bot = await telegramBotUsername();
+  if (!bot) return null;
+  const [{ data: row }, { count }] = await Promise.all([
+    db().from("users").select("parent_token").eq("id", studentId).single(),
+    db().from("telegram_links").select("chat_id", { count: "exact", head: true }).eq("user_id", studentId),
+  ]);
+  let token = row?.parent_token as string | null;
+  if (!token) {
+    token = randomBytes(18).toString("base64url");
+    await db().from("users").update({ parent_token: token }).eq("id", studentId);
+  }
+  return { url: `https://t.me/${bot}?start=${token}`, linked: count ?? 0 };
+}
+
 /** One student, on a page of its own (opened from any list of students). */
 export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -102,6 +124,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   };
   const thisYear = new Date().getFullYear();
   const balance = entry?.ledger.balance ?? 0;
+  const telegram = await getTelegramLink(student.id);
 
   const details: [string, string][] = [
     ["Guruh", group.name],
@@ -160,6 +183,19 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                 }}
               />
             </div>
+          </Section>
+
+          <Section icon={<Send size={17} className="text-sky-600" />} title="Ota-ona uchun Telegram havola">
+            {telegram ? (
+              <TelegramLinkBox url={telegram.url} linked={telegram.linked} studentName={student.full_name} groupName={group.name} />
+            ) : (
+              <p className="px-5 py-4 text-sm text-zinc-500">
+                Telegram bot hali ulanmagan.{" "}
+                <Link href="/teacher/telegram" className="font-medium text-primary-text underline">
+                  Botni ulash
+                </Link>
+              </p>
+            )}
           </Section>
 
           <Section icon={<UserRound size={17} className="text-primary-text" />} title="Ma'lumotlar">

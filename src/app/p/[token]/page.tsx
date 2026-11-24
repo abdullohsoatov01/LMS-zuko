@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { notFound } from "next/navigation";
+import { TelegramInit } from "./TelegramInit";
 import { BookOpen, CalendarCheck, CreditCard, Send, Star, TrendingUp, Zap } from "lucide-react";
 import { getLedgers } from "@/lib/billing";
 import { getCourses } from "@/lib/courses";
@@ -83,6 +85,8 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
 
   return (
     <main className="light-scope min-h-screen bg-page px-4 py-6 sm:py-10">
+      <Script src="https://telegram.org/js/telegram-web-app.js" strategy="afterInteractive" />
+      <TelegramInit />
       <div className="mx-auto max-w-3xl space-y-4">
         <header className="hero flex items-center gap-4 p-5 sm:p-6">
           <div className="relative min-w-0 flex-1">

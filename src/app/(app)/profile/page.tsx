@@ -99,14 +99,18 @@ export default async function ProfilePage() {
               backgroundPosition: "0 0, 13px 13px",
             }}
           />
-          <Mascot pose="sit" face={streak >= 3 ? "cool" : "happy"} className="absolute -bottom-6 right-4 hidden w-28 sm:block sm:w-32" />
+          {/* Positioned by a wrapper: the Mascot root is `relative`, which would beat `absolute` here. */}
+          <div className="pointer-events-none absolute bottom-0 right-6 hidden w-28 sm:block lg:right-10 lg:w-32">
+            <Mascot pose="sit" face={streak >= 3 ? "cool" : "happy"} className="pointer-events-auto w-full" />
+          </div>
         </div>
         <div className="relative px-5 pb-5 sm:px-6">
-          <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end">
+          {/* Only the avatar overlaps the banner; name and the mice badge start below it. */}
+          <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-start">
             <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-surface text-6xl shadow-card ring-4 ring-surface sm:h-28 sm:w-28">
               {user.avatar}
             </span>
-            <div className="min-w-0 flex-1 sm:pb-1">
+            <div className="min-w-0 flex-1 sm:pt-16">
               <h1 className="truncate font-display text-2xl font-bold text-zinc-900 sm:text-[28px]">{user.full_name}</h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
                 <span className="badge bg-primary text-white">
@@ -124,7 +128,7 @@ export default async function ProfilePage() {
             {isStudent && extra.mice !== null && (
               <Link
                 href="/shop"
-                className="flex items-center gap-2 self-start rounded-2xl bg-[#1d1b4b] px-4 py-2.5 text-white shadow-[0_3px_0_#ff6a13] transition hover:-translate-y-0.5 sm:self-auto"
+                className="flex items-center gap-2 self-start rounded-2xl bg-[#1d1b4b] px-4 py-2.5 text-white shadow-[0_3px_0_#ff6a13] transition hover:-translate-y-0.5 sm:mt-16"
               >
                 <span className="text-2xl">🐭</span>
                 <span>
