@@ -21,7 +21,6 @@ import {
   NotebookPen,
   PencilRuler,
   Settings,
-  Star,
   Timer,
   Trophy,
   UserRound,
@@ -42,7 +41,6 @@ const NAV: Record<Role, NavItem[]> = {
   student: [
     { href: "/dashboard", label: "Bosh sahifa", icon: LayoutGrid },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
-    { href: "/grades", label: "Baholarim", icon: Star },
     { href: "/messages", label: "Xabarlar", icon: MessageCircle },
     { href: "/typing", label: "Tez yozish", icon: Keyboard },
     { href: "/leaderboard", label: "Reyting", icon: Trophy },
