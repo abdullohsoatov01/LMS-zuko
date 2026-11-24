@@ -156,7 +156,7 @@ function balanceLine(balance: number) {
 
 export function paymentReceivedText(fullName: string, amount: number, month: string, balance: number): TgText {
   return {
-    sticker: "money",
+    sticker: "paid",
     text:
       `💚 <b>To'lov qabul qilindi — rahmat!</b>\n\n` +
       `👤 ${who(fullName)}\n💵 ${formatSum(amount)} · ${formatMonth(month)} uchun\n${balanceLine(balance)}\n\n` +

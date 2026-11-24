@@ -65,6 +65,8 @@ const STICKERS = {
   think: zuko("🤔"),
   study: zuko("🤓"),
   money: zuko("🙏"),
+  /** «To'lovingiz uchun rahmat!» — always after a payment is recorded. */
+  paid: zuko("💵"),
   remind: zuko("🗓"),
   gift: zuko("🎁"),
   news: zuko("📢"),
