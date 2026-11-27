@@ -5,9 +5,9 @@ import { requireTeacher, requireUser } from "@/lib/auth";
 import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { text } from "@/lib/guards";
 import { notifyParents } from "@/lib/notify";
-import { giftText } from "@/lib/tg-messages";
+import { giftText, praiseLetterText } from "@/lib/tg-messages";
 import type { FormResult } from "@/components/Forms";
-import { DEFAULT_REWARDS } from "@/lib/default-rewards";
+import { DEFAULT_REWARDS, PRAISE_LETTER_TITLE } from "@/lib/default-rewards";
 import { MAX_REWARD_IMAGE_MB, REWARDS_BUCKET, ensureRewardsBucket } from "@/lib/rewards";
 
 function refresh() {
@@ -206,9 +206,13 @@ export async function handleOrder(orderId: string, status: "given" | "cancelled"
   if (status === "cancelled") await refund(order);
   else {
     await db().from("reward_orders").update({ status: "given", handled_at: new Date().toISOString() }).eq("id", orderId);
-    const { data: u } = await db().from("users").select("full_name").eq("id", order.user_id).single();
+    const { data: u } = await db().from("users").select("full_name, xp").eq("id", order.user_id).single();
+    const name = (u?.full_name as string) ?? "";
+    // «Ota-onaga maqtov xati»: the gift *is* the message — a proper letter to the parents instead of «got a gift».
     await notifyParents([
-      { userId: order.user_id, ...giftText((u?.full_name as string) ?? "", `${reward.emoji} ${reward.title}`) },
+      reward.title === PRAISE_LETTER_TITLE
+        ? { userId: order.user_id, ...praiseLetterText(name, teacher.full_name, (u?.xp as number) ?? 0) }
+        : { userId: order.user_id, ...giftText(name, `${reward.emoji} ${reward.title}`) },
     ]);
   }
   refresh();

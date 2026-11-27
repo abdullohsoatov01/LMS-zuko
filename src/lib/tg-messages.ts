@@ -183,3 +183,27 @@ export function paymentReminderText(fullName: string, balance: number, monthlyFe
         SIGN,
   };
 }
+
+/** «Ota-onaga maqtov xati» from the mice shop: a short letter from the teacher about the child. */
+export function praiseLetterText(fullName: string, teacherName: string, xp: number): TgText {
+  const n = who(fullName);
+  return {
+    sticker: "party",
+    text:
+      `💌 <b>Maqtov xati</b>
+
+` +
+      `Hurmatli ota-ona!
+
+` +
+      `Farzandingiz ${n} darslarda faol qatnashib, mehnati bilan <b>${xp} XP</b> to'pladi va o'z sichqonlariga aynan shu xatni tanladi — ` +
+      `siz uning yutuqlaridan xabardor bo'lishingizni xohladi 🥹
+
+` +
+      `U bilan faxrlanishga arziydi. Bugun uni albatta maqtab qo'ying — bu unga yangi kuch beradi 💪
+
+` +
+      `Hurmat bilan, ustoz ${escapeTg(teacherName)}` +
+      SIGN,
+  };
+}
