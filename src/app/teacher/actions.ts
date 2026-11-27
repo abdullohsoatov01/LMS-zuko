@@ -8,6 +8,7 @@ import { db, type AttendanceStatus, type ClassRow, type ClassSessionRow, type St
 import { findLesson, getCourses } from "@/lib/courses";
 import { notifyParents, pushToClasses } from "@/lib/notify";
 import * as tg from "@/lib/tg-messages";
+import { childStats } from "@/lib/child-stats";
 import { telegramBotUsername } from "@/lib/telegram";
 import { ATTENDANCE_XP, LESSON_MICE, todayString } from "@/lib/gamification";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
@@ -656,7 +657,7 @@ export async function markAttendanceLive(
   if (before !== status && date === todayString()) {
     if (status === "absent") await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name, status: "absent" }]);
     else
-      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, LESSON_MICE.coming, mice) }]);
+      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, LESSON_MICE.coming, mice, await childStats(studentId)) }]);
   }
   revalidatePath(`/teacher/groups/${classId}`);
   return { mice };
@@ -682,7 +683,7 @@ export async function markHomeworkLive(
       {
         userId: studentId,
         ...(mark === "done"
-          ? tg.homeworkDoneText(student.full_name, LESSON_MICE.homework, mice)
+          ? tg.homeworkDoneText(student.full_name, LESSON_MICE.homework, mice, await childStats(studentId))
           : tg.homeworkMissedText(student.full_name, LESSON_MICE.homework)),
       },
     ]);
