@@ -18,7 +18,7 @@ const PODIUM = [
 
 export default async function LeaderboardPage() {
   const user = await requireUser();
-  if (user.role === "teacher") redirect("/teacher");
+  if (user.role === "teacher") redirect("/teacher/leaderboard");
   if (!user.class_id) {
     return (
       <div className="card flex flex-col items-center gap-3 p-8 text-center text-zinc-500">

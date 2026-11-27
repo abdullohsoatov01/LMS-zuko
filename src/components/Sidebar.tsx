@@ -50,6 +50,7 @@ const NAV: Record<Role, NavItem[]> = {
   teacher: [
     { href: "/teacher", label: "Guruhlar", icon: GraduationCap },
     { href: "/teacher/students", label: "O'quvchilar", icon: Users },
+    { href: "/teacher/leaderboard", label: "Reytinglar", icon: Trophy },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
     { href: "/teacher/payments", label: "To'lovlar", icon: Wallet },
     { href: "/teacher/announcements", label: "E'lonlar", icon: Megaphone },
