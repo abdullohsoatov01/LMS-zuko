@@ -12,6 +12,7 @@ import { telegramBotUsername } from "@/lib/telegram";
 import { ATTENDANCE_XP, LESSON_MICE, todayString } from "@/lib/gamification";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
 import { encryptPassword, hashPassword } from "@/lib/session";
+import { TEST_FLAG } from "@/lib/test-students";
 
 export type NewStudent = { full_name: string; username: string; password: string };
 export type StudentFormValues = {
@@ -731,4 +732,15 @@ export async function confirmLesson(classId: string, date: string, input: Lesson
   revalidatePath(`/teacher/groups/${classId}`);
   revalidatePath("/", "layout");
   return { present, absent: ids.length - present, homeworkDone };
+}
+
+/** Marks (or unmarks) a trial account: it is left out of the mice budget report. Returns the new state. */
+export async function toggleTestStudent(studentId: string): Promise<{ test: boolean }> {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const { data } = await db().from("achievements").select("badge_id").eq("user_id", studentId).eq("badge_id", TEST_FLAG).maybeSingle();
+  if (data) await db().from("achievements").delete().eq("user_id", studentId).eq("badge_id", TEST_FLAG);
+  else await db().from("achievements").insert({ user_id: studentId, badge_id: TEST_FLAG });
+  revalidatePath("/teacher/shop/report");
+  return { test: !data };
 }

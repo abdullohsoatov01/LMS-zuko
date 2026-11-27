@@ -19,6 +19,7 @@ import {
 import {
   deleteStudent,
   getBotLink,
+  toggleTestStudent,
   getParentLink,
   giveMice,
   markStudentLeft,
@@ -268,6 +269,19 @@ export function StudentMenu({
                 }
               >
                 <Link2 size={15} /> Ota-ona kabineti havolasi
+              </button>
+              <button
+                type="button"
+                className={item}
+                disabled={pending}
+                onClick={() =>
+                  startTransition(async () => {
+                    const r = await toggleTestStudent(student.id);
+                    setNote(r.test ? "🧪 Sinov o'quvchi: sichqon hisobotida hisobga olinmaydi" : "Endi oddiy o'quvchi — hisobotda hisoblanadi");
+                  })
+                }
+              >
+                <span className="w-[15px] text-center">🧪</span> Sinov o'quvchi (yoq/o'chir)
               </button>
               <button
                 type="button"

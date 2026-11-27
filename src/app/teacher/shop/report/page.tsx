@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { todayString } from "@/lib/gamification";
 import { formatMonth, formatSum, nextMonth } from "@/lib/payments";
 import { getTeacherClasses } from "@/lib/queries";
+import { getTestStudentIds } from "@/lib/test-students";
 import { PageHeader, StatTile } from "@/components/AppShell";
 
 export const metadata = { title: "Sichqon hisoboti" };
@@ -56,7 +57,11 @@ export default async function MiceReport({ searchParams }: { searchParams: Promi
         .eq("role", "student")
         .neq("status", "left")
     : { data: [] };
-  const students = (studentData ?? []) as { id: string; full_name: string; avatar: string; class_id: string; mice: number | null; status: string }[];
+  const everyone = (studentData ?? []) as { id: string; full_name: string; avatar: string; class_id: string; mice: number | null; status: string }[];
+  // The teacher's trial accounts don't count towards the budget at all.
+  const testIds = await getTestStudentIds(everyone.map((s) => s.id));
+  const students = everyone.filter((s) => !testIds.has(s.id));
+  const testStudents = everyone.filter((s) => testIds.has(s.id));
   const ids = students.map((s) => s.id);
   const active = students.filter((s) => s.status === "active");
 
@@ -207,6 +212,11 @@ export default async function MiceReport({ searchParams }: { searchParams: Promi
 
       <section className="card mt-4 overflow-hidden">
         <h2 className="border-b border-zinc-200 px-4 py-3 font-semibold text-zinc-900 sm:px-5">O'quvchilar bo'yicha</h2>
+        {testStudents.length > 0 && (
+          <p className="border-b border-zinc-100 bg-zinc-50 px-4 py-2 text-xs text-zinc-500 sm:px-5">
+            🧪 Sinov o'quvchilari hisobga olinmadi: {testStudents.map((s) => s.full_name).join(", ")}
+          </p>
+        )}
         <ul className="divide-y divide-zinc-100">
           {perStudentRows.map((s) => (
             <li key={s.id}>
