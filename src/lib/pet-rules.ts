@@ -12,16 +12,16 @@ export const PET_ACTIONS: Record<
   PetActionId,
   { label: string; emoji: string; price: number; fat: number; strength: number; needFat: number; reason: string; hint: string }
 > = {
-  feed: { label: "Sichqon berish", emoji: "🐭", price: 5, fat: 1, strength: 0, needFat: 0, reason: "Zuko · sichqon yedi", hint: "+1 to'yimlilik" },
-  feast: { label: "Katta ziyofat", emoji: "🍗", price: 12, fat: 3, strength: 0, needFat: 0, reason: "Zuko · katta ziyofat", hint: "+3 to'yimlilik" },
-  gym: { label: "Mashq", emoji: "🏋️", price: 8, fat: -1, strength: 1, needFat: 1, reason: "Zuko · zalda mashq", hint: "1 yog' → +1 kuch" },
-  "gym-hard": { label: "Og'ir mashq", emoji: "💪", price: 20, fat: -2, strength: 3, needFat: 2, reason: "Zuko · og'ir mashq", hint: "2 yog' → +3 kuch" },
+  feed: { label: "Sichqon berish", emoji: "🐭", price: 1, fat: 1, strength: 0, needFat: 0, reason: "Zuko · sichqon yedi", hint: "+1 to'yimlilik" },
+  feast: { label: "Katta ziyofat", emoji: "🍗", price: 3, fat: 4, strength: 0, needFat: 0, reason: "Zuko · katta ziyofat", hint: "+4 to'yimlilik" },
+  gym: { label: "Mashq", emoji: "🏋️", price: 2, fat: -1, strength: 1, needFat: 1, reason: "Zuko · zalda mashq", hint: "1 yog' → +1 kuch" },
+  "gym-hard": { label: "Og'ir mashq", emoji: "💪", price: 5, fat: -2, strength: 3, needFat: 2, reason: "Zuko · og'ir mashq", hint: "2 yog' → +3 kuch" },
 };
 
 export const PET_REASONS = Object.values(PET_ACTIONS).map((a) => a.reason);
 export const MAX_FAT = 12;
 /** Without food he slims down by one every this many hours. */
-const DIGEST_HOURS = 48;
+const DIGEST_HOURS = 72;
 
 export const STRENGTH_STAGES = [
   { min: 0, name: "Oddiy mushuk", emoji: "🐱" },

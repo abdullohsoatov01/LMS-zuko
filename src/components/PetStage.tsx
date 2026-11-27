@@ -237,7 +237,7 @@ export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; t
             )}
           </div>
           <p className="text-xs text-zinc-400">
-            Boqilmasa Zuko har 2 kunda ozadi. Mashq yog'ni kuchga aylantiradi: {pet.meals} marta yedi, {pet.workouts} marta mashq qildi.
+            Boqilmasa Zuko har 3 kunda ozadi. Mashq yog'ni kuchga aylantiradi: {pet.meals} marta yedi, {pet.workouts} marta mashq qildi.
           </p>
         </div>
       </div>
