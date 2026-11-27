@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Eye, EyeOff, Gift, Trash2 } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
 import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
@@ -58,6 +59,11 @@ export default async function TeacherShopPage() {
         title="Sichqon do'koni"
         mascot="love"
         subtitle="O'quvchilar darsda olgan sichqonlarini 🐭 shu sovg'alarga almashtiradi."
+        actions={
+          <Link href="/teacher/shop/report" className="btn btn-outline btn-sm">
+            📊 Sichqon hisoboti
+          </Link>
+        }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
