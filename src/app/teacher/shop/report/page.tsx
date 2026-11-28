@@ -5,14 +5,12 @@ import { db } from "@/lib/db";
 import { todayString } from "@/lib/gamification";
 import { formatMonth, formatSum, nextMonth } from "@/lib/payments";
 import { getTeacherClasses } from "@/lib/queries";
+import { getEconomy } from "@/lib/economy";
 import { getTestStudentIds } from "@/lib/test-students";
 import { PageHeader, StatTile } from "@/components/AppShell";
 
 export const metadata = { title: "Sichqon hisoboti" };
 
-/** The budget the center planned: 1 🐭 ≈ 1 000 so'm, about 19,5 🐭 per student a month (≈ 7% of the fee). */
-const SOM_PER_MOUSE = 1000;
-const PLAN_PER_STUDENT = 19.5;
 
 type Ev = { user_id: string; amount: number; reason: string; created_at: string };
 
@@ -39,6 +37,8 @@ const SOURCES = [
 
 export default async function MiceReport({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const teacher = await requireTeacher();
+  // The budget the teacher set: what one mouse is worth and the planned mice per student a month.
+  const { somPerMouse: SOM_PER_MOUSE, planPerStudent: PLAN_PER_STUDENT } = await getEconomy();
   const current = todayString().slice(0, 7);
   const { m } = await searchParams;
   const month = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && m <= current ? m : current;

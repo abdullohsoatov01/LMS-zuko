@@ -4,6 +4,7 @@ import { db, USER_COLUMNS, type ClassRow, type User } from "@/lib/db";
 import { todayString } from "@/lib/gamification";
 import { notifyParents, telegramEnabled } from "@/lib/notify";
 import { paymentReminderText } from "@/lib/tg-messages";
+import { awardLastMonthStars } from "@/lib/month-star";
 
 /**
  * Daily Vercel cron (vercel.json). On the 1st the parents of everyone who owes get a friendly
@@ -19,7 +20,9 @@ export async function GET(req: NextRequest) {
   }
   const day = Number(todayString().slice(8, 10));
   const force = req.nextUrl.searchParams.get("dry") === "1";
-  if (!telegramEnabled() || (!REMIND_DAYS.includes(day) && !force)) return NextResponse.json({ ok: true, day, sent: 0 });
+  // «Oy o'quvchisi»: award last month's stars once (idempotent, so running it daily is fine).
+  const stars = force ? null : await awardLastMonthStars().catch(() => null);
+  if (!telegramEnabled() || (!REMIND_DAYS.includes(day) && !force)) return NextResponse.json({ ok: true, day, sent: 0, stars });
 
   const { data: classData } = await db().from("classes").select("*").gt("monthly_fee", 0);
   const classes = (classData ?? []) as ClassRow[];

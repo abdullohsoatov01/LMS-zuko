@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { CheckCircle2, Loader2, Minus, Phone, Plus, ShieldCheck } from "lucide-react";
 import { confirmLesson, markAttendanceLive, markHomeworkLive } from "@/app/teacher/actions";
 import type { StudentStatus } from "@/lib/db";
-import { LESSON_MICE } from "@/lib/gamification";
+
 import { StudentCard } from "./StudentCard";
 import { StudentMenu } from "./StudentMenu";
 
@@ -43,6 +43,7 @@ export function LessonJournal({
   session,
   previousHomework,
   groups,
+  mice: LESSON_MICE,
 }: {
   classId: string;
   date: string;
@@ -56,6 +57,8 @@ export function LessonJournal({
   session: { lesson_id: string; finished: boolean; homework: string } | null;
   previousHomework: string | null;
   groups: { id: string; name: string }[];
+  /** Mice for «+» and homework «✓» (economy settings). */
+  mice: { coming: number; homework: number };
 }) {
   const router = useRouter();
   const active = students.filter((s) => s.status !== "frozen");

@@ -7,6 +7,9 @@ import { rewardImages } from "@/lib/rewards";
 import { EmptyState } from "@/components/AppShell";
 import { Mascot } from "@/components/Mascot";
 import { CancelOrderButton, ShopGrid } from "@/components/ShopGrid";
+import { XpExchange } from "@/components/XpExchange";
+import { spendableXp } from "@/lib/xp-exchange";
+import { getEconomy } from "@/lib/economy";
 
 const ORDER_STATUS: Record<RewardOrderRow["status"], { label: string; cls: string }> = {
   pending: { label: "Ustoz beradi", cls: "badge-amber" },
@@ -22,6 +25,7 @@ const EARN = [
 ];
 
 export default async function ShopPage() {
+  const econ = await getEconomy();
   const user = await requireUser();
   if (user.role === "teacher") redirect("/teacher/shop");
   if (!user.class_id) return <EmptyState>Sen hali guruhga qo'shilmagansan.</EmptyState>;
@@ -95,6 +99,10 @@ export default async function ShopPage() {
           </div>
         </div>
       </section>
+
+      <div className="mb-5">
+        <XpExchange spendable={spendableXp(user)} mice={balance} xpPerPack={econ.xpPerPack} micePerPack={econ.micePerPack} />
+      </div>
 
       {rewards.length === 0 ? (
         <EmptyState pose="sit" face="think">

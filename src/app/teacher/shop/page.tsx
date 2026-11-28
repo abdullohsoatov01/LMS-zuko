@@ -60,9 +60,14 @@ export default async function TeacherShopPage() {
         mascot="love"
         subtitle="O'quvchilar darsda olgan sichqonlarini 🐭 shu sovg'alarga almashtiradi."
         actions={
-          <Link href="/teacher/shop/report" className="btn btn-outline btn-sm">
-            📊 Sichqon hisoboti
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/teacher/shop/report" className="btn btn-outline btn-sm">
+              📊 Sichqon hisoboti
+            </Link>
+            <Link href="/teacher/economy" className="btn btn-outline btn-sm">
+              ⚙️ Qoidalar
+            </Link>
+          </div>
         }
       />
 

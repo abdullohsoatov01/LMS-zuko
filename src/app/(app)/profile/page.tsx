@@ -25,6 +25,9 @@ import { StatTile } from "@/components/AppShell";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { Mascot } from "@/components/Mascot";
 import { PasswordForm } from "@/components/profile/PasswordForm";
+import { XpExchange } from "@/components/XpExchange";
+import { spendableXp } from "@/lib/xp-exchange";
+import { getEconomy } from "@/lib/economy";
 import { GradePill, ProgressBar, XpBar } from "@/components/Widgets";
 
 const MARK = {
@@ -41,7 +44,7 @@ async function getExtras(userId: string, classId: string | null) {
       ? db().from("classes").select("name, teacher_id").eq("id", classId).maybeSingle()
       : Promise.resolve({ data: null }),
     db().from("grades").select("*").eq("user_id", userId).order("date", { ascending: false }).limit(50),
-    db().from("typing_results").select("wpm").eq("user_id", userId).gte("accuracy", 85).order("wpm", { ascending: false }).limit(1),
+    db().from("typing_results").select("wpm").eq("user_id", userId).in("lang", ["uz", "en"]).gte("accuracy", 85).order("wpm", { ascending: false }).limit(1),
     db().from("certificates").select("course_id").eq("user_id", userId),
   ]);
   const { data: teacher } = group?.teacher_id
@@ -58,6 +61,7 @@ async function getExtras(userId: string, classId: string | null) {
 }
 
 export default async function ProfilePage() {
+  const econ = await getEconomy();
   const user = await requireUser();
   const [progress, badgeRows, attendance, courses, extra] = await Promise.all([
     getProgress(user.id),
@@ -157,6 +161,12 @@ export default async function ProfilePage() {
         <StatTile icon={<Keyboard size={18} />} label="Tez yozish" value={extra.bestWpm ? `${extra.bestWpm} WPM` : "—"} />
         <StatTile icon={<Award size={18} />} label="Nishonlar" value={`${owned.size} / ${BADGES.length}`} />
       </div>
+
+      {isStudent && extra.mice !== null && (
+        <div className="mt-4">
+          <XpExchange spendable={spendableXp(user)} mice={extra.mice} xpPerPack={econ.xpPerPack} micePerPack={econ.micePerPack} />
+        </div>
+      )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* ── Courses ── */}

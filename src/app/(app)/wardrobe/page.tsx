@@ -3,10 +3,14 @@ import { Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getPet } from "@/lib/pet";
+import { petPrices } from "@/lib/pet-rules";
+import { getEconomy } from "@/lib/economy";
 import { getWardrobe } from "@/lib/wardrobe";
 import { ITEMS, frameClass, nameClass } from "@/lib/wardrobe-items";
 import { spendableXp } from "@/lib/xp-exchange";
 import { PetStage } from "@/components/PetStage";
+import { QuestCard } from "@/components/QuestCard";
+import { getQuest } from "@/lib/quests";
 import { WardrobeShop } from "@/components/WardrobeShop";
 
 export const metadata = { title: "Zuko garderobi" };
@@ -14,10 +18,11 @@ export const metadata = { title: "Zuko garderobi" };
 export default async function WardrobePage() {
   const user = await requireUser();
   if (user.role !== "student") redirect("/teacher");
-  const [{ owned, wear }, pet, { data: me }] = await Promise.all([
+  const [{ owned, wear }, pet, { data: me }, quest] = await Promise.all([
     getWardrobe(user.id),
     getPet(user.id),
     db().from("users").select("mice").eq("id", user.id).single(),
+    getQuest(user.id),
   ]);
   const spendable = spendableXp(user);
   const firstName = user.full_name.split(" ")[0];
@@ -38,7 +43,9 @@ export default async function WardrobePage() {
         </div>
       </header>
 
-      <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} />
+      <QuestCard quest={quest} />
+
+      <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} prices={petPrices(await getEconomy())} />
 
       <h2 className="mb-1 font-display text-xl font-bold text-zinc-900">Do'kon</h2>
       <p className="mb-4 text-sm text-zinc-500">

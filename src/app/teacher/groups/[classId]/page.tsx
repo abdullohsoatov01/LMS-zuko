@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getEconomy } from "@/lib/economy";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BarChart3, CalendarRange, Settings, Table2, UserPlus } from "lucide-react";
 import { requireTeacher } from "@/lib/auth";
@@ -72,6 +73,7 @@ export default async function ClassPage({
   params: Promise<{ classId: string }>;
   searchParams: Promise<{ view?: string; tab?: string; date?: string }>;
 }) {
+  const econ = await getEconomy();
   const { classId } = await params;
   const { view: viewParam, tab: legacyTab, date: dateParam } = await searchParams;
   const teacher = await requireTeacher();
@@ -264,6 +266,7 @@ export default async function ClassPage({
       {view === "lesson" && students.length > 0 && (
         <LessonJournal
           key={date}
+          mice={{ coming: econ.miceComing, homework: econ.miceHomework }}
           classId={classRow.id}
           date={date}
           today={today}

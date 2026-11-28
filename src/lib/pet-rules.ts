@@ -19,6 +19,11 @@ export const PET_ACTIONS: Record<
 };
 
 export const PET_REASONS = Object.values(PET_ACTIONS).map((a) => a.reason);
+
+/** Prices come from the teacher's economy settings; PET_ACTIONS holds the defaults. */
+export function petPrices(e: { petFeed: number; petFeast: number; petGym: number; petGymHard: number }): Record<PetActionId, number> {
+  return { feed: e.petFeed, feast: e.petFeast, gym: e.petGym, "gym-hard": e.petGymHard };
+}
 export const MAX_FAT = 12;
 /** Without food he slims down by one every this many hours. */
 const DIGEST_HOURS = 72;

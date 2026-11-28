@@ -10,7 +10,9 @@ import { notifyParents, pushToClasses } from "@/lib/notify";
 import * as tg from "@/lib/tg-messages";
 import { childStats } from "@/lib/child-stats";
 import { telegramBotUsername } from "@/lib/telegram";
-import { ATTENDANCE_XP, LESSON_MICE, todayString } from "@/lib/gamification";
+import { ATTENDANCE_XP, todayString } from "@/lib/gamification";
+import { getEconomy } from "@/lib/economy";
+import { watchMonthlyMice } from "@/lib/mice-watch";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
 import { encryptPassword, hashPassword } from "@/lib/session";
 import { TEST_FLAG } from "@/lib/test-students";
@@ -647,18 +649,20 @@ export async function markAttendanceLive(
   await checkAttendanceInput(classId, date);
   const student = await journalStudent(classId, studentId);
   const before = await writeAttendance(classId, studentId, date, status);
-  let mice = await setLessonReward(studentId, comeReason(date), LESSON_MICE.coming, status === "present");
+  const econ = await getEconomy();
+  let mice = await setLessonReward(studentId, comeReason(date), econ.miceComing, status === "present");
   if (status === "absent") {
     await db().from("attendance").update({ homework: null }).eq("user_id", studentId).eq("date", date);
-    mice = await setLessonReward(studentId, homeworkReason(date), LESSON_MICE.homework, false);
+    mice = await setLessonReward(studentId, homeworkReason(date), econ.miceHomework, false);
   }
 
   // Parents hear about a real change on the day of the lesson only.
   if (before !== status && date === todayString()) {
     if (status === "absent") await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name, status: "absent" }]);
     else
-      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, LESSON_MICE.coming, mice, await childStats(studentId)) }]);
+      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, econ.miceComing, mice, await childStats(studentId)) }]);
   }
+  if (status === "present") await watchMonthlyMice(studentId);
   revalidatePath(`/teacher/groups/${classId}`);
   return { mice };
 }
@@ -676,15 +680,17 @@ export async function markHomeworkLive(
   if (!row || row.status === "absent") return { error: "Avval + qo'ying: uyga vazifa faqat kelganlarga belgilanadi." };
   const { error } = await db().from("attendance").update({ homework: mark }).eq("user_id", studentId).eq("date", date);
   if (error) return { error: MISSING_LESSON_COLUMNS };
-  const mice = await setLessonReward(studentId, homeworkReason(date), LESSON_MICE.homework, mark === "done");
+  const econ = await getEconomy();
+  const mice = await setLessonReward(studentId, homeworkReason(date), econ.miceHomework, mark === "done");
+  if (mark === "done") await watchMonthlyMice(studentId);
 
   if (row.homework !== mark && date === todayString()) {
     await notifyParents([
       {
         userId: studentId,
         ...(mark === "done"
-          ? tg.homeworkDoneText(student.full_name, LESSON_MICE.homework, mice, await childStats(studentId))
-          : tg.homeworkMissedText(student.full_name, LESSON_MICE.homework)),
+          ? tg.homeworkDoneText(student.full_name, econ.miceHomework, mice, await childStats(studentId))
+          : tg.homeworkMissedText(student.full_name, econ.miceHomework)),
       },
     ]);
   }

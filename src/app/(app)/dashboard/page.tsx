@@ -33,6 +33,7 @@ import { todayString } from "@/lib/gamification";
 import { DailyGoals, type Goal } from "@/components/DailyGoals";
 import { Hero, StatTile } from "@/components/AppShell";
 import { LeaderboardList, XpBar } from "@/components/Widgets";
+import { MonthStarCard } from "@/components/MonthStarCard";
 import { Markdown } from "@/components/Markdown";
 import { MediaView } from "@/components/MediaView";
 import { showBody, signMedia } from "@/lib/attachments";
@@ -289,6 +290,8 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {user.class_id && <MonthStarCard classId={user.class_id} userId={user.id} />}
 
       <section className="card mt-4 overflow-hidden">
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">

@@ -3,10 +3,21 @@
 import { useState, useTransition } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import { exchangeXp } from "@/app/(app)/exchange-actions";
-import { MICE_PER_PACK, XP_PER_PACK } from "@/lib/xp-exchange";
+import { DEFAULT_ECONOMY } from "@/lib/economy-defaults";
 
-/** XP → mice exchange (rate in lib/xp-exchange.ts). The leaderboard keeps the full XP. */
-export function XpExchange({ spendable: initialSpendable, mice: initialMice }: { spendable: number; mice: number }) {
+/** XP → mice exchange at the teacher's rate. The leaderboard keeps the full XP. */
+export function XpExchange({
+  spendable: initialSpendable,
+  mice: initialMice,
+  xpPerPack: XP_PER_PACK = DEFAULT_ECONOMY.xpPerPack,
+  micePerPack: MICE_PER_PACK = DEFAULT_ECONOMY.micePerPack,
+}: {
+  spendable: number;
+  mice: number;
+  /** The teacher's rate (economy settings). */
+  xpPerPack?: number;
+  micePerPack?: number;
+}) {
   const [spendable, setSpendable] = useState(initialSpendable);
   const [mice, setMice] = useState(initialMice);
   const max = Math.floor(spendable / XP_PER_PACK);

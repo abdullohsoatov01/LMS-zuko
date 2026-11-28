@@ -7,6 +7,11 @@ import { todayString } from "@/lib/gamification";
 import { formatDays, formatLongDate, meetsOn, timeRange, todayState } from "@/lib/schedule";
 import { EmptyState, Hero, StatTile } from "@/components/AppShell";
 import { Mascot } from "@/components/Mascot";
+import { getEconomy } from "@/lib/economy";
+import { miceEarnedThisMonth } from "@/lib/mice-watch";
+import { getTestStudentIds } from "@/lib/test-students";
+import { monthStar, prevMonth } from "@/lib/month-star";
+import { formatMonth } from "@/lib/payments";
 
 export default async function TeacherHome() {
   const teacher = await requireTeacher();
@@ -16,7 +21,7 @@ export default async function TeacherHome() {
   const { data: studentData } = classes.length
     ? await db()
         .from("users")
-        .select("id, class_id, xp")
+        .select("id, class_id, xp, full_name")
         .eq("role", "student")
         .neq("status", "left")
         .in(
@@ -24,7 +29,22 @@ export default async function TeacherHome() {
           classes.map((c) => c.id),
         )
     : { data: [] };
-  const students = (studentData ?? []) as { id: string; class_id: string; xp: number }[];
+  const students = (studentData ?? []) as { id: string; class_id: string; xp: number; full_name: string }[];
+
+  // Students past the monthly mice limit (trial accounts left out).
+  const [econ, earned, testIds] = await Promise.all([
+    getEconomy(),
+    miceEarnedThisMonth(students.map((s) => s.id)),
+    getTestStudentIds(students.map((s) => s.id)),
+  ]);
+  const overLimit = students
+    .filter((s) => !testIds.has(s.id) && (earned.get(s.id) ?? 0) > econ.monthlyWarn)
+    .map((s) => ({ ...s, earned: earned.get(s.id) ?? 0 }))
+    .sort((a, b) => b.earned - a.earned);
+
+  // Last month's «Oy o'quvchisi» of every group.
+  const lastMonth = prevMonth(todayString().slice(0, 7));
+  const stars = (await Promise.all(classes.map(async (c) => ({ group: c.name, star: await monthStar(c.id, lastMonth) })))).filter((x) => x.star);
 
   const { data: progressData } = students.length
     ? await db()
@@ -77,6 +97,36 @@ export default async function TeacherHome() {
         <StatTile icon={<Zap size={18} />} label="O'rtacha XP" value={avgXpAll} />
         <StatTile icon={<BookOpen size={18} />} label="Kurslar" value={courses.length} />
       </div>
+
+      {stars.length > 0 && (
+        <section className="card mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 bg-gradient-to-r from-amber-100 to-orange-50 p-4 dark:from-amber-500/15 dark:to-orange-500/5">
+          <span className="font-semibold text-amber-900 dark:text-amber-200">🏆 {formatMonth(lastMonth)} oyining o'quvchilari:</span>
+          {stars.map((s) => (
+            <span key={s.group} className="text-sm text-zinc-800">
+              <b>{s.star!.full_name}</b> <span className="text-zinc-500">({s.group})</span>
+            </span>
+          ))}
+        </section>
+      )}
+
+      {overLimit.length > 0 && (
+        <Link href="/teacher/shop/report" className="card mt-4 flex items-start gap-3 border-amber-300 bg-amber-50 p-4 transition hover:bg-amber-100 dark:bg-amber-500/10">
+          <span className="text-2xl">⚠️</span>
+          <div className="min-w-0 flex-1 text-sm">
+            <div className="font-semibold text-amber-900 dark:text-amber-200">
+              {overLimit.length} ta o'quvchi bu oy {econ.monthlyWarn} 🐭 chegarasidan oshdi
+            </div>
+            <div className="mt-0.5 text-amber-800/80 dark:text-amber-200/70">
+              {overLimit
+                .slice(0, 5)
+                .map((s) => `${s.full_name} (${s.earned} 🐭)`)
+                .join(", ")}
+              {overLimit.length > 5 ? " …" : ""}
+            </div>
+          </div>
+          <ChevronRight size={18} className="mt-1 shrink-0 text-amber-700" />
+        </Link>
+      )}
 
       <section className="card mt-4 overflow-hidden">
         <div className="border-b border-zinc-200 px-5 py-4">

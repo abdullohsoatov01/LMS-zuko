@@ -82,7 +82,7 @@ function Meter({ label, value, max, color, right }: { label: string; value: numb
 type Burst = { id: number; emoji: string; x: number; dx: number; rot: number };
 
 /** «Mening Zukom»: the student's own Zuko — feed him, train him, make him do tricks. */
-export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; tricks: string[] }) {
+export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: number; tricks: string[]; prices: Record<PetActionId, number> }) {
   const router = useRouter();
   const [fx, setFx] = useState<{ pose: MascotPose; face: MascotFace; cls: string } | null>(null);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -213,7 +213,7 @@ export function PetStage({ pet, mice, tricks }: { pet: PetState; mice: number; t
                     {a.emoji} {busy === id ? "..." : a.label}
                   </span>
                   <span className="text-xs text-zinc-500">
-                    {a.price} 🐭 · {a.hint}
+                    {prices[id]} 🐭 · {a.hint}
                   </span>
                 </button>
               );

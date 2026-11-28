@@ -191,3 +191,16 @@ export function praiseLetterText(fullName: string, teacherName: string, xp: numb
       SIGN,
   };
 }
+
+/** «Oy o'quvchisi» — sent to the winner's parents when the month is over. */
+export function monthStarText(fullName: string, month: string, points: number, groupName: string): TgText {
+  return {
+    sticker: "party",
+    text:
+      `🏆 <b>OY O'QUVCHISI!</b>\n\n` +
+      `<b>${escapeTg(fullName)}</b> — ${escapeTg(formatMonth(month))} oyining eng faol o'quvchisi\n` +
+      `👥 ${escapeTg(groupName)} · ⭐ <b>${points}</b> ball\n\n` +
+      `Butun guruh ichida birinchi! Bugun uni alohida tabriklang 🎉` +
+      SIGN,
+  };
+}
