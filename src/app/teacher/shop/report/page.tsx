@@ -8,6 +8,7 @@ import { getTeacherClasses } from "@/lib/queries";
 import { getEconomy } from "@/lib/economy";
 import { getTestStudentIds } from "@/lib/test-students";
 import { PageHeader, StatTile } from "@/components/AppShell";
+import { Avatar } from "@/components/Avatar";
 
 export const metadata = { title: "Sichqon hisoboti" };
 
@@ -221,7 +222,7 @@ export default async function MiceReport({ searchParams }: { searchParams: Promi
           {perStudentRows.map((s) => (
             <li key={s.id}>
               <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-zinc-50 sm:px-5">
-                <span className="text-lg">{s.avatar}</span>
+                <span className="text-lg"><Avatar value={s.avatar} /></span>
                 <span className="min-w-0 flex-1 truncate text-zinc-800">{s.full_name}</span>
                 <span className="shrink-0 text-right">
                   <b className={s.earned > PLAN_PER_STUDENT * 1.5 ? "text-amber-600" : "text-zinc-900"}>+{n(s.earned)}</b>

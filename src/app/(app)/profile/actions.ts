@@ -13,6 +13,31 @@ export async function setAvatar(avatar: string) {
   revalidatePath("/", "layout");
 }
 
+const AVATAR_BUCKET = "avatars";
+const MAX_AVATAR_BYTES = 300 * 1024;
+
+/**
+ * The student's own photo as the avatar. The browser already cropped it to a 256px square WebP; the
+ * file goes to the public «avatars» bucket and users.avatar holds its URL (with a version, so a new
+ * photo shows at once). Everywhere the avatar is drawn, <Avatar> shows the picture.
+ */
+export async function uploadAvatarPhoto(dataUrl: string): Promise<{ error?: string; url?: string }> {
+  const user = await requireUser();
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl ?? ""));
+  if (!m) return { error: "Rasm formati noto'g'ri." };
+  const bytes = Buffer.from(m[2], "base64");
+  if (bytes.length > MAX_AVATAR_BYTES) return { error: "Rasm juda katta (300 KB gacha)." };
+  const { data: bucket } = await db().storage.getBucket(AVATAR_BUCKET);
+  if (!bucket) await db().storage.createBucket(AVATAR_BUCKET, { public: true, fileSizeLimit: MAX_AVATAR_BYTES });
+  const file = `${user.id}.${m[1] === "jpeg" ? "jpg" : m[1]}`;
+  const { error } = await db().storage.from(AVATAR_BUCKET).upload(file, bytes, { upsert: true, contentType: `image/${m[1]}` });
+  if (error) return { error: "Yuklab bo'lmadi: " + error.message };
+  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${AVATAR_BUCKET}/${file}?v=${Date.now()}`;
+  await db().from("users").update({ avatar: url }).eq("id", user.id);
+  revalidatePath("/", "layout");
+  return { url };
+}
+
 export type PasswordState = { error?: string; ok?: boolean } | undefined;
 
 /**

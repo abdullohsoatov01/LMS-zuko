@@ -6,6 +6,7 @@ import { addPayment, deletePayment, remindDebtors, setDiscount } from "@/app/tea
 import { ActionForm, Field } from "@/components/Forms";
 import type { PaymentMethod } from "@/lib/db";
 import { METHOD_LABEL, formatMonth, formatSum } from "@/lib/payments";
+import { Avatar } from "@/components/Avatar";
 
 export type PaymentView = { id: string; amount: number; month: string; method: PaymentMethod; note: string; paid_at: string };
 export type LedgerMonthView = { month: string; charge: number; skipped?: "frozen" | "left" | "free" };
@@ -37,7 +38,7 @@ export function PaymentPanel({ student, fee, monthly, balance, paid, months, pay
     <li className="px-4 py-3 sm:px-5">
       {/* Phones: name on top, money below; wider screens: one row. */}
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-left sm:flex-nowrap">
-        <span className="text-xl">{student.avatar}</span>
+        <span className="text-xl"><Avatar value={student.avatar} /></span>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium text-zinc-900">
             {student.full_name} {student.frozen && <span title="Muzlatilgan">❄️</span>}

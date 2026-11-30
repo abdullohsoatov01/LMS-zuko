@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, ClipboardCopy, Copy, KeyRound } from "lucide-react";
 import { resetStudentPassword } from "@/app/teacher/actions";
+import { Avatar } from "@/components/Avatar";
 
 export type StudentInfo = {
   id: string;
@@ -157,7 +158,7 @@ export function StudentCard({ student }: { student: Pick<StudentInfo, "id" | "av
       href={`/teacher/students/${student.id}`}
       className="whitespace-nowrap text-left text-zinc-900 hover:text-primary-text hover:underline"
     >
-      <span className="mr-2">{student.avatar}</span>
+      <span className="mr-2"><Avatar value={student.avatar} /></span>
       {student.full_name}
     </Link>
   );

@@ -20,6 +20,7 @@ import {
   deleteStudent,
   getBotLink,
   toggleTestStudent,
+  resetStudentAvatar,
   getParentLink,
   giveMice,
   markStudentLeft,
@@ -282,6 +283,17 @@ export function StudentMenu({
                 }
               >
                 <span className="w-[15px] text-center">🧪</span> Sinov o'quvchi (yoq/o'chir)
+              </button>
+              <button
+                type="button"
+                className={item}
+                disabled={pending}
+                onClick={() => {
+                  if (!confirm("O'quvchining rasmi olib tashlanib, oddiy emoji qo'yilsinmi?")) return;
+                  run(() => resetStudentAvatar(student.id), "Rasm olib tashlandi");
+                }}
+              >
+                <span className="w-[15px] text-center">🖼️</span> Rasmini olib tashlash
               </button>
               <button
                 type="button"

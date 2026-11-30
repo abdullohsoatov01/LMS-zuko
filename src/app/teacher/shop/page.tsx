@@ -10,6 +10,7 @@ import { EditRewardButton, OrderButtons } from "@/components/ShopButtons";
 import { AddDefaultRewardsButton, NewRewardForm, RewardImageButtons, RewardPicture } from "@/components/RewardImage";
 import { deleteReward, setRewardActive } from "@/app/(app)/shop/actions";
 import { rewardImages } from "@/lib/rewards";
+import { Avatar, avatarEmoji } from "@/components/Avatar";
 
 export default async function TeacherShopPage() {
   const teacher = await requireTeacher();
@@ -43,7 +44,7 @@ export default async function TeacherShopPage() {
   const classes = await getTeacherClasses(teacher.id);
   const groupName = new Map(classes.map((c) => [c.id, c.name]));
   const buyer = new Map(
-    (buyers ?? []).map((u) => [u.id as string, `${u.avatar} ${u.full_name} · ${groupName.get(u.class_id as string) ?? ""}`]),
+    (buyers ?? []).map((u) => [u.id as string, `$<Avatar value={u.avatar} /> ${u.full_name} · ${groupName.get(u.class_id as string) ?? ""}`]),
   );
   const rewardTitle = new Map(rewards.map((r) => [r.id, `${r.emoji} ${r.title}`]));
   const live = orders.filter((o) => o.status !== "cancelled");

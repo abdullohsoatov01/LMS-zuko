@@ -751,3 +751,11 @@ export async function toggleTestStudent(studentId: string): Promise<{ test: bool
   revalidatePath("/teacher/shop/report");
   return { test: !data };
 }
+
+/** Removes a student's uploaded photo (back to an emoji), e.g. when it isn't appropriate. */
+export async function resetStudentAvatar(studentId: string) {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  await db().from("users").update({ avatar: "🙂" }).eq("id", studentId);
+  revalidatePath("/", "layout");
+}

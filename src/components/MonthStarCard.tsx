@@ -3,6 +3,7 @@ import { todayString } from "@/lib/gamification";
 import { monthStandings, monthStar, prevMonth } from "@/lib/month-star";
 import { formatMonth } from "@/lib/payments";
 import { Mascot } from "./Mascot";
+import { Avatar } from "@/components/Avatar";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
 
@@ -28,7 +29,7 @@ export async function MonthStarCard({ classId, userId }: { classId: string; user
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">{formatMonth(prevMonth(month))} oyining o'quvchisi</div>
             <div className="truncate font-display text-lg font-bold text-zinc-900">
-              {star.avatar} {star.full_name}
+              <Avatar value={star.avatar} /> {star.full_name}
               {star.id === userId && " — bu sen! 🎉"}
             </div>
           </div>
@@ -47,10 +48,10 @@ export async function MonthStarCard({ classId, userId }: { classId: string; user
             {top.map((s, i) => (
               <li key={s.id} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${s.id === userId ? "bg-primary-soft font-semibold" : ""}`}>
                 <span className="w-6 text-center">{MEDAL[i]}</span>
-                <span className="min-w-0 flex-1 truncate text-zinc-800">
+                <Link href={`/students/${s.id}`} className="min-w-0 flex-1 truncate text-zinc-800 hover:underline">
                   {s.full_name}
                   {s.id === userId ? " (sen)" : ""}
-                </span>
+                </Link>
                 <b className="text-zinc-900">{s.points}</b>
                 <span className="text-xs text-zinc-400">ball</span>
               </li>

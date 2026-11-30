@@ -6,6 +6,7 @@ import { addDays, todayString } from "@/lib/gamification";
 import { logDays, readDay, type LogEntry } from "@/lib/qorinvoy-log";
 import { PageHeader } from "@/components/AppShell";
 import { TeacherAiChat } from "@/components/teacher/TeacherAiChat";
+import { Avatar } from "@/components/Avatar";
 
 export const metadata = { title: "AI yordamchi" };
 
@@ -110,7 +111,7 @@ export default async function TeacherAiPage({ searchParams }: { searchParams: Pr
                   href={`/teacher/ai?tab=log&s=${x.id}`}
                   className={`flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-zinc-50 ${selected?.id === x.id ? "bg-primary-soft font-semibold" : ""}`}
                 >
-                  <span>{x.avatar}</span>
+                  <span><Avatar value={x.avatar} /></span>
                   <span className="min-w-0 flex-1 truncate text-zinc-800">{x.full_name}</span>
                   {x.flags.length > 0 && <span className="text-xs">⚠️</span>}
                   <span className="text-xs text-zinc-400">{x.recentCount || ""}</span>

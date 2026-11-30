@@ -20,6 +20,7 @@ import {
   Settings,
   Shirt,
   Sparkles,
+  Receipt,
   Trophy,
   UserRound,
   Users,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import { Mascot } from "./Mascot";
+import { Avatar } from "./Avatar";
 import { PushToggle } from "./PushToggle";
 import type { Role } from "@/lib/db";
 import { frameClass, nameClass, type Wear } from "@/lib/wardrobe-items";
@@ -55,6 +57,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/teacher/ai", label: "AI yordamchi", icon: Sparkles },
     { href: "/courses", label: "Kurslar", icon: BookOpen },
     { href: "/teacher/payments", label: "To'lovlar", icon: Wallet },
+    { href: "/teacher/expenses", label: "Xarajatlar", icon: Receipt },
     { href: "/teacher/announcements", label: "E'lonlar", icon: Megaphone },
     { href: "/messages", label: "Xabarlar", icon: MessageCircle },
     { href: "/teacher/shop", label: "Sichqon do'koni", icon: Gift },
@@ -208,7 +211,7 @@ function SidebarBody({ role, fullName, avatar, wear, stats, unread = 0 }: Sideba
 
         <div className="flex items-center gap-3 px-2 pt-1">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-lg ${frameClass(wear)}`}>
-            {avatar}
+            <Avatar value={avatar} />
           </span>
           <div className="min-w-0 flex-1">
             <div className={`truncate text-sm font-semibold ${nameClass(wear)}`}>{fullName}</div>

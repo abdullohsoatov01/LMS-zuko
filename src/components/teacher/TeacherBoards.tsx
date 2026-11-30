@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { frameClass, nameClass, type Wear } from "@/lib/wardrobe-items";
+import { Avatar } from "@/components/Avatar";
 
 export type BoardStudent = {
   id: string;
@@ -147,7 +148,7 @@ export function TeacherBoards({ rows, groups }: { rows: BoardStudent[]; groups: 
             const s = ranked.withValue[i];
             return (
               <Link key={s.id} href={`/teacher/students/${s.id}`} className="flex w-[30%] max-w-[9rem] flex-col items-center">
-                <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-2xl ${frameClass(s.wear)}`}>{s.avatar}</span>
+                <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-2xl ${frameClass(s.wear)}`}><Avatar value={s.avatar} /></span>
                 <span className={`mt-1.5 w-full truncate text-center text-sm font-semibold text-zinc-900 ${nameClass(s.wear)}`}>{s.name.split(" ")[0]}</span>
                 <span className="text-xs font-semibold text-zinc-500">{b.main(s)}</span>
                 <div
@@ -170,7 +171,7 @@ export function TeacherBoards({ rows, groups }: { rows: BoardStudent[]; groups: 
               <li key={s.id}>
                 <Link href={`/teacher/students/${s.id}`} className={`flex items-center gap-3 px-4 py-3 transition hover:bg-zinc-50 ${s.frozen ? "opacity-60" : ""}`}>
                   <span className="w-7 text-center text-sm font-bold text-zinc-400">{places[i] <= 3 ? MEDAL[places[i] - 1] : places[i]}</span>
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg ${frameClass(s.wear)}`}>{s.avatar}</span>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg ${frameClass(s.wear)}`}><Avatar value={s.avatar} /></span>
                   <div className="min-w-0 flex-1">
                     <div className={`truncate text-[15px] font-medium text-zinc-900 ${nameClass(s.wear)}`}>{s.name}</div>
                     <div className="truncate text-xs text-zinc-500">
@@ -189,7 +190,7 @@ export function TeacherBoards({ rows, groups }: { rows: BoardStudent[]; groups: 
               <li key={s.id}>
                 <Link href={`/teacher/students/${s.id}`} className="flex items-center gap-3 px-4 py-2.5 text-zinc-500 transition hover:bg-zinc-50">
                   <span className="w-7 text-center text-sm">—</span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100">{s.avatar}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100"><Avatar value={s.avatar} /></span>
                   <span className="min-w-0 flex-1 truncate text-sm">{s.name}</span>
                   <span className="text-xs">{s.group}</span>
                 </Link>

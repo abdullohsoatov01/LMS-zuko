@@ -30,6 +30,7 @@ import { GroupSettingsForm } from "@/components/teacher/GroupSettingsForm";
 import { StudentCard, type StudentInfo } from "@/components/teacher/StudentCard";
 import { StudentRow } from "@/components/teacher/StudentRow";
 import { LessonJournal } from "@/components/teacher/LessonJournal";
+import { Avatar } from "@/components/Avatar";
 
 type View = "lesson" | "table" | "progress" | "history" | "settings";
 const VIEWS: View[] = ["lesson", "table", "progress", "history", "settings"];
@@ -371,7 +372,7 @@ export default async function ClassPage({
               const balance = entry?.ledger.balance ?? 0;
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                  <span>{s.avatar}</span>
+                  <span><Avatar value={s.avatar} /></span>
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-zinc-900">{s.full_name}</div>
                     <div className="text-sm text-zinc-500">

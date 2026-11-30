@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Search } from "lucide-react";
 import { getBotLink } from "@/app/teacher/actions";
+import { Avatar } from "@/components/Avatar";
 
 export type ParentRow = { id: string; name: string; avatar: string; group: string; chats: number; phone: string | null };
 
@@ -92,7 +93,7 @@ export function ParentLinkList({ rows }: { rows: ParentRow[] }) {
             const st = state[r.id];
             return (
               <li key={r.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className="text-2xl">{r.avatar}</span>
+                <span className="text-2xl"><Avatar value={r.avatar} /></span>
                 <div className="min-w-0 flex-1">
                   <Link href={`/teacher/students/${r.id}`} className="block truncate font-medium text-zinc-900 hover:text-primary-text">
                     {r.name}

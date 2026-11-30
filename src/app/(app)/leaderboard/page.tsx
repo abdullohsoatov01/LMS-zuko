@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -8,6 +9,7 @@ import { frameClass, nameClass } from "@/lib/wardrobe-items";
 import { PageHeader } from "@/components/AppShell";
 import { LeaderboardList } from "@/components/Widgets";
 import { Mascot } from "@/components/Mascot";
+import { Avatar } from "@/components/Avatar";
 
 // Podium columns in display order: 2nd, 1st, 3rd
 const PODIUM = [
@@ -49,9 +51,9 @@ export default async function LeaderboardPage() {
           {PODIUM.map(({ rank, height, medal }) => {
             const s = top[rank];
             return (
-              <div key={s.id} className="flex w-28 flex-col items-center">
+              <Link key={s.id} href={`/students/${s.id}`} className="flex w-28 flex-col items-center">
                 <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-2xl ${frameClass(wears[s.id])}`}>
-                  {s.avatar}
+                  <Avatar value={s.avatar} />
                 </span>
                 <span className={`mt-1.5 w-full truncate text-center text-sm font-semibold text-zinc-900 ${nameClass(wears[s.id])}`}>
                   {s.full_name.split(" ")[0]}
@@ -66,7 +68,7 @@ export default async function LeaderboardPage() {
                 >
                   {medal}
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

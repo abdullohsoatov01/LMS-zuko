@@ -29,6 +29,7 @@ import { XpExchange } from "@/components/XpExchange";
 import { spendableXp } from "@/lib/xp-exchange";
 import { getEconomy } from "@/lib/economy";
 import { GradePill, ProgressBar, XpBar } from "@/components/Widgets";
+import { Avatar } from "@/components/Avatar";
 
 const MARK = {
   present: { cls: "bg-emerald-500", label: "Keldi" },
@@ -112,7 +113,7 @@ export default async function ProfilePage() {
           {/* Only the avatar overlaps the banner; name and the mice badge start below it. */}
           <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-start">
             <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-surface text-6xl shadow-card ring-4 ring-surface sm:h-28 sm:w-28">
-              {user.avatar}
+              <Avatar value={user.avatar} />
             </span>
             <div className="min-w-0 flex-1 sm:pt-16">
               <h1 className="truncate font-display text-2xl font-bold text-zinc-900 sm:text-[28px]">{user.full_name}</h1>

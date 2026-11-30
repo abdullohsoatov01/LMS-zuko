@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Lock, Sparkles, Zap } from "lucide-react";
 import { Mascot } from "./Mascot";
+import { Avatar } from "./Avatar";
 import { buyItem, wearItem } from "@/app/(app)/wardrobe/actions";
 import { ITEMS, SLOT_LABEL, frameClass, isWearable, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
 
@@ -121,7 +122,7 @@ export function WardrobeShop({
                 ) : item.slot === "trick" ? (
                   <span className="text-5xl">{item.emoji}</span>
                 ) : item.slot === "frame" ? (
-                  <span className={`flex h-16 w-16 items-center justify-center rounded-full bg-surface text-3xl ${frameClass(sample)}`}>{avatar}</span>
+                  <span className={`flex h-16 w-16 items-center justify-center rounded-full bg-surface text-3xl ${frameClass(sample)}`}><Avatar value={avatar} /></span>
                 ) : item.slot === "name" ? (
                   <span className={`px-2 text-center font-display text-2xl ${nameClass(sample)}`}>{firstName}</span>
                 ) : (

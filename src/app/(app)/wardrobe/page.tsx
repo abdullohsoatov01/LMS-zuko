@@ -12,6 +12,7 @@ import { PetStage } from "@/components/PetStage";
 import { QuestCard } from "@/components/QuestCard";
 import { getQuest } from "@/lib/quests";
 import { WardrobeShop } from "@/components/WardrobeShop";
+import { Avatar } from "@/components/Avatar";
 
 export const metadata = { title: "Zuko garderobi" };
 
@@ -31,7 +32,7 @@ export default async function WardrobePage() {
   return (
     <>
       <header className="mb-5 flex items-center gap-3">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-2xl shadow-sm ${frameClass(wear)}`}>{user.avatar}</span>
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface text-2xl shadow-sm ${frameClass(wear)}`}><Avatar value={user.avatar} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-bold leading-tight text-zinc-900 sm:text-3xl">Zuko garderobi</h1>
           <p className="truncate text-sm text-zinc-500">

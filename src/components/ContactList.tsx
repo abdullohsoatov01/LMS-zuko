@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Contact } from "@/lib/messages";
+import { Avatar } from "@/components/Avatar";
 
 export function ContactList({ contacts, activeId }: { contacts: Contact[]; activeId?: string }) {
   return (
@@ -10,7 +11,7 @@ export function ContactList({ contacts, activeId }: { contacts: Contact[]; activ
             href={`/messages/${c.id}`}
             className={`flex items-center gap-3 px-4 py-3 transition hover:bg-zinc-50 ${c.id === activeId ? "bg-primary-soft" : ""}`}
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xl">{c.avatar}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xl"><Avatar value={c.avatar} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className={`truncate text-[15px] ${c.unread ? "font-bold text-zinc-900" : "font-medium text-zinc-900"}`}>
