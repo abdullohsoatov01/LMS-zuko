@@ -808,3 +808,23 @@ export async function updateStudentInfo(studentId: string, input: StudentInfoInp
   revalidatePath("/teacher/groups", "layout");
   return { ok: true };
 }
+
+/**
+ * Gives (amount > 0) or takes (amount < 0) XP by hand — for activity in class, a project, a contest.
+ * XP never goes below 0; the level follows. Parents hear about a gift (not about a deduction).
+ */
+export async function giveXp(studentId: string, amount: number, reason = ""): Promise<{ error?: string; xp?: number }> {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const delta = Math.round(Number(amount));
+  if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 5000) return { error: "XP miqdorini 1–5000 oralig'ida yozing." };
+  const { data: row } = await db().from("users").select("xp, full_name").eq("id", studentId).single();
+  const next = Math.max(0, ((row?.xp as number) ?? 0) + delta);
+  await db().from("users").update({ xp: next }).eq("id", studentId);
+  if (delta > 0) {
+    await notifyParents([{ userId: studentId, ...tg.xpGiftText((row?.full_name as string) ?? "", delta, String(reason ?? "").trim(), await childStats(studentId)) }]);
+  }
+  revalidatePath(`/teacher/students/${studentId}`);
+  revalidatePath("/", "layout");
+  return { xp: next };
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import {
   ArrowRightLeft,
   Check,
@@ -20,6 +21,7 @@ import {
   deleteStudent,
   getBotLink,
   toggleTestStudent,
+  giveXp,
   resetStudentAvatar,
   getParentLink,
   giveMice,
@@ -55,6 +57,7 @@ export function StudentMenu({
   /** Called with the new mice total after giving or taking mice. */
   onMice?: (total: number | null) => void;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   // The table scrolls sideways, so the menu is positioned against the viewport instead of the cell.
   const [pos, setPos] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
@@ -206,6 +209,37 @@ export function StudentMenu({
                   {label}
                 </button>
               ))}
+              {(
+                [
+                  [1, "⚡ XP qo'shish"],
+                  [-1, "➖ XP ayirish"],
+                ] as const
+              ).map(([sign, label]) => (
+                <button
+                  key={`xp${sign}`}
+                  type="button"
+                  className={`${item} font-semibold ${sign > 0 ? "text-amber-700" : "text-zinc-600"}`}
+                  disabled={pending}
+                  onClick={() => {
+                    const raw = window.prompt(`${student.full_name}: necha XP ${sign > 0 ? "qo'shamiz" : "ayiramiz"}?`, sign > 0 ? "20" : "10");
+                    if (raw === null) return;
+                    const n = Math.abs(Math.round(Number(raw)));
+                    if (!n) return;
+                    const reason = askReason(sign > 0 ? "Nima uchun? (masalan: loyihasi zo'r chiqdi)" : "Nima uchun? (ixtiyoriy)");
+                    if (reason === null) return;
+                    startTransition(async () => {
+                      const r = await giveXp(student.id, sign * n, reason);
+                      setNote(r.error ?? `${sign > 0 ? "+" : "−"}${n} XP · jami ${r.xp} XP`);
+                      router.refresh();
+                    });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <a href={`/teacher/students/${student.id}?edit=1`} className={item}>
+                <span className="w-[15px] text-center">✏️</span> Ma'lumotlarini tahrirlash
+              </a>
               <div className="my-1 border-t border-zinc-100" />
               {others.length > 0 && (
                 <button type="button" className={item} onClick={() => setMode("move")}>

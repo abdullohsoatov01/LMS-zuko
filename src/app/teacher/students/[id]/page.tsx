@@ -84,8 +84,9 @@ async function getTelegramLink(studentId: string) {
 }
 
 /** One student, on a page of its own (opened from any list of students). */
-export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const { id } = await params;
+  const { edit } = await searchParams;
   const teacher = await requireTeacher();
   const classes = await getTeacherClasses(teacher.id);
 
@@ -204,6 +205,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
           <Section icon={<UserRound size={17} className="text-primary-text" />} title="Ma'lumotlar">
             <StudentInfoEditor
+              startEditing={edit === "1"}
               studentId={student.id}
               details={details}
               initial={{

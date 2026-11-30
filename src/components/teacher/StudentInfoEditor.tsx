@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, X } from "lucide-react";
 import { updateStudentInfo, type StudentInfoInput } from "@/app/teacher/actions";
@@ -9,9 +9,24 @@ import { updateStudentInfo, type StudentInfoInput } from "@/app/teacher/actions"
  * «Ma'lumotlar» on the teacher's student page: the details list, and ✏️ to edit name, phones,
  * birth year and login in place.
  */
-export function StudentInfoEditor({ studentId, details, initial }: { studentId: string; details: [string, string][]; initial: StudentInfoInput }) {
+export function StudentInfoEditor({
+  studentId,
+  details,
+  initial,
+  startEditing = false,
+}: {
+  studentId: string;
+  details: [string, string][];
+  initial: StudentInfoInput;
+  /** Opened from the ⋮ menu («Ma'lumotlarini tahrirlash»): start with the form open and in view. */
+  startEditing?: boolean;
+}) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (startEditing) formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [startEditing]);
   const [v, setV] = useState<StudentInfoInput>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -58,6 +73,7 @@ export function StudentInfoEditor({ studentId, details, initial }: { studentId: 
 
   return (
     <form
+      ref={formRef}
       className="space-y-3 p-5"
       onSubmit={(e) => {
         e.preventDefault();

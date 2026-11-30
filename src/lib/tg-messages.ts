@@ -204,3 +204,20 @@ export function monthStarText(fullName: string, month: string, points: number, g
       SIGN,
   };
 }
+
+/** XP given by the teacher by hand (activity, a project, a contest). */
+export function xpGiftText(fullName: string, xp: number, why: string, s?: ChildStats): TgText {
+  const before = s ? getLevel(Math.max(0, s.xp - xp)) : null;
+  const levelUp = Boolean(s && before && s.level.level > before.level);
+  return {
+    sticker: levelUp || xp >= 50 ? "proud" : undefined,
+    text:
+      `⚡ <b>+${xp} XP!</b> Ustozdan ${first(fullName)}ga` +
+      (why ? `\n💬 ${escapeTg(why)}` : "") +
+      (s
+        ? levelUp
+          ? `\n\n🎉 <b>YANGI DARAJA: ${s.level.level}</b> · «${escapeTg(s.level.name)}»`
+          : `\n${bar(s.level.progress)} ${s.level.level + 1}-darajagacha <b>${s.level.needed - s.level.current}</b> XP`
+        : ""),
+  };
+}
