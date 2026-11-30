@@ -759,3 +759,52 @@ export async function resetStudentAvatar(studentId: string) {
   await db().from("users").update({ avatar: "🙂" }).eq("id", studentId);
   revalidatePath("/", "layout");
 }
+
+export type StudentInfoInput = {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  parent_phone: string;
+  birth_year: string;
+  username: string;
+};
+
+/**
+ * The teacher edits a student's details on the student page: name, phones, birth year and login.
+ * Same rules as adding a student; the login must stay unique (the student logs in with it).
+ */
+export async function updateStudentInfo(studentId: string, input: StudentInfoInput): Promise<{ error?: string; ok?: boolean }> {
+  const teacher = await requireTeacher();
+  await ownStudent(teacher.id, studentId);
+  const first = String(input.first_name ?? "").trim().replace(/\s+/g, " ");
+  const last = String(input.last_name ?? "").trim().replace(/\s+/g, " ");
+  if (!first || !last) return { error: "Ism va familiyani kiriting." };
+  if (first.length > 40 || last.length > 40) return { error: "Ism yoki familiya juda uzun." };
+  const phone = normalizePhone(String(input.phone ?? ""));
+  const parentPhone = normalizePhone(String(input.parent_phone ?? ""));
+  if (phone === false || parentPhone === false) return { error: "Telefon raqami 9 ta raqamdan iborat bo'lsin: 90 123 45 67" };
+  if (!phone && !parentPhone) return { error: "Kamida bitta telefon raqami kerak: o'quvchining o'zi yoki ota-onasiniki." };
+
+  let birthYear: number | null = null;
+  const by = String(input.birth_year ?? "").trim();
+  if (by) {
+    birthYear = Number(by);
+    const now = new Date().getFullYear();
+    if (!Number.isInteger(birthYear) || birthYear < now - 80 || birthYear > now - 4) return { error: `Tug'ilgan yilni ${now - 80}–${now - 4} oralig'ida yozing.` };
+  }
+
+  const username = String(input.username ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return { error: "Login 3–32 belgi: kichik lotin harflari, raqam, «-», «.» yoki «_»." };
+  const { data: same } = await db().from("users").select("id").eq("username", username).neq("id", studentId).maybeSingle();
+  if (same) return { error: "Bu login boshqa foydalanuvchida bor, boshqasini yozing." };
+
+  const { error } = await db()
+    .from("users")
+    .update({ full_name: `${first} ${last}`, phone, parent_phone: parentPhone, birth_year: birthYear, username })
+    .eq("id", studentId);
+  if (error) return { error: error.code === "23505" ? "Bu login band." : "Saqlab bo'lmadi: " + error.message };
+  revalidatePath(`/teacher/students/${studentId}`);
+  revalidatePath("/teacher/students");
+  revalidatePath("/teacher/groups", "layout");
+  return { ok: true };
+}

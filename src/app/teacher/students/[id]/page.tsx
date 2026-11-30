@@ -22,7 +22,10 @@ import { getTeacherClasses } from "@/lib/queries";
 import { attendanceRate, formatDateTime, formatShortDate } from "@/lib/schedule";
 import { decryptPassword } from "@/lib/session";
 import { StudentCredentials } from "@/components/teacher/StudentCard";
+import { StudentInfoEditor } from "@/components/teacher/StudentInfoEditor";
+import { phoneLogin } from "@/lib/credentials";
 import { StudentMenu } from "@/components/teacher/StudentMenu";
+import { Avatar } from "@/components/Avatar";
 
 const STATUS: Record<StudentStatus, { label: string; cls: string }> = {
   active: { label: "Faol", cls: "badge-green" },
@@ -149,7 +152,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
       {/* Header */}
       <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-primary-soft text-5xl">{student.avatar}</span>
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-primary-soft text-5xl"><Avatar value={student.avatar} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-2xl font-bold text-zinc-900 sm:text-[28px]">{student.full_name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
@@ -169,7 +172,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         />
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      {/* minmax(0,1fr) on phones too: an implicit column grows to its longest word (the Telegram link) and pushes the page sideways. */}
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="space-y-4">
           <Section icon={<KeyRound size={17} className="text-primary-text" />} title="Kirish ma'lumotlari">
             <div className="p-5">
@@ -199,14 +203,18 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           </Section>
 
           <Section icon={<UserRound size={17} className="text-primary-text" />} title="Ma'lumotlar">
-            <dl className="divide-y divide-zinc-100 px-5 text-[15px]">
-              {details.map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-zinc-500">{label}</dt>
-                  <dd className="text-right font-medium text-zinc-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <StudentInfoEditor
+              studentId={student.id}
+              details={details}
+              initial={{
+                first_name: student.full_name.split(" ")[0] ?? "",
+                last_name: student.full_name.split(" ").slice(1).join(" "),
+                phone: student.phone ? phoneLogin(student.phone) : "",
+                parent_phone: student.parent_phone ? phoneLogin(student.parent_phone) : "",
+                birth_year: student.birth_year ? String(student.birth_year) : "",
+                username: student.username,
+              }}
+            />
           </Section>
 
           {group.monthly_fee > 0 && entry && (
