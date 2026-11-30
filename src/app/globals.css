@@ -46,10 +46,32 @@ body {
     @apply rounded-2xl border border-zinc-200 bg-surface shadow-card;
   }
   .input {
-    @apply h-10 w-full rounded-xl border border-zinc-300 bg-surface px-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-primary focus:ring-4 focus:ring-primary-ring/60;
+    /* 16px on phones: smaller text makes iPhone zoom the whole page when the field is tapped. */
+    @apply h-11 w-full rounded-xl border border-zinc-300 bg-surface px-3 text-base outline-none transition placeholder:text-zinc-400 focus:border-primary focus:ring-4 focus:ring-primary-ring/60 sm:h-10 sm:text-sm;
   }
   textarea.input {
     @apply h-auto py-2.5;
+  }
+  /* A small text link with a finger-sized invisible hit area (44px tall) that doesn't change the layout. */
+  .tap-area {
+    position: relative;
+  }
+  .tap-area::after {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+  }
+  /* Phones: any small-text field still gets 16px, so iPhone doesn't zoom in when it is tapped. */
+  @media (max-width: 639px) {
+    input.text-sm,
+    input.text-xs,
+    textarea.text-sm,
+    textarea.text-xs,
+    select.text-sm,
+    select.text-xs,
+    select.input {
+      font-size: 16px;
+    }
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-zinc-900;
@@ -309,6 +331,34 @@ html[data-wallpaper="gg"] body::before,
     animation: zk-icon-bounce 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
 
+  /* Every button gives a little squish under the finger. */
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.97);
+  }
+  .choice {
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .choice:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+  /* A right answer glows green once. */
+  .choice-correct {
+    animation: zk-correct 0.6s ease-out;
+  }
+
+  /* Lesson steps slide in from the right; the answer bar slides up from the bottom. */
+  .zk-step-in {
+    animation: zk-step-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .zk-slide-up {
+    animation: zk-slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* «Next lesson» marker on a course map breathes. */
+  .zk-pulse {
+    animation: zk-pulse 2s ease-out infinite;
+  }
+
   /* The hero glow drifts slowly. */
   .hero::after {
     content: "";
@@ -320,6 +370,23 @@ html[data-wallpaper="gg"] body::before,
   }
 }
 
+/* Cards further down the page rise in as they scroll into view (Chrome/Edge/Android; others just show them). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .grid > .card:nth-child(n + 4),
+    .zk-reveal {
+      animation: zk-rise linear both;
+      animation-delay: 0s;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes zk-correct { 0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55); } 100% { box-shadow: 0 0 0 14px rgb(16 185 129 / 0); } }
+@keyframes zk-step-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes zk-slide-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes zk-pulse { 0% { box-shadow: 0 0 0 0 rgb(255 106 19 / 0.45); } 70%, 100% { box-shadow: 0 0 0 14px rgb(255 106 19 / 0); } }
 @keyframes zk-page-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes zk-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes zk-icon-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 60% { transform: rotate(10deg); } }
@@ -675,3 +742,7 @@ html[data-wallpaper="p-diamond"] body::before,
     radial-gradient(1.5px 1.5px at 20px 20px, #e0f2fe, transparent) 0 0 / 56px 56px,
     linear-gradient(160deg, #0c1a2e, #160d2e);
 }
+
+/* Finance chart (Xarajatlar): categorical slots 1–2, validated for light and dark surfaces. */
+.fin-viz { --fin-income: #257de0; --fin-spent: #f47230; }
+.dark .fin-viz, :root[data-theme="dark"] .fin-viz { --fin-income: #338ced; --fin-spent: #e76624; }

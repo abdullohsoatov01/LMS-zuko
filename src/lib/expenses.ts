@@ -6,19 +6,8 @@ import { db } from "./db";
  */
 const BUCKET = "finance";
 
-export const EXPENSE_CATEGORIES = [
-  { id: "rent", label: "Ijara", emoji: "🏢" },
-  { id: "salary", label: "Ish haqi", emoji: "👩‍🏫" },
-  { id: "utilities", label: "Kommunal", emoji: "💡" },
-  { id: "internet", label: "Internet va aloqa", emoji: "🌐" },
-  { id: "ads", label: "Reklama", emoji: "📣" },
-  { id: "equipment", label: "Jihozlar", emoji: "💻" },
-  { id: "prizes", label: "Sovg'alar (do'kon)", emoji: "🎁" },
-  { id: "other", label: "Boshqa", emoji: "📦" },
-] as const;
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]["id"];
-
-export type Expense = { id: string; date: string; category: ExpenseCategory; amount: number; note: string; createdAt: string };
+export { EXPENSE_CATEGORIES, prevMonthOf, type Expense, type ExpenseCategory } from "./expense-categories";
+import { prevMonthOf, type Expense } from "./expense-categories";
 
 const path = (teacherId: string, month: string) => `expenses/${teacherId}/${month}.json`;
 
@@ -47,4 +36,11 @@ export async function saveExpenses(teacherId: string, month: string, list: Expen
     .storage.from(BUCKET)
     .upload(path(teacherId, month), new Blob([JSON.stringify(list)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
   if (error) throw new Error(error.message);
+}
+
+/** Last month's recurring expenses that aren't in this month yet (a copy stays recurring, so the chain goes on). */
+export async function pendingRecurring(teacherId: string, month: string, current?: Expense[]) {
+  const [prev, now] = await Promise.all([getExpenses(teacherId, prevMonthOf(month)), current ? Promise.resolve(current) : getExpenses(teacherId, month)]);
+  const copied = new Set(now.map((e) => e.fromId).filter(Boolean));
+  return prev.filter((e) => e.recurring && !copied.has(e.id));
 }
