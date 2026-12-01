@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { notFound } from "next/navigation";
 import { TelegramInit } from "./TelegramInit";
+import { PayByCard } from "./PayByCard";
+import { paymentCard } from "@/lib/payment-card";
 import { BookOpen, CalendarCheck, CreditCard, Send, ShieldCheck } from "lucide-react";
 import { getLedgers } from "@/lib/billing";
 import { getCourses } from "@/lib/courses";
@@ -22,8 +24,11 @@ import { telegramBotUsername } from "@/lib/telegram";
 import { METHOD_LABEL, formatMonth, formatSum } from "@/lib/payments";
 import { attendanceRate, formatDays, formatShortDate, nextSession, timeRange } from "@/lib/schedule";
 import { Mascot } from "@/components/Mascot";
+import { Avatar } from "@/components/Avatar";
+import { Portfolio } from "@/components/Portfolio";
+import { shownPortfolio } from "@/lib/portfolio";
 
-export const metadata: Metadata = { title: "Ota-ona kabineti — Zukko", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Ota-ona kabineti — Zuko", robots: { index: false, follow: false } };
 
 type Attendance = AttendanceRow & { homework?: "done" | "partial" | "none" | null };
 
@@ -83,6 +88,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
     getCourses(),
     telegramBotUsername(),
   ]);
+  const portfolio = await shownPortfolio(child.id);
   const group = groupData as ClassRow | null;
   const attendance = (attData ?? []) as Attendance[];
   const grades = (gradeData ?? []) as GradeRow[];
@@ -111,6 +117,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
 
   const ledger = group ? (await getLedgers([child], [group])).get(child.id) : undefined;
   const balance = ledger?.ledger.balance ?? 0;
+  const card = paymentCard();
   const homeworkDone = attendance.filter((a) => a.homework === "done").length;
 
   return (
@@ -121,7 +128,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
         {/* Header */}
         <header className="hero relative overflow-hidden p-4 sm:p-5">
           <div className="relative flex items-center gap-3">
-            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-3xl">{child.avatar}</span>
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-3xl"><Avatar value={child.avatar} /></span>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-bold uppercase tracking-wide text-[#ffcfa8]">Ota-ona kabineti</div>
               <h1 className="truncate font-display text-xl font-bold leading-tight sm:text-2xl">{child.full_name}</h1>
@@ -174,6 +181,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
                   Oylik to'lov: <b>{formatSum(ledger.ledger.months.at(-1)?.charge ?? group.monthly_fee)}</b>
                 </div>
               </div>
+              {card && <PayByCard number={card.number} digits={card.digits} holder={card.holder} bot={bot} />}
               {ledger.payments.length > 0 && (
                 <ul className="mt-3 space-y-1.5">
                   {ledger.payments.slice(0, 5).map((p) => (
@@ -238,7 +246,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
         >
           {course ? (
             taught.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-zinc-500">Hali birorta mavzu o'tilmagan. Birinchi darsdan keyin testlar shu yerda chiqadi.</p>
+              <p className="px-4 pb-4 text-sm text-zinc-500">Hali mavzu o'tilmagan.</p>
             ) : (
               <>
                 <div className="px-4 pb-2">
@@ -287,8 +295,7 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
         {/* Mice explained */}
         <Section icon={<span className="text-base">🐭</span>} title="Sichqonlar" aside={<b className="text-[15px] text-zinc-900">{fmt(mice)}</b>}>
           <p className="px-4 pb-3 text-[13px] leading-relaxed text-zinc-600">
-            Sichqon — Zukko'ning <b>rag'bat tangasi</b>. Farzandingiz uni darsga kelgani ✅, uyga vazifani bajargani 🏠 va faolligi ⭐
-            uchun oladi, yig'ib markaz do'konidan <b>sovg'aga</b> almashtiradi 🎁
+            Darsga kelgani ✅, vazifa 🏠 va faollik ⭐ uchun beriladi — <b>sovg'aga</b> almashtiriladi 🎁
           </p>
           {miceEvents.length > 0 && (
             <ul className="divide-y divide-zinc-100 border-t border-zinc-100">
@@ -319,6 +326,13 @@ export default async function ParentCabinet({ params }: { params: Promise<{ toke
             </ul>
           </Section>
         )}
+
+        <div id="portfolio" className="scroll-mt-4">
+          <h2 className="mb-2 px-1 font-display text-lg font-bold text-zinc-900">
+            🎨 Portfolio <span className="text-sm font-semibold text-zinc-400">{portfolio.length}</span>
+          </h2>
+          <Portfolio items={portfolio} />
+        </div>
 
         {group && (
           <p className="px-1 text-center text-[12px] text-zinc-400">

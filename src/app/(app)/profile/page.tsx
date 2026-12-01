@@ -30,6 +30,8 @@ import { spendableXp } from "@/lib/xp-exchange";
 import { getEconomy } from "@/lib/economy";
 import { GradePill, ProgressBar, XpBar } from "@/components/Widgets";
 import { Avatar } from "@/components/Avatar";
+import { Portfolio } from "@/components/Portfolio";
+import { shownPortfolio } from "@/lib/portfolio";
 
 const MARK = {
   present: { cls: "bg-emerald-500", label: "Keldi" },
@@ -64,12 +66,13 @@ async function getExtras(userId: string, classId: string | null) {
 export default async function ProfilePage() {
   const econ = await getEconomy();
   const user = await requireUser();
-  const [progress, badgeRows, attendance, courses, extra] = await Promise.all([
+  const [progress, badgeRows, attendance, courses, extra, portfolio] = await Promise.all([
     getProgress(user.id),
     getBadgeIds(user.id),
     getAttendance(user.id),
     getCourses(),
     getExtras(user.id, user.class_id),
+    user.role === "student" ? shownPortfolio(user.id) : Promise.resolve([]),
   ]);
   const level = getLevel(user.xp);
   const rate = attendanceRate(attendance);
@@ -188,7 +191,7 @@ export default async function ProfilePage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <Link href={`/courses/${course.id}`} className="truncate font-medium text-zinc-900 hover:text-primary-text">
+                        <Link href={`/courses/${course.id}`} className="tap-area truncate font-medium text-zinc-900 hover:text-primary-text">
                           {course.title}
                         </Link>
                         <span className="shrink-0 text-sm text-zinc-500">
@@ -274,6 +277,18 @@ export default async function ProfilePage() {
           </section>
         </div>
       </div>
+
+      {/* ── Portfolio ── */}
+      {isStudent && (
+        <section id="portfolio" className="mt-4 scroll-mt-20">
+          <div className="mb-3 flex items-baseline gap-2">
+            <h2 className="font-display text-xl font-bold text-zinc-900">🎨 Portfolio</h2>
+            <span className="badge badge-gray">{portfolio.length}</span>
+            <span className="ml-auto hidden text-xs text-zinc-500 sm:inline">Ota-onangiz Telegramda ko'radi</span>
+          </div>
+          <Portfolio items={portfolio} editable />
+        </section>
+      )}
 
       {/* ── Badges ── */}
       <section className="card mt-4 p-5">

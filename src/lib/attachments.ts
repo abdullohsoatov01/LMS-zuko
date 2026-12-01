@@ -69,7 +69,7 @@ export function kindOf(mime: string): AttachmentKind | null {
 export type MediaUpload = { signedUrl?: string; path?: string; kind?: AttachmentKind; error?: string };
 
 /** A one-time upload URL for a file going into `scope/` (chat or ann). */
-export async function createMediaUpload(scope: "chat" | "ann", mime: string, size: number): Promise<MediaUpload> {
+export async function createMediaUpload(scope: "chat" | "ann" | "portfolio", mime: string, size: number): Promise<MediaUpload> {
   const base = mime.split(";")[0];
   if (!EXT[base]) return { error: "Bu fayl turi qo'llab-quvvatlanmaydi (rasm, video yoki audio yuboring)." };
   if (size > MAX_MEDIA_MB * 1024 * 1024) return { error: `Fayl ${MAX_MEDIA_MB} MB dan katta bo'lmasin.` };
@@ -81,7 +81,7 @@ export async function createMediaUpload(scope: "chat" | "ann", mime: string, siz
 }
 
 /** Uploaded file paths a body may reference (stickers aside). */
-export function isOwnMediaPath(ref: string, scope: "chat" | "ann") {
+export function isOwnMediaPath(ref: string, scope: "chat" | "ann" | "portfolio") {
   return new RegExp(`^${scope}/[0-9a-f-]{36}\\.[a-z0-9]{2,5}$`).test(ref);
 }
 

@@ -1,4 +1,5 @@
 import { getLedgers } from "./billing";
+import { avatarEmoji } from "@/components/Avatar";
 import { getCourses } from "./courses";
 import { db, USER_COLUMNS, type AttendanceRow, type ClassRow, type ClassSessionRow, type GradeRow, type ProgressRow, type User } from "./db";
 import { getLevel } from "./gamification";
@@ -151,7 +152,7 @@ export async function miceText(child: Child) {
   return (
     head(child, "🐭", "Sichqonlar") +
     `Hozir: <b>${miceCount(mice)} ta 🐭</b>\n\n` +
-    `<b>Sichqon nima?</b> Zukko'ning rag'bat tangasi. Farzandingiz uni:\n` +
+    `<b>Sichqon nima?</b> Zuko'ning rag'bat tangasi. Farzandingiz uni:\n` +
     `✅ darsga kelgani uchun\n🏠 uyga vazifani bajargani uchun\n⭐ darsdagi faolligi uchun oladi.\n` +
     `Yig'ilgan sichqonlar markaz do'konida sovg'aga almashtiriladi 🎁` +
     (list ? `\n\n<b>Oxirgi o'zgarishlar:</b>\n${list}` : "")
@@ -172,6 +173,89 @@ export async function scheduleText(child: Child) {
   );
 }
 
+const DIV = "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈";
+
+/**
+ * The one report a parent asks for: attendance, topic tests, grades, mice and the next lesson,
+ * each a short block with a bold heading, separated by thin lines.
+ */
+export async function reportText(child: Child) {
+  const [group, courses, { data: attData }, { data: progData }, { data: gradeData }, { data: me }] = await Promise.all([
+    groupOf(child),
+    getCourses(),
+    db().from("attendance").select("*").eq("user_id", child.id).order("date", { ascending: false }),
+    db().from("lesson_progress").select("*").eq("user_id", child.id).order("completed_at", { ascending: false }),
+    db().from("grades").select("*").eq("user_id", child.id).order("date", { ascending: false }).limit(6),
+    db().from("users").select("mice").eq("id", child.id).maybeSingle(),
+  ]);
+  const att = (attData ?? []) as AttendanceRow[];
+  const progress = (progData ?? []) as ProgressRow[];
+  const grades = (gradeData ?? []) as GradeRow[];
+  const level = getLevel(child.xp);
+  const parts: string[] = [];
+
+  // Header
+  parts.push(
+    `📊 <b>HISOBOT</b>\n${avatarEmoji(child.avatar)} <b>${escapeTg(child.full_name)}</b>` +
+      (group ? `\n👥 ${escapeTg(group.name)}${timeRange(group) ? ` · ${timeRange(group)}` : ""}` : "") +
+      `\n🏅 ${level.level}-daraja · ${child.xp} XP`,
+  );
+
+  // Attendance
+  const rate = attendanceRate(att);
+  if (rate) {
+    const late = att.filter((r) => r.status === "late").length;
+    const absent = att.filter((r) => r.status === "absent").length;
+    const last = att.slice(0, 5).map((r) => `${MARK[r.status]} ${formatShortDate(r.date)}`).join("  ");
+    parts.push(
+      `📅 <b>Davomat — ${rate.percent}%</b>\n${bar(rate.percent / 100)}\n` +
+        `${rate.total} darsdan <b>${rate.attended}</b> tasiga keldi` +
+        (late || absent ? ` (${[late && `${late} kechikdi`, absent && `${absent} kelmadi`].filter(Boolean).join(", ")})` : "") +
+        `\n${last}`,
+    );
+  } else parts.push("📅 <b>Davomat</b>\nHali belgilanmagan.");
+
+  // Topic tests
+  const course = group?.course_id ? courses.find((c) => c.id === group.course_id) : undefined;
+  if (course) {
+    const { data: sessData } = await db().from("class_sessions").select("lesson_id, finished_at").eq("class_id", group!.id);
+    const sessions = (sessData ?? []) as Pick<ClassSessionRow, "lesson_id" | "finished_at">[];
+    const taught = course.lessons.filter((l) => sessions.some((s) => s.lesson_id === l.id && s.finished_at));
+    const done = (id: string) => progress.some((p) => p.course_id === course.id && p.lesson_id === id);
+    const solved = taught.filter((l) => done(l.id));
+    const missing = taught.filter((l) => !done(l.id));
+    const recent = progress.filter((p) => p.course_id === course.id).slice(0, 3);
+    let t = `📝 <b>Testlar — ${solved.length} / ${taught.length}</b>\n${bar(taught.length ? solved.length / taught.length : 0)}`;
+    if (recent.length)
+      t +=
+        "\n" +
+        recent
+          .map((p) => {
+            const i = course.lessons.findIndex((l) => l.id === p.lesson_id);
+            const mark = p.score === p.max_score ? "🌟" : p.score / (p.max_score || 1) >= 0.7 ? "👍" : "📌";
+            return `${mark} ${escapeTg(course.lessons[i]?.title ?? "Mavzu")} — <b>${p.score}/${p.max_score}</b>`;
+          })
+          .join("\n");
+    if (missing.length) t += `\n⚠️ Yechilmagan: <b>${missing.length} ta</b> — uyda saytdan yechsa bo'ladi`;
+    parts.push(t);
+  } else if (progress.length) parts.push(`📝 <b>Testlar</b>\nYechilgan: <b>${progress.length}</b> ta`);
+
+  // Grades
+  if (grades.length) {
+    const dot = (g: number) => (g >= 5 ? "🟢" : g === 4 ? "🔵" : g === 3 ? "🟡" : "🔴");
+    parts.push(`⭐ <b>Baholar — o'rtacha ${average(grades)}</b>\n` + grades.map((g) => `${dot(g.grade)}${g.grade}`).join("  "));
+  }
+
+  // Mice
+  parts.push(`🐭 <b>Sichqonlar — ${miceCount((me?.mice as number | undefined) ?? 0)} ta</b>\n<i>Darsga kelgani, vazifa va faollik uchun beriladi, do'konda sovg'aga almashadi 🎁</i>`);
+
+  // Next lesson
+  const next = group ? nextSession(group) : null;
+  if (next) parts.push(`🗓 <b>Keyingi dars:</b> ${next.label}${next.live ? " — hozir ketmoqda" : ""}`);
+
+  return parts.join(`\n${DIV}\n`);
+}
+
 /** A short card about the child: the first thing a parent sees after linking. */
 export async function summaryText(child: Child) {
   const [group, { data: att }, { data: me }] = await Promise.all([
@@ -182,12 +266,12 @@ export async function summaryText(child: Child) {
   const rate = attendanceRate((att ?? []) as AttendanceRow[]);
   const level = getLevel(child.xp);
   return (
-    `${child.avatar} <b>${escapeTg(child.full_name)}</b>\n` +
+    `${avatarEmoji(child.avatar)} <b>${escapeTg(child.full_name)}</b>\n` +
     (group ? `👥 ${escapeTg(group.name)}${timeRange(group) ? ` · ${timeRange(group)}` : ""}\n` : "") +
     `🏅 ${level.level}-daraja (${escapeTg(level.name)}) · ${child.xp} XP\n` +
     `📅 Davomat: ${rate ? `${rate.percent}%` : "—"}\n` +
     `🐭 Sichqonlar: <b>${miceCount((me?.mice as number | undefined) ?? 0)} ta</b>\n` +
-    `<i>Sichqon — Zukko'ning rag'bat tangasi: darsga kelgani, uyga vazifani bajargani va faolligi uchun beriladi. ` +
+    `<i>Sichqon — Zuko'ning rag'bat tangasi: darsga kelgani, uyga vazifani bajargani va faolligi uchun beriladi. ` +
     `Farzandingiz ularni yig'ib, markaz do'konidan sovg'aga almashtiradi 🎁</i>`
   );
 }

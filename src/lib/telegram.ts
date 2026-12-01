@@ -58,18 +58,13 @@ export const BOT_DESCRIPTION =
   "🏠 uyga vazifa va 📝 test natijalari\n" +
   "🐭 rag'bat sichqonlari va 🎁 sovg'alari\n" +
   "💳 to'lovlar, karta orqali to'lash va eslatmalar\n" +
-  "📊 shaxsiy kabinet — shu yerning o'zida\n\n" +
+  "🎨 portfolio — farzandingiz qilgan ishlari\n\n" +
   "Boshlash uchun «Start» ni bosing 👇";
 
 export const BOT_COMMANDS = [
-  { command: "kabinet", description: "📊 Farzandim kabineti" },
-  { command: "davomat", description: "📅 Davomat" },
-  { command: "baholar", description: "⭐ Baholar" },
-  { command: "testlar", description: "📝 Mavzu testlari" },
-  { command: "tolov", description: "💳 To'lov va qarz" },
-  { command: "sichqon", description: "🐭 Sichqonlar" },
-  { command: "jadval", description: "🗓 Dars jadvali" },
-  { command: "farzandlar", description: "👨‍👩‍👧 Ulangan farzandlarim" },
+  { command: "hisobot", description: "📊 Hisobot: davomat, testlar, baholar" },
+  { command: "tolov", description: "💳 To'lov va karta" },
+  { command: "portfolio", description: "🎨 Farzandim ishlari" },
   { command: "yordam", description: "❓ Yordam" },
   { command: "stop", description: "🔕 Xabarlarni o'chirish" },
 ];

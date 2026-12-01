@@ -2,17 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { normalizePhone } from "@/lib/credentials";
 import { db } from "@/lib/db";
 import { cabinetButton, escapeTg, siteBase, stickerFor, telegramApi, type Mood } from "@/lib/notify";
-import {
-  attendanceText,
-  childrenOfChat,
-  gradesText,
-  miceText,
-  paymentText,
-  scheduleText,
-  summaryText,
-  testsText,
-  type Child,
-} from "@/lib/parent-info";
+import { childrenOfChat, paymentText, reportText, type Child } from "@/lib/parent-info";
+import { PORTFOLIO_KINDS, isImageUrl, shownPortfolio, type ShownPortfolioItem } from "@/lib/portfolio";
+import { formatShortDate } from "@/lib/schedule";
+import { paymentCard } from "@/lib/payment-card";
+import { saveReceipt } from "@/lib/receipts";
 import { webhookSecret } from "@/lib/telegram";
 
 type TgUser = { id: number; first_name?: string };
@@ -20,27 +14,100 @@ type TgMessage = {
   chat: { id: number; type: string };
   from?: TgUser;
   text?: string;
+  caption?: string;
   contact?: { phone_number: string; user_id?: number };
+  photo?: { file_id: string; file_size?: number; width: number }[];
+  /** Sent by the Mini App (tg.sendData) when it was opened from an old reply-keyboard button. */
+  web_app_data?: { data: string; button_text?: string };
+  document?: { file_id: string; mime_type?: string; file_size?: number };
 };
+
+/** "Pay by card" message: the card (tap to copy), how to pay, and the receipt button. */
+async function sendPaymentCard(chatId: number) {
+  const card = paymentCard();
+  if (!card) return;
+  await send(
+    chatId,
+    "💳 <b>Karta orqali to'lash</b>\n━━━━━━━━━━━━━━━\n" +
+      `<code>${card.number}</code>\n` +
+      (card.holder ? `👤 ${escapeTg(card.holder)}\n` : "") +
+      "\n1️⃣ Click, Payme yoki bank ilovasidan shu kartaga o'tkazing\n" +
+      "2️⃣ «🧾 Chek yuborish» ni bosing va to'lov chekining <b>rasmini</b> yuboring\n" +
+      "3️⃣ Ustoz tasdiqlaydi — sizga «To'lov qabul qilindi» xabari keladi ✅\n\n" +
+      "<i>Karta raqamini bossangiz, nusxalanadi.</i>",
+    {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "📋 Karta raqamini nusxalash", copy_text: { text: card.digits } }],
+          [{ text: "🧾 Chek yuborish", callback_data: "receipt" }],
+        ],
+      },
+    },
+  );
+}
+
+/** Downloads a Telegram file (photo or document) by its file_id. */
+async function downloadFile(fileId: string) {
+  const info = await telegramApi("getFile", { file_id: fileId });
+  const path = (info?.result as { file_path?: string } | undefined)?.file_path;
+  if (!path) return null;
+  const res = await fetch(`https://api.telegram.org/file/bot${process.env.TELEGRAM_BOT_TOKEN}/${path}`);
+  if (!res.ok) return null;
+  const ext = (path.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+  return { data: await res.arrayBuffer(), ext, type: res.headers.get("content-type") ?? "image/jpeg" };
+}
+
+/** A photo or image/PDF document from a linked parent is a payment receipt for the teacher to confirm. */
+async function handleReceipt(msg: TgMessage) {
+  const chatId = msg.chat.id;
+  const children = await childrenOfChat(chatId);
+  if (children.length === 0) return notLinked(chatId);
+  const fileId = msg.photo?.length
+    ? [...msg.photo].sort((a, b) => b.width - a.width)[0].file_id
+    : msg.document && /^(image\/|application\/pdf)/.test(msg.document.mime_type ?? "")
+      ? msg.document.file_id
+      : null;
+  if (!fileId) {
+    await send(chatId, "Chekni <b>rasm</b> (skrinshot) yoki PDF ko'rinishida yuboring, iltimos 🙏");
+    return;
+  }
+  const file = await downloadFile(fileId);
+  if (!file) {
+    await send(chatId, "Rasmni yuklab bo'lmadi 😔 Iltimos, qaytadan yuboring.");
+    return;
+  }
+  await saveReceipt(
+    {
+      chatId,
+      students: children.map((c) => ({ id: c.id, name: c.full_name, classId: c.class_id })),
+      caption: (msg.caption ?? "").slice(0, 300),
+      ext: file.ext,
+    },
+    file.data,
+    file.type,
+  );
+  await sendSticker(chatId, "money");
+  await send(
+    chatId,
+    "🧾 <b>Chek qabul qilindi!</b> Rahmat 🙏\n\n" +
+      `${children.map((c) => `<b>${escapeTg(c.full_name)}</b>`).join(", ")} uchun to'lov ustozga yuborildi. ` +
+      "Kartaga tushganini tekshirib tasdiqlaganidan keyin sizga «To'lov qabul qilindi» xabari keladi.",
+  );
+}
 type TgCallback = { id: string; from: TgUser; data?: string; message?: { chat: { id: number; type: string } } };
 
-/** Topics a parent can ask about: command, keyboard label, and the text builder. */
-const TOPICS = {
-  davomat: { label: "📅 Davomat", build: attendanceText },
-  baholar: { label: "⭐ Baholar", build: gradesText },
-  testlar: { label: "📝 Testlar", build: testsText },
-  tolov: { label: "💳 To'lov", build: paymentText },
-  sichqon: { label: "🐭 Sichqonlar", build: miceText },
-  jadval: { label: "🗓 Jadval", build: scheduleText },
-} satisfies Record<string, { label: string; build: (c: Child) => Promise<string> }>;
-type Topic = keyof typeof TOPICS;
+/** The bot has four sections: one report, payment, the portfolio and help. */
+const LABELS = {
+  hisobot: "📊 Hisobot",
+  tolov: "💳 To'lov",
+  portfolio: "🎨 Portfolio",
+  yordam: "❓ Yordam",
+} as const;
+type Action = keyof typeof LABELS | "stop";
 
-const HELP_LABEL = "❓ Yordam";
-const CABINET_LABEL = "📊 Kabinet";
-
-function siteUrl(req: NextRequest) {
-  return siteBase() || `https://${req.headers.get("host")}`;
-}
+/** Old buttons and commands (still on some parents' screens) all lead to the report. */
+const OLD_TO_REPORT = new Set(["davomat", "baholar", "testlar", "sichqon", "jadval", "kabinet", "farzandlar", "start_report"]);
+const OLD_LABELS = new Set(["📅 Davomat", "⭐ Baholar", "📝 Testlar", "🐭 Sichqonlar", "🗓 Jadval", "📊 Kabinet"]);
 
 async function send(chatId: number, text: string, extra: Record<string, unknown> = {}) {
   const r = await telegramApi("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...extra });
@@ -53,14 +120,12 @@ async function sendSticker(chatId: number, mood: Mood) {
   if (sticker) await telegramApi("sendSticker", { chat_id: chatId, sticker });
 }
 
-/** The keyboard under the message field once a child is linked. */
-function mainKeyboard(base: string) {
+/** The keyboard under the message field once a child is linked: 2 × 2 buttons. */
+function mainKeyboard() {
   return {
     keyboard: [
-      [{ text: CABINET_LABEL, web_app: { url: `${base}/tg` } }],
-      [{ text: TOPICS.davomat.label }, { text: TOPICS.baholar.label }, { text: TOPICS.testlar.label }],
-      [{ text: TOPICS.tolov.label }, { text: TOPICS.sichqon.label }, { text: TOPICS.jadval.label }],
-      [{ text: HELP_LABEL }],
+      [{ text: LABELS.hisobot }, { text: LABELS.tolov }],
+      [{ text: LABELS.portfolio }, { text: LABELS.yordam }],
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -74,41 +139,85 @@ const SHARE_KEYBOARD = {
   one_time_keyboard: true,
 };
 
-/** Inline shortcuts under a child's card. */
-function topicButtons() {
-  return {
-    inline_keyboard: [
-      [
-        { text: TOPICS.davomat.label, callback_data: "t:davomat" },
-        { text: TOPICS.baholar.label, callback_data: "t:baholar" },
-        { text: TOPICS.testlar.label, callback_data: "t:testlar" },
-      ],
-      [
-        { text: TOPICS.tolov.label, callback_data: "t:tolov" },
-        { text: TOPICS.sichqon.label, callback_data: "t:sichqon" },
-        { text: TOPICS.jadval.label, callback_data: "t:jadval" },
-      ],
-    ],
-  };
+const HELP_TEXT =
+  "❓ <b>YORDAM</b>\n" +
+  "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n" +
+  "📊 <b>Hisobot</b> — davomat, testlar, baholar, sichqonlar va keyingi dars, hammasi bitta xabarda\n\n" +
+  "💳 <b>To'lov</b> — qarz, oxirgi to'lovlar va karta raqami. To'lagach, chek rasmini shu yerga yuboring 🧾\n\n" +
+  "🎨 <b>Portfolio</b> — farzandingiz joylagan ishlar: rasmlar, saytlar, o'yinlar, videolar\n" +
+  "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n" +
+  "🔔 <b>O'zim yozaman:</b>\n" +
+  "❌ darsga kelmasa · ⏱ kechiksa\n" +
+  "📝 test natijasi · 🏠 uyga vazifa\n" +
+  "🎨 portfolioga yangi ish · 💳 to'lov\n" +
+  "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n" +
+  "➕ Yana farzand ulash — ustoz bergan havolani bosing\n" +
+  "🔕 Xabarlarni o'chirish — /stop";
+
+/** Under the report: the full cabinet inside Telegram. */
+function reportButtons(child: Child, many: boolean) {
+  const cabinet = cabinetButton(child.parent_token, many ? child.full_name : undefined);
+  return cabinet ? { reply_markup: { inline_keyboard: [[{ ...cabinet.inline_keyboard[0][0], text: many ? `📱 ${child.full_name}: batafsil` : "📱 Batafsil kabinet" }]] } } : {};
 }
 
-const HELP_TEXT =
-  "🐱 <b>Zukko bot — yordam</b>\n━━━━━━━━━━━━━━━\n" +
-  "<b>Buyruqlar:</b>\n" +
-  "/kabinet — 📊 farzandingiz kabineti (Telegram ichida)\n" +
-  "/davomat — 📅 darsga kelgani\n" +
-  "/baholar — ⭐ baholari\n" +
-  "/testlar — 📝 mavzu testlari natijalari\n" +
-  "/tolov — 💳 to'lov va qarz\n" +
-  "/sichqon — 🐭 sichqonlari (rag'bat valyutasi)\n" +
-  "/jadval — 🗓 dars jadvali va keyingi dars\n" +
-  "/farzandlar — 👨‍👩‍👧 ulangan farzandlaringiz\n" +
-  "/stop — 🔕 xabarlarni o'chirish\n\n" +
-  "<b>Avtomatik xabarlar:</b>\n" +
-  "❌ darsga kelmasa · ⏱ kechiksa · ✅ dars yakunlanganda\n" +
-  "📝 test yechganda · 🏠 uyga vazifa · 🐭 sichqon olganda\n" +
-  "💳 to'lov qabul qilinganda va eslatmalar · 📢 e'lonlar · 🎁 sovg'a olganda\n\n" +
-  "Yana bir farzandni ulash — ustoz bergan uning havolasini bosing.";
+async function sendReport(chatId: number) {
+  const children = await childrenOfChat(chatId);
+  if (children.length === 0) return notLinked(chatId);
+  for (const child of children) await send(chatId, await reportText(child), reportButtons(child, children.length > 1));
+}
+
+async function sendPayment(chatId: number) {
+  const children = await childrenOfChat(chatId);
+  if (children.length === 0) return notLinked(chatId);
+  for (const child of children) await send(chatId, await paymentText(child));
+  await sendPaymentCard(chatId);
+}
+
+/** The child's works: pictures as an album, then one message with the links, games and videos as buttons. */
+async function sendPortfolio(chatId: number) {
+  const children = await childrenOfChat(chatId);
+  if (children.length === 0) return notLinked(chatId);
+  for (const child of children) {
+    const items = await shownPortfolio(child.id, 24);
+    const name = escapeTg(child.full_name);
+    const site = siteBase();
+    const allBtn = child.parent_token && site ? [[{ text: "🖼 Hammasini ko'rish", web_app: { url: `${site}/p/${child.parent_token}#portfolio` } }]] : [];
+    if (items.length === 0) {
+      await send(chatId, `🎨 <b>PORTFOLIO</b> · ${name}\n┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\nHali ish joylanmagan. Farzandingiz saytdagi profilida «Ish qo'shish» orqali bugungi ishini joylashi mumkin 🚀`);
+      continue;
+    }
+    const recent = items.slice(0, 10);
+    await send(chatId, `🎨 <b>PORTFOLIO</b> · ${name}\n┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\nJami <b>${items.length}</b> ta ish. Oxirgilari 👇`);
+
+    const pictures = recent.filter((i) => (i.fileKind === "image" && i.fileUrl) || (!i.file && isImageUrl(i.url)));
+    const caption = (i: ShownPortfolioItem) =>
+      `${PORTFOLIO_KINDS[i.kind].emoji} <b>${escapeTg(i.title)}</b>` + (i.note ? `\n${escapeTg(i.note.slice(0, 300))}` : "") + `\n<i>${formatShortDate(i.created_at.slice(0, 10))}</i>`;
+    if (pictures.length === 1) {
+      await telegramApi("sendPhoto", { chat_id: chatId, photo: pictures[0].fileUrl ?? pictures[0].url, caption: caption(pictures[0]), parse_mode: "HTML" });
+    } else if (pictures.length > 1) {
+      await telegramApi("sendMediaGroup", {
+        chat_id: chatId,
+        media: pictures.map((i) => ({ type: "photo", media: i.fileUrl ?? i.url, caption: caption(i), parse_mode: "HTML" })),
+      });
+    }
+    for (const v of recent.filter((i) => i.fileKind === "video" && i.fileUrl)) {
+      await telegramApi("sendVideo", { chat_id: chatId, video: v.fileUrl, caption: caption(v), parse_mode: "HTML" });
+    }
+    const links = recent.filter((i) => i.url && !pictures.includes(i) && !(i.fileKind === "video"));
+    if (links.length) {
+      await send(chatId, links.map(caption).join("\n\n"), {
+        reply_markup: {
+          inline_keyboard: [
+            ...links.map((i) => [{ text: `${i.kind === "game" ? "🎮 O'ynash" : i.kind === "video" ? "▶️ Ko'rish" : "🔗 Ochish"}: ${i.title.slice(0, 40)}`, url: i.url! }]),
+            ...allBtn,
+          ],
+        },
+      });
+    } else if (allBtn.length) {
+      await send(chatId, "Barcha ishlarni katta ko'rinishda ko'rish 👇", { reply_markup: { inline_keyboard: allBtn } });
+    }
+  }
+}
 
 async function link(chatId: number, students: { id: string; phone: string }[]) {
   if (students.length === 0) return;
@@ -120,37 +229,27 @@ async function link(chatId: number, students: { id: string; phone: string }[]) {
     );
 }
 
-/** After a child gets linked: congratulations, the child's card, what will come, and the keyboard. */
-async function welcome(chatId: number, base: string, linked: Child[]) {
+/** After a child gets linked: congratulations, what will come, the keyboard, then the child's report. */
+async function welcome(chatId: number, linked: Child[]) {
   const names = linked.map((c) => `<b>${escapeTg(c.full_name)}</b>`).join(", ");
   await sendSticker(chatId, "hello");
   await send(
     chatId,
-    `🎉 <b>Tabriklaymiz, ulandingiz!</b>\n\n${names} — endi shu yerda 🐱\n\n` +
-      "Men sizga <b>darhol</b> yozaman:\n" +
-      "❌ farzandingiz darsga kelmasa yoki ⏱ kechiksa\n" +
-      "✅ dars yakunlanib, test ochilganda\n" +
-      "📝 test natijasi va 🏠 uyga vazifa\n" +
-      "💳 to'lov qabul qilinganda\n\n" +
-      "Pastdagi tugmalardan foydalaning 👇",
-    { reply_markup: mainKeyboard(base) },
+    `🎉 <b>Ulandingiz!</b>\n${names} — endi shu yerda 🐱\n` +
+      "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n" +
+      "🔔 Men darhol yozaman: darsga kelmasa ❌, test natijasi 📝, uyga vazifa 🏠, portfolioga yangi ish 🎨, to'lov 💳\n" +
+      "┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\n" +
+      "Pastdagi 4 ta tugma 👇",
+    { reply_markup: mainKeyboard() },
   );
-  for (const child of linked) await sendCard(chatId, child);
-}
-
-/** One child's short card with shortcut buttons and the cabinet button. */
-async function sendCard(chatId: number, child: Child) {
-  const cabinet = cabinetButton(child.parent_token, child.full_name);
-  await send(chatId, await summaryText(child), {
-    reply_markup: { inline_keyboard: [...(cabinet?.inline_keyboard ?? []), ...topicButtons().inline_keyboard] },
-  });
+  for (const child of linked) await send(chatId, await reportText(child), reportButtons(child, linked.length > 1));
 }
 
 async function notLinked(chatId: number) {
   await sendSticker(chatId, "hello");
   await send(
     chatId,
-    "Assalomu alaykum! 👋 Men <b>Zukko</b> — o'quv markazining mushukchasi 🐱\n\n" +
+    "Assalomu alaykum! 👋 Men <b>Zuko</b> — o'quv markazining mushukchasi 🐱\n\n" +
       "Farzandingizni ulash uchun:\n" +
       "1️⃣ ustoz bergan <b>shaxsiy havolani</b> bosing, yoki\n" +
       "2️⃣ pastdagi tugma bilan <b>telefon raqamingizni</b> yuboring (ustozga bergan raqamingiz).",
@@ -158,44 +257,44 @@ async function notLinked(chatId: number) {
   );
 }
 
-/** Answers one topic for every linked child. */
-async function sendTopic(chatId: number, topic: Topic) {
-  const children = await childrenOfChat(chatId);
-  if (children.length === 0) return notLinked(chatId);
-  for (const child of children) {
-    const markup = cabinetButton(child.parent_token, children.length > 1 ? child.full_name : undefined);
-    await send(chatId, await TOPICS[topic].build(child), markup ? { reply_markup: markup } : {});
+/** Maps a typed command or a keyboard label (new or old) to what to do. */
+function route(text: string): { action: Action; old?: boolean } | null {
+  const cmd = text.startsWith("/") ? text.slice(1).split(/[\s@]/)[0].toLowerCase() : null;
+  if (cmd) {
+    if (cmd === "hisobot" || cmd === "tolov" || cmd === "portfolio" || cmd === "yordam" || cmd === "stop") return { action: cmd };
+    if (cmd === "tolovlar") return { action: "tolov" };
+    if (cmd === "help") return { action: "yordam" };
+    if (OLD_TO_REPORT.has(cmd)) return { action: "hisobot" };
+    return null;
   }
+  const found = (Object.keys(LABELS) as (keyof typeof LABELS)[]).find((k) => LABELS[k] === text);
+  if (found) return { action: found };
+  if (text === "💳 To'lov") return { action: "tolov" };
+  if (OLD_LABELS.has(text)) return { action: "hisobot", old: true };
+  return null;
 }
 
-async function sendCabinet(chatId: number) {
-  const children = await childrenOfChat(chatId);
-  if (children.length === 0) return notLinked(chatId);
-  const rows = children.flatMap((c) => cabinetButton(c.parent_token, c.full_name)?.inline_keyboard ?? []);
-  await send(chatId, "📊 <b>Kabinet</b> — Telegram ichida ochiladi. Davomat, testlar, baholar va to'lovlar:", {
-    reply_markup: { inline_keyboard: rows },
+async function run(chatId: number, action: Action) {
+  if (action === "hisobot") return sendReport(chatId);
+  if (action === "tolov") return sendPayment(chatId);
+  if (action === "portfolio") return sendPortfolio(chatId);
+  if (action === "yordam") return send(chatId, HELP_TEXT, { reply_markup: mainKeyboard() });
+  await db().from("telegram_links").delete().eq("chat_id", chatId);
+  await send(chatId, "🔕 Xabarlar o'chirildi. Qayta ulanish uchun ustoz bergan havolani bosing yoki /start.", {
+    reply_markup: { remove_keyboard: true },
   });
 }
 
-/** Maps a typed command or a keyboard label to what to do. */
-function route(text: string): Topic | "kabinet" | "farzandlar" | "yordam" | "stop" | null {
-  const cmd = text.startsWith("/") ? text.slice(1).split(/[\s@]/)[0].toLowerCase() : null;
-  if (cmd) {
-    if (cmd in TOPICS) return cmd as Topic;
-    if (cmd === "tolovlar") return "tolov";
-    if (cmd === "kabinet" || cmd === "farzandlar" || cmd === "yordam" || cmd === "help" || cmd === "stop")
-      return cmd === "help" ? "yordam" : cmd;
-    return null;
-  }
-  if (text === CABINET_LABEL) return "kabinet";
-  if (text === HELP_LABEL) return "yordam";
-  const found = (Object.keys(TOPICS) as Topic[]).find((k) => TOPICS[k].label === text);
-  return found ?? null;
-}
-
-async function handleMessage(msg: TgMessage, base: string) {
+async function handleMessage(msg: TgMessage) {
   const chatId = msg.chat.id;
   const text = msg.text?.trim() ?? "";
+
+  if (msg.web_app_data) {
+    // An old keyboard is still on the parent's screen: give the new one and the report.
+    await send(chatId, "Tugmalar yangilandi ✨", { reply_markup: mainKeyboard() });
+    return sendReport(chatId);
+  }
+  if (msg.photo || msg.document) return handleReceipt(msg);
 
   if (msg.contact) {
     // Only the sender's own number counts, so nobody can link someone else's children.
@@ -219,7 +318,7 @@ async function handleMessage(msg: TgMessage, base: string) {
     }
     await link(chatId, ids.map((id) => ({ id, phone: phone as string })));
     const children = (await childrenOfChat(chatId)).filter((c) => ids.includes(c.id));
-    await welcome(chatId, base, children);
+    await welcome(chatId, children);
     return;
   }
 
@@ -232,39 +331,23 @@ async function handleMessage(msg: TgMessage, base: string) {
     if (child) {
       await link(chatId, [{ id: child.id as string, phone: ((child.parent_phone ?? child.phone) as string) ?? "" }]);
       const linked = (await childrenOfChat(chatId)).filter((c) => c.id === child.id);
-      await welcome(chatId, base, linked);
+      await welcome(chatId, linked);
       return;
     }
     const children = await childrenOfChat(chatId);
     if (children.length) {
-      await send(chatId, `Qaytganingizdan xursandman! 🐱`, { reply_markup: mainKeyboard(base) });
-      for (const c of children) await sendCard(chatId, c);
+      await send(chatId, "Qaytganingizdan xursandman! 🐱", { reply_markup: mainKeyboard() });
+      await sendReport(chatId);
     } else {
       await notLinked(chatId);
     }
     return;
   }
 
-  const action = route(text);
-  if (action === "kabinet") return sendCabinet(chatId);
-  if (action === "yordam") return send(chatId, HELP_TEXT, { reply_markup: mainKeyboard(base) });
-  if (action === "farzandlar") {
-    const children = await childrenOfChat(chatId);
-    if (children.length === 0) return notLinked(chatId);
-    await send(chatId, `👨‍👩‍👧 <b>Ulangan farzandlar: ${children.length}</b>`, { reply_markup: mainKeyboard(base) });
-    for (const c of children) await sendCard(chatId, c);
-    return;
-  }
-  if (action === "stop") {
-    await db().from("telegram_links").delete().eq("chat_id", chatId);
-    await send(chatId, "🔕 Xabarlar o'chirildi. Qayta ulanish uchun ustoz bergan havolani bosing yoki /start.", {
-      reply_markup: { remove_keyboard: true },
-    });
-    return;
-  }
-  if (action) return sendTopic(chatId, action);
-
-  await send(chatId, "Pastdagi tugmalardan birini tanlang 👇 yoki /yordam", { reply_markup: mainKeyboard(base) });
+  const r = route(text);
+  if (r?.old) await send(chatId, "Tugmalar soddalashtirildi ✨ Endi hammasi bitta hisobotda 👇", { reply_markup: mainKeyboard() });
+  if (r) return run(chatId, r.action);
+  await send(chatId, "Pastdagi tugmalardan birini tanlang 👇", { reply_markup: mainKeyboard() });
 }
 
 export async function POST(req: NextRequest) {
@@ -274,16 +357,23 @@ export async function POST(req: NextRequest) {
   }
 
   const update = (await req.json().catch(() => null)) as { message?: TgMessage; callback_query?: TgCallback } | null;
-  const base = siteUrl(req);
   try {
     const cb = update?.callback_query;
     if (cb) {
       await telegramApi("answerCallbackQuery", { callback_query_id: cb.id });
       const chatId = cb.message?.chat.id;
-      const topic = cb.data?.startsWith("t:") ? (cb.data.slice(2) as Topic) : null;
-      if (chatId && cb.message?.chat.type === "private" && topic && topic in TOPICS) await sendTopic(chatId, topic);
+      if (chatId && cb.message?.chat.type === "private" && cb.data === "receipt") {
+        await send(
+          chatId,
+          "📸 To'lov chekining <b>rasmini</b> (skrinshot) shu yerga yuboring.\n" +
+            "Izohga qaysi oy uchunligini yozsangiz bo'ladi, masalan: <i>Noyabr</i>.",
+        );
+      } else if (chatId && cb.message?.chat.type === "private" && cb.data?.startsWith("t:")) {
+        // Buttons under old messages: tolov stays, everything else is in the report now.
+        await run(chatId, cb.data === "t:tolov" ? "tolov" : "hisobot");
+      }
     } else if (update?.message && update.message.chat.type === "private") {
-      await handleMessage(update.message, base);
+      await handleMessage(update.message);
     }
   } catch (e) {
     // Logged for the server logs; still answer 200 so Telegram never retries a broken update forever.
