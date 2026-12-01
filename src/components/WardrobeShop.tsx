@@ -6,15 +6,20 @@ import { Check, Lock, Sparkles, Zap } from "lucide-react";
 import { Mascot } from "./Mascot";
 import { Avatar } from "./Avatar";
 import { buyItem, wearItem } from "@/app/(app)/wardrobe/actions";
-import { ITEMS, SLOT_LABEL, frameClass, isWearable, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
+import { ITEMS, RARITY, SLOT_LABEL, frameClass, isWearable, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
+import { carSvg, houseSvg } from "@/lib/scene-art";
 
-const TABS: Slot[] = ["hat", "face", "neck", "body", "trick", "frame", "name", "bg"];
+const TABS: Slot[] = ["hat", "face", "neck", "body", "hand", "skin", "car", "house", "trick", "frame", "name", "bg"];
 /** Short tab names with an icon: one glance, no reading. */
 const TAB: Record<Slot, [string, string]> = {
   hat: ["🎩", "Bosh"],
   face: ["😎", "Ko'z"],
   neck: ["🎀", "Bo'yin"],
   body: ["👕", "Kiyim"],
+  hand: ["🎸", "Qo'lda"],
+  skin: ["🎨", "Teri"],
+  car: ["🚗", "Mashina"],
+  house: ["🏠", "Uy"],
   trick: ["🎪", "Qiliq"],
   frame: ["🖼️", "Ramka"],
   name: ["🌈", "Ism"],
@@ -74,6 +79,7 @@ export function WardrobeShop({
   }
 
   const items = ITEMS.filter((i) => i.slot === tab);
+  const svgBox = (html: string) => <span className="block h-full w-full p-2 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: html }} />;
 
   return (
     <div>
@@ -114,25 +120,26 @@ export function WardrobeShop({
           const on = item.slot === "bg" ? wallpaper === wallpaperOf(item.id) : isWearable(item.slot) ? wear[item.slot] === item.id : false;
           const enough = spendable >= item.price;
           const sample: Wear = isWearable(item.slot) ? { [item.slot]: item.id } : {};
+          const rar = RARITY[item.rarity];
           return (
             <div
               key={item.id}
-              className={`card relative flex flex-col overflow-hidden transition ${on ? "ring-2 ring-primary" : ""} ${item.rare ? "border-amber-300" : ""}`}
+              className={`card relative flex flex-col overflow-hidden transition ${on ? "ring-2 ring-primary" : ""} `}
+              style={{ borderColor: rar.color + (item.rarity === "common" ? "55" : "aa"), boxShadow: item.rarity === "gold" || item.rarity === "arcane" ? `0 0 18px -4px ${rar.color}` : undefined }}
             >
               {on && (
                 <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">✓</span>
-              )}
-              {item.rare && (
-                <span className="absolute right-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">
-                  Noyob
-                </span>
               )}
               {/* Preview */}
               <div className="flex h-28 items-center justify-center bg-zinc-50 sm:h-32">
                 {item.slot === "hat" || item.slot === "face" || item.slot === "neck" ? (
                   <Mascot pose="head" face="happy" wear={sample} interactive={false} className="w-20" />
-                ) : item.slot === "body" ? (
-                  <Mascot pose="sit" face="happy" wear={sample} interactive={false} className="w-24" />
+                ) : item.slot === "body" || item.slot === "skin" || item.slot === "hand" ? (
+                  <Mascot pose="sit" face="happy" wear={sample} interactive={false} className={`w-24 ${item.wheelOnly && !has ? "brightness-0 opacity-30" : ""}`} />
+                ) : item.slot === "car" ? (
+                  svgBox(carSvg(item.id))
+                ) : item.slot === "house" ? (
+                  svgBox(houseSvg(item.id))
                 ) : item.slot === "trick" ? (
                   <span className="text-5xl">{item.emoji}</span>
                 ) : item.slot === "frame" ? (
@@ -149,8 +156,14 @@ export function WardrobeShop({
                   <span>{item.emoji}</span>
                   <span className="line-clamp-2">{item.name}</span>
                 </div>
+                <span className="-mt-1 self-start rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: rar.color }}>
+                  {item.rarity === "gold" ? "✨ " : ""}
+                  {rar.name}
+                </span>
 
-                {!has ? (
+                {!has && item.wheelOnly ? (
+                  <span className="mt-auto rounded-lg bg-amber-50 px-2 py-1.5 text-center text-sm font-semibold text-amber-700">🎡 Faqat g'ildirakdan</span>
+                ) : !has ? (
                   confirm === item.id ? (
                     <div className="mt-auto flex gap-1.5">
                       <button

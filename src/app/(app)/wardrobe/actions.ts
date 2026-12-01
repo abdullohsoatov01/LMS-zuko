@@ -27,6 +27,7 @@ export async function buyItem(itemId: string): Promise<WardrobeResult> {
   if (user.role !== "student") return { error: "Garderob o'quvchilar uchun." };
   const item = itemById(itemId);
   if (!item) return { error: "Bunday narsa yo'q." };
+  if (item.wheelOnly) return { error: "Bu faqat omad g'ildiragidan tushadi ✨" };
   const { owned } = await getWardrobe(user.id);
   if (owned.includes(item.id)) return { error: "Bu sizda allaqachon bor." };
 
@@ -112,7 +113,7 @@ export async function claimQuest(): Promise<QuestClaim> {
   if (error) return { error: "Mukofot allaqachon olingan." };
 
   const { owned } = await getWardrobe(user.id);
-  const pool = ITEMS.filter((i) => !owned.includes(i.id) && i.price <= 260);
+  const pool = ITEMS.filter((i) => !owned.includes(i.id) && !i.wheelOnly && i.price <= 260);
   if (pool.length === 0) {
     const { data: row } = await db().from("users").select("xp").eq("id", user.id).single();
     await db().from("users").update({ xp: ((row?.xp as number) ?? 0) + 50 }).eq("id", user.id);

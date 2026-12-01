@@ -1,3 +1,4 @@
+import { HAND_ITEMS } from "./hand-items";
 // Zuko the cat, drawn as SVG strings so the same art works in server and client components.
 // Poses: "lie" (relaxed, proud: the default), "sit" (waving hello), "jump" (celebrating),
 // "dance" (swaying with paws up), "head" (icon).
@@ -83,6 +84,10 @@ export type MascotWear = {
   fat?: number;
   /** Pet: 0..4 — gym stage (thicker arms, biceps, abs, a sweatband at the top). */
   muscle?: number;
+  /** Held in the raised paw (hand-items.ts). */
+  hand?: string;
+  /** Fur colour (SKINS). */
+  skin?: string;
 };
 
 /** Belly scale for the fat level, around (cx, cy). */
@@ -113,6 +118,9 @@ const belt = (wear: MascotWear, x: number, y: number, w: number) =>
   (wear.muscle ?? 0) >= 4 && !wear.body
     ? `<rect x="${x - w / 2}" y="${y}" width="${w}" height="13" rx="4" fill="#facc15" ${line}/><ellipse cx="${x}" cy="${y + 6.5}" rx="15" ry="11" fill="#fde047" ${line}/>${star(x, y + 6.5, 7, "#f59e0b")}`
     : "";
+/** The held item, drawn before the arm so the paw closes over its handle. */
+const held = (wear: MascotWear, x: number, y: number, rot = 0, k = 1.15) =>
+  wear.hand && HAND_ITEMS[wear.hand] ? `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${HAND_ITEMS[wear.hand]}</g>` : "";
 const SWEATBAND = `<path d="M24 62 Q62 38 108 50 L110 60 Q62 48 26 72 Z" fill="#ef4444" ${line}/><path d="M40 58 l4 8 M60 50 l3 9 M80 49 l2 9 M98 52 l1 9" stroke="${W}" stroke-width="2.5" opacity=".8"/>`;
 
 const star = (x: number, y: number, r: number, fill: string) => {
@@ -259,7 +267,7 @@ const NECK: Record<string, string> = {
 };
 
 /** Hats and medals may stick out of the drawing box; let them show instead of shrinking the cat. */
-const OVER = (wear: MascotWear) => (wear.hat || wear.neck || wear.body || wear.fat || wear.muscle ? ` overflow="visible"` : "");
+const OVER = (wear: MascotWear) => (wear.hat || wear.neck || wear.body || wear.hand || wear.fat || wear.muscle ? ` overflow="visible"` : "");
 
 function head(face: MascotFace, hat: boolean, tilt: number, wear: MascotWear = {}) {
   const f = FACES[face];
@@ -315,7 +323,7 @@ function lie(face: MascotFace, hat: boolean, wear: MascotWear) {
     <g class="zk-feet"><ellipse cx="236" cy="160" rx="18" ry="12" fill="${C}" ${line}/><ellipse cx="214" cy="170" rx="16" ry="10" fill="${C}" ${line}/></g>
     <g class="zk-paw-tap">${limb("M196 86 Q186 66 164 70", 160, 72, 0, (wear.muscle ?? 0) * 3)}${sleeve(wear, "M196 86 Q186 66 164 70", (wear.muscle ?? 0) * 3)}${biceps(182, 74, -20, wear.muscle ?? 0)}</g>
     <g transform="translate(66 100) scale(1.22) translate(-66 -100)">${head(face, hat, -16, wear)}</g>
-    ${limb("M112 150 Q56 182 42 128", 40, 120, -24, (wear.muscle ?? 0) * 3)}${sleeve(wear, "M112 150 Q56 182 42 128", (wear.muscle ?? 0) * 3)}${biceps(70, 168, 20, wear.muscle ?? 0)}
+    ${held(wear, 40, 120, -20, 1)}${limb("M112 150 Q56 182 42 128", 40, 120, -24, (wear.muscle ?? 0) * 3)}${sleeve(wear, "M112 150 Q56 182 42 128", (wear.muscle ?? 0) * 3)}${biceps(70, 168, 20, wear.muscle ?? 0)}
     ${EXTRAS[face] ?? ""}
   </svg>`;
 }
@@ -328,8 +336,8 @@ function upright(face: MascotFace, hat: boolean, mode: Upright, wear: MascotWear
   const lift = jumping ? -12 : 0;
   const m = wear.muscle ?? 0;
   const arms = pawsUp
-    ? `<g class="zk-cheer-l">${limb("M56 146 Q30 122 30 90", 30, 84, 0, m * 3)}${sleeve(wear, "M56 146 Q30 122 30 90", m * 3)}${biceps(36, 122, -60, m)}</g><g class="zk-cheer-r">${limb("M144 146 Q170 122 170 90", 170, 84, 0, m * 3)}${sleeve(wear, "M144 146 Q170 122 170 90", m * 3)}${biceps(164, 122, 60, m)}</g>`
-    : limb("M146 146 Q160 176 132 178", 128, 176, 0, m * 3) + sleeve(wear, "M146 146 Q160 176 132 178", m * 3) + biceps(154, 166, 40, m) + `<g class="zk-wave">${limb("M54 146 Q28 126 32 94", 32, 88, -10, m * 3)}${sleeve(wear, "M54 146 Q28 126 32 94", m * 3)}${biceps(36, 124, -60, m)}</g>`;
+    ? `<g class="zk-cheer-l">${held(wear, 30, 84, -12)}${limb("M56 146 Q30 122 30 90", 30, 84, 0, m * 3)}${sleeve(wear, "M56 146 Q30 122 30 90", m * 3)}${biceps(36, 122, -60, m)}</g><g class="zk-cheer-r">${limb("M144 146 Q170 122 170 90", 170, 84, 0, m * 3)}${sleeve(wear, "M144 146 Q170 122 170 90", m * 3)}${biceps(164, 122, 60, m)}</g>`
+    : limb("M146 146 Q160 176 132 178", 128, 176, 0, m * 3) + sleeve(wear, "M146 146 Q160 176 132 178", m * 3) + biceps(154, 166, 40, m) + `<g class="zk-wave">${held(wear, 32, 88, -8)}${limb("M54 146 Q28 126 32 94", 32, 88, -10, m * 3)}${sleeve(wear, "M54 146 Q28 126 32 94", m * 3)}${biceps(36, 124, -60, m)}</g>`;
   const feet = jumping
     ? `<ellipse cx="76" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(14 76 214)"/><ellipse cx="124" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(-14 124 214)"/>`
     : `<ellipse class="zk-step-l" cx="72" cy="218" rx="18" ry="10" fill="${C}" ${line}/><ellipse class="zk-step-r" cx="128" cy="218" rx="18" ry="10" fill="${C}" ${line}/>`;
@@ -351,6 +359,25 @@ function upright(face: MascotFace, hat: boolean, mode: Upright, wear: MascotWear
   </svg>`;
 }
 
+/** Fur colours: the cat is drawn orange, then its orange and stripe colours are swapped. */
+const SKINS: Record<string, { fur: string; stripe: string }> = {
+  "skin-gray": { fur: "#9ca3af", stripe: "#6b7280" },
+  "skin-white": { fur: "#f8fafc", stripe: "#cbd5e1" },
+  "skin-black": { fur: "#3f3f55", stripe: "#25253a" },
+  "skin-purple": { fur: "#a855f7", stripe: "#7e22ce" },
+  "skin-ruby": { fur: "#e11d48", stripe: "#9f1239" },
+  "skin-gold": { fur: "url(#zk-gold-fur)", stripe: "#b45309" },
+};
+const GOLD_DEFS = `<defs><linearGradient id="zk-gold-fur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#fbbf24"/><stop offset=".7" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>`;
+
+function skinned(svg: string, wear: MascotWear) {
+  const skin = wear.skin ? SKINS[wear.skin] : undefined;
+  if (!skin) return svg;
+  let out = svg.split(O).join(skin.fur).split(S).join(skin.stripe);
+  if (wear.skin === "skin-gold") out = out.replace(/(<svg[^>]*>)/, `$1${GOLD_DEFS}`);
+  return out;
+}
+
 export function mascotSvg({
   pose = "lie",
   face = "proud",
@@ -363,8 +390,8 @@ export function mascotSvg({
   wear?: MascotWear;
 } = {}) {
   if (pose === "head") {
-    return `<svg viewBox="6 8 124 122" xmlns="http://www.w3.org/2000/svg"${OVER(wear)}>${head(face, hat, -8, wear)}</svg>`;
+    return skinned(`<svg viewBox="6 8 124 122" xmlns="http://www.w3.org/2000/svg"${OVER(wear)}>${head(face, hat, -8, wear)}</svg>`, wear);
   }
-  if (pose === "lie") return lie(face, hat, wear);
-  return upright(face, hat, pose, wear);
+  if (pose === "lie") return skinned(lie(face, hat, wear), wear);
+  return skinned(upright(face, hat, pose, wear), wear);
 }

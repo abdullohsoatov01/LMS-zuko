@@ -8,6 +8,7 @@ import { petAction } from "@/app/(app)/wardrobe/actions";
 import { Lock } from "lucide-react";
 import { FAT_STAGES, MAX_FAT, PET_ACTIONS, STRENGTH_STAGES, type PetActionId, type PetState } from "@/lib/pet-rules";
 import { ITEMS } from "@/lib/wardrobe-items";
+import { carSvg, houseSvg } from "@/lib/scene-art";
 import type { MascotFace, MascotPose, MascotWear } from "@/lib/mascot";
 
 type Trick = { pose: MascotPose; face: MascotFace; cls: string; ms: number; burst: string[]; music?: boolean };
@@ -157,7 +158,21 @@ function StageRow({
 type Burst = { id: number; emoji: string; x: number; dx: number; rot: number };
 
 /** «Mening Zukom»: the student's own Zuko — feed him, train him, make him do tricks. */
-export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: number; tricks: string[]; prices: Record<PetActionId, number> }) {
+export function PetStage({
+  pet,
+  mice,
+  tricks,
+  prices,
+  car,
+  house,
+}: {
+  pet: PetState;
+  mice: number;
+  tricks: string[];
+  prices: Record<PetActionId, number>;
+  car?: string;
+  house?: string;
+}) {
   const router = useRouter();
   const [fx, setFx] = useState<{ pose: MascotPose; face: MascotFace; cls: string } | null>(null);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -222,11 +237,23 @@ export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: n
               {pet.fatStage.emoji} {pet.fatStage.name}
             </span>
           </div>
-          <span className="absolute bottom-3 left-5 text-3xl opacity-80" aria-hidden>
+          {/* His home behind him, his ride next to him */}
+          {house && (
+            <span
+              className="pointer-events-none absolute bottom-6 left-1/2 w-[78%] max-w-[440px] -translate-x-1/2 opacity-90 [&>svg]:w-full"
+              aria-hidden
+              dangerouslySetInnerHTML={{ __html: houseSvg(house) }}
+            />
+          )}
+          {car ? (
+            <span className="pointer-events-none absolute bottom-2 right-2 z-20 w-28 sm:w-36 [&>svg]:w-full" aria-hidden dangerouslySetInnerHTML={{ __html: carSvg(car) }} />
+          ) : (
+            <span className="absolute bottom-3 right-5 text-3xl opacity-80" aria-hidden>
+              🥣
+            </span>
+          )}
+          <span className="absolute bottom-3 left-5 z-20 text-3xl opacity-80" aria-hidden>
             🏋️
-          </span>
-          <span className="absolute bottom-3 right-5 text-3xl opacity-80" aria-hidden>
-            🥣
           </span>
           <div className={`relative z-10 ${fx?.cls ?? "zk-t-idle"}`}>
             <Mascot pose={fx?.pose ?? "sit"} face={fx?.face ?? (pet.fat === 0 ? "think" : "proud")} className="w-44 sm:w-60" />

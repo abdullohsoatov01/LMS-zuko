@@ -29,7 +29,7 @@ export async function AppShell({ user, children }: { user: User; children: React
     user.role === "student" ? getPet(user.id).catch(() => null) : Promise.resolve(null),
   ]);
   return (
-    <MascotWearProvider wear={{ hat: wear.hat, face: wear.face, neck: wear.neck, body: wear.body, fat: pet?.fat, muscle: pet?.muscle }}>
+    <MascotWearProvider wear={{ hat: wear.hat, face: wear.face, neck: wear.neck, body: wear.body, hand: wear.hand, skin: wear.skin, fat: pet?.fat, muscle: pet?.muscle }}>
     <div className="lg:pl-64">
       <Sidebar
         role={user.role}

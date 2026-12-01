@@ -46,7 +46,7 @@ export default async function WardrobePage() {
 
       <QuestCard quest={quest} />
 
-      <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} prices={petPrices(await getEconomy())} />
+      <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} prices={petPrices(await getEconomy())} car={wear.car} house={wear.house} />
 
       <div id="shop" className="mb-3 flex scroll-mt-20 items-baseline justify-between gap-3">
         <h2 className="font-display text-xl font-bold text-zinc-900">Do'kon</h2>

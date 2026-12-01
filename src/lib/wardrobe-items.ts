@@ -3,7 +3,23 @@
  * Buying never lowers users.xp (level, leaderboard); it adds to users.spent_xp.
  */
 
-export type Slot = "hat" | "face" | "neck" | "body" | "frame" | "name" | "bg" | "trick";
+export type Slot = "hat" | "face" | "neck" | "body" | "hand" | "skin" | "car" | "house" | "frame" | "name" | "bg" | "trick";
+
+/** Game-style rarity, cheapest to rarest. «gold» can't be bought or sold: it only drops from the daily wheel. */
+export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary" | "arcane" | "gold";
+export const RARITY_ORDER: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary", "arcane", "gold"];
+export const RARITY: Record<Rarity, { name: string; color: string }> = {
+  common: { name: "Oddiy", color: "#3b82f6" },
+  uncommon: { name: "Noodatiy", color: "#38bdf8" },
+  rare: { name: "Kamyob", color: "#1d4ed8" },
+  epic: { name: "Epik", color: "#a855f7" },
+  legendary: { name: "Afsonaviy", color: "#ec4899" },
+  arcane: { name: "Sirli", color: "#ef4444" },
+  gold: { name: "Oltin", color: "#f59e0b" },
+};
+/** Rarity from the price, so every item has one without hand-tagging. */
+const rarityOf = (price: number): Rarity =>
+  price <= 70 ? "common" : price <= 110 ? "uncommon" : price <= 160 ? "rare" : price <= 230 ? "epic" : price <= 320 ? "legendary" : "arcane";
 
 export type WardrobeItem = {
   id: string;
@@ -12,7 +28,9 @@ export type WardrobeItem = {
   price: number;
   /** Shown on the card; for frames/names it's a sample, for wallpapers the preview id. */
   emoji: string;
-  rare?: boolean;
+  rarity: Rarity;
+  /** Only from the daily wheel: not in the shop, can't be bought. */
+  wheelOnly?: boolean;
 };
 
 export const SLOT_LABEL: Record<Slot, { title: string; hint: string }> = {
@@ -20,13 +38,19 @@ export const SLOT_LABEL: Record<Slot, { title: string; hint: string }> = {
   face: { title: "Ko'zoynak", hint: "Yuziga" },
   neck: { title: "Bo'yniga", hint: "Bant, sharf, zanjir, galstuk" },
   body: { title: "Ust kiyim", hint: "Futbolka, xudi, chopon, plash..." },
+  hand: { title: "Qo'lida", hint: "Zuko qo'lida ushlab turadi" },
+  skin: { title: "Teri", hint: "Zukoning rangi" },
+  car: { title: "Mashina", hint: "Zukoning yonida turadi" },
+  house: { title: "Uy", hint: "Zukoning xonasi" },
   frame: { title: "Avatar ramkasi", hint: "Reyting va menyuda" },
   name: { title: "Ism rangi", hint: "Reytingda hamma ko'radi" },
   bg: { title: "Noyob fonlar", hint: "Butun sayt foni" },
   trick: { title: "Qiliqlar", hint: "Zukoga yangi harakatlar o'rgat — «Mening Zukom»da bosib ko'r" },
 };
 
-export const ITEMS: WardrobeItem[] = [
+type RawItem = Omit<WardrobeItem, "rarity"> & { rarity?: Rarity; rare?: boolean };
+
+const RAW: RawItem[] = [
   { id: "hat-cap", slot: "hat", name: "Kepka", price: 60, emoji: "🧢" },
   { id: "hat-doppi", slot: "hat", name: "Do'ppi", price: 80, emoji: "🎩" },
   { id: "hat-party", slot: "hat", name: "Bayram qalpoqchasi", price: 80, emoji: "🥳" },
@@ -99,15 +123,70 @@ export const ITEMS: WardrobeItem[] = [
   { id: "trick-dance", slot: "trick", name: "Musiqaga raqs", price: 150, emoji: "🕺", rare: true },
   { id: "trick-magic", slot: "trick", name: "G'oyib bo'lish", price: 180, emoji: "🪄", rare: true },
   { id: "trick-acro", slot: "trick", name: "Akrobat: qo'lda turish", price: 220, emoji: "🤹", rare: true },
+
+  // In the paw (drawn by mascot.ts HAND).
+  { id: "hand-icecream", slot: "hand", name: "Muzqaymoq", price: 40, emoji: "🍦" },
+  { id: "hand-balloon", slot: "hand", name: "Shar", price: 50, emoji: "🎈" },
+  { id: "hand-pencil", slot: "hand", name: "Qalam", price: 50, emoji: "✏️" },
+  { id: "hand-book", slot: "hand", name: "Kitob", price: 60, emoji: "📕" },
+  { id: "hand-pizza", slot: "hand", name: "Pitsa", price: 70, emoji: "🍕" },
+  { id: "hand-flag", slot: "hand", name: "O'zbekiston bayrog'i", price: 80, emoji: "🇺🇿" },
+  { id: "hand-phone", slot: "hand", name: "Telefon", price: 90, emoji: "📱" },
+  { id: "hand-umbrella", slot: "hand", name: "Soyabon", price: 90, emoji: "☂️" },
+  { id: "hand-mic", slot: "hand", name: "Mikrofon", price: 110, emoji: "🎤" },
+  { id: "hand-hammer", slot: "hand", name: "Bolg'a", price: 110, emoji: "🔨" },
+  { id: "hand-laptop", slot: "hand", name: "Noutbuk", price: 140, emoji: "💻" },
+  { id: "hand-water-gun", slot: "hand", name: "Suv to'pponcha", price: 150, emoji: "🔫" },
+  { id: "hand-guitar", slot: "hand", name: "Gitara", price: 180, emoji: "🎸" },
+  { id: "hand-axe", slot: "hand", name: "Bolta", price: 190, emoji: "🪓" },
+  { id: "hand-sword", slot: "hand", name: "Ritsar qilichi", price: 220, emoji: "🗡️" },
+  { id: "hand-wand", slot: "hand", name: "Sehrli tayoqcha", price: 240, emoji: "🪄" },
+  { id: "hand-trophy", slot: "hand", name: "Chempion kubogi", price: 280, emoji: "🏆" },
+  { id: "hand-torch", slot: "hand", name: "Olov mash'ali", price: 300, emoji: "🔥" },
+  { id: "hand-laser", slot: "hand", name: "Lazer qilich", price: 380, emoji: "⚔️" },
+  { id: "hand-blaster", slot: "hand", name: "Kosmik blaster", price: 450, emoji: "🛸" },
+
+  // Fur colour (mascot.ts recolours the cat).
+  { id: "skin-gray", slot: "skin", name: "Kulrang mushuk", price: 100, emoji: "🩶" },
+  { id: "skin-white", slot: "skin", name: "Oppoq mushuk", price: 150, emoji: "🤍" },
+  { id: "skin-black", slot: "skin", name: "Qora mushuk", price: 220, emoji: "🖤" },
+  { id: "skin-purple", slot: "skin", name: "Binafsha mushuk", price: 300, emoji: "💜" },
+  { id: "skin-ruby", slot: "skin", name: "Yoqut mushuk", price: 420, emoji: "❤️‍🔥" },
+  { id: "skin-gold", slot: "skin", name: "???", price: 0, emoji: "✨", rarity: "gold", wheelOnly: true },
+
+  // Rides (drawn next to Zuko by mascot.ts CARS).
+  { id: "car-bike", slot: "car", name: "Velosiped", price: 60, emoji: "🚲" },
+  { id: "car-scooter", slot: "car", name: "Samokat", price: 90, emoji: "🛴" },
+  { id: "car-moped", slot: "car", name: "Moped", price: 140, emoji: "🛵" },
+  { id: "car-mini", slot: "car", name: "Kichkina mashina", price: 200, emoji: "🚗" },
+  { id: "car-jeep", slot: "car", name: "Jip", price: 280, emoji: "🚙" },
+  { id: "car-sport", slot: "car", name: "Sport mashina", price: 400, emoji: "🏎️" },
+  { id: "car-super", slot: "car", name: "Superkar", price: 600, emoji: "🏁" },
+
+  // Homes (Zuko's room background in «Mening Zukom»).
+  { id: "house-hut", slot: "house", name: "Kulba", price: 60, emoji: "🛖" },
+  { id: "house-tent", slot: "house", name: "Chodir", price: 90, emoji: "⛺" },
+  { id: "house-wood", slot: "house", name: "Yog'och uy", price: 150, emoji: "🏡" },
+  { id: "house-brick", slot: "house", name: "G'isht uy", price: 220, emoji: "🏠" },
+  { id: "house-villa", slot: "house", name: "3 qavatli villa", price: 320, emoji: "🏘️" },
+  { id: "house-castle", slot: "house", name: "Qasr", price: 500, emoji: "🏰" },
+  { id: "house-palace", slot: "house", name: "Saroy", price: 800, emoji: "🕌" },
 ];
 
+export const ITEMS: WardrobeItem[] = RAW.map(({ rare: _rare, ...i }) => ({ ...i, rarity: i.rarity ?? rarityOf(i.price) }));
+
 export const itemById = (id: string | null | undefined) => (id ? ITEMS.find((i) => i.id === id) : undefined);
+
+/** Items the daily wheel may give: everything the student doesn't own yet, wheel-only gold included. */
+export function wheelItemPool(owned: string[]): WardrobeItem[] {
+  return ITEMS.filter((i) => !owned.includes(i.id));
+}
 
 /** What a student has on: one item per slot (ids). Tricks and wallpapers are not «worn». */
 export type Wear = Partial<Record<Exclude<Slot, "trick" | "bg">, string>>;
 export const isWearable = (slot: Slot): slot is Exclude<Slot, "trick" | "bg"> => slot !== "trick" && slot !== "bg";
 /** Slots that are put on (the rest are used: tricks played, wallpapers set per device). */
-export const WEARABLE: Slot[] = ["hat", "face", "neck", "body", "frame", "name"];
+export const WEARABLE: Slot[] = ["hat", "face", "neck", "body", "hand", "skin", "car", "house", "frame", "name"];
 
 /** CSS classes for the equipped frame / name colour (see globals.css «Wardrobe»). */
 export const frameClass = (wear?: Wear) => (wear?.frame ? `zk-frame zk-${wear.frame}` : "");
