@@ -275,7 +275,29 @@ const blaster = `<g>
 <path d="M-18 -32 Q-10 -36 2 -37" ${hl(2.4)}/>
 </g>`;
 
+// Kalashnikov: pistol grip at the origin, barrel to +x, wooden stock to −x, curved magazine.
+const AKM = "#3b3f4a";
+const AKW = "#b5652a";
+const ak = `<g>
+<path d="M-14 -27 L-48 -23 Q-56 -22 -56 -14 L-56 -6 Q-56 -2 -50 -3 L-14 -15 Z" fill="${AKW}" ${L}/>
+<path d="M-46 -19 L-20 -22" stroke="#e0965a" stroke-width="2" stroke-linecap="round"/>
+<path d="M-6 -16 L5 -16 L3 6 Q-3 10 -9 5 Z" fill="${WOODD}" ${L}/>
+<path d="M3 -16 Q4 -7 11 -9" fill="none" ${T}/>
+<path d="M9 -17 L20 -17 Q23 -2 32 10 L22 16 Q12 2 9 -17 Z" fill="#c2541a" ${L}/>
+<path d="M14 -12 Q17 0 24 9" stroke="#e57a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<rect x="-17" y="-31" width="37" height="15" rx="2" fill="${AKM}" ${L}/>
+<rect x="44" y="-27" width="22" height="5" fill="${AKM}" ${L}/>
+<rect x="64" y="-28.5" width="7" height="8" rx="1.5" fill="${AKM}" ${L}/>
+<path d="M58 -27 L58 -35" ${L}/>
+<rect x="18" y="-35" width="28" height="5" rx="2" fill="${AKM}" ${L}/>
+<rect x="18" y="-30" width="27" height="11" rx="4" fill="${AKW}" ${L}/>
+<path d="M22 -25 L41 -25" stroke="#e0965a" stroke-width="2" stroke-linecap="round"/>
+<path d="M-10 -33 L-10 -36 L-4 -36 L-4 -33" fill="none" ${T}/>
+<path d="M-13 -27 L14 -27" ${hl(2)} opacity="0.55"/>
+</g>`;
+
 export const HAND_ITEMS: Record<string, string> = {
+  "hand-ak": ak,
   "hand-icecream": icecream,
   "hand-balloon": balloon,
   "hand-pencil": pencil,

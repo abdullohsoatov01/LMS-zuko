@@ -143,6 +143,7 @@ const RAW: RawItem[] = [
   { id: "hand-wand", slot: "hand", name: "Sehrli tayoqcha", price: 240, emoji: "🪄" },
   { id: "hand-trophy", slot: "hand", name: "Chempion kubogi", price: 280, emoji: "🏆" },
   { id: "hand-torch", slot: "hand", name: "Olov mash'ali", price: 300, emoji: "🔥" },
+  { id: "hand-ak", slot: "hand", name: "Kalash avtomati", price: 320, emoji: "🔫" },
   { id: "hand-laser", slot: "hand", name: "Lazer qilich", price: 380, emoji: "⚔️" },
   { id: "hand-blaster", slot: "hand", name: "Kosmik blaster", price: 450, emoji: "🛸" },
 

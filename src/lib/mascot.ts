@@ -120,8 +120,60 @@ const belt = (wear: MascotWear, x: number, y: number, w: number) =>
     : "";
 /** The held item, drawn before the arm so the paw closes over its handle. */
 const held = (wear: MascotWear, x: number, y: number, rot = 0, k = 1.15) =>
-  wear.hand && HAND_ITEMS[wear.hand] ? `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${HAND_ITEMS[wear.hand]}</g>` : "";
-const SWEATBAND = `<path d="M24 62 Q62 38 108 50 L110 60 Q62 48 26 72 Z" fill="#ef4444" ${line}/><path d="M40 58 l4 8 M60 50 l3 9 M80 49 l2 9 M98 52 l1 9" stroke="${W}" stroke-width="2.5" opacity=".8"/>`;
+  wear.hand && HAND_ITEMS[wear.hand] ? `<g transform="translate(${x} ${y}) rotate(${rot + (RAISE_TILT[wear.hand] ?? 0)}) scale(${k})">${HAND_ITEMS[wear.hand]}</g>` : "";
+/** Extra tilt for raised items: blades and wands point up and out, a flag stands straight. */
+const RAISE_TILT: Record<string, number> = { "hand-sword": -14, "hand-wand": -16, "hand-pencil": -18, "hand-flag": 6, "hand-torch": 4, "hand-umbrella": 8 };
+/**
+ * How each held item is really held in the upright poses: where the item goes (grip at x,y, rotated, scaled;
+ * kx < 0 mirrors it) and which item-local points the left/right paws grab. A missing paw rests on the belly.
+ * Items not listed are raised in the waving paw.
+ */
+type Grip = { x: number; y: number; rot: number; k: number; mirror?: boolean; l?: [number, number]; r?: [number, number] };
+const GRIPS: Record<string, Grip> = {
+  // Across the body: body at the right hip, neck up-left; left paw on the frets, right paw strums.
+  "hand-guitar": { x: 116, y: 174, rot: -52, k: 1.55, l: [0, -48], r: [0, 17] },
+  // Rifles: two paws, stock at the right shoulder, barrel up-left.
+  "hand-ak": { x: 108, y: 160, rot: 8, k: 1.25, mirror: true, r: [0, 0], l: [30, -24] },
+  "hand-water-gun": { x: 108, y: 164, rot: 8, k: 1.35, mirror: true, r: [0, 0], l: [22, -23] },
+  "hand-blaster": { x: 108, y: 164, rot: 8, k: 1.35, mirror: true, r: [0, 0], l: [18, -25] },
+  // Lightsaber in a two-handed guard.
+  "hand-laser": { x: 96, y: 170, rot: -30, k: 1.35, l: [0, -4], r: [0, 12] },
+  // Near the mouth.
+  "hand-mic": { x: 72, y: 158, rot: 28, k: 0.95, l: [0, 0] },
+  "hand-icecream": { x: 80, y: 150, rot: 20, k: 0.9, l: [0, 0] },
+  "hand-pizza": { x: 90, y: 112, rot: -150, k: 0.8, l: [0, -62] },
+  // In front of the belly with both paws.
+  "hand-laptop": { x: 100, y: 204, rot: 0, k: 1.25, l: [-30, -2], r: [30, -2] },
+  "hand-book": { x: 100, y: 200, rot: 0, k: 1.15, l: [-28, -30], r: [26, -30] },
+  "hand-phone": { x: 100, y: 180, rot: 0, k: 0.85, l: [-15, -6], r: [15, -6] },
+  "hand-trophy": { x: 100, y: 202, rot: 0, k: 1.1, l: [-30, -48], r: [30, -48] },
+  // Balloon on a string from a lowered paw.
+  "hand-balloon": { x: 36, y: 168, rot: -6, k: 1.15, l: [0, 0] },
+  // Tools over the right shoulder.
+  "hand-axe": { x: 136, y: 172, rot: 28, k: 1.15, r: [0, 0] },
+  "hand-hammer": { x: 136, y: 172, rot: 28, k: 1.15, r: [0, 0] },
+};
+const gripPoint = (g: Grip, [x, y]: [number, number]): [number, number] => {
+  const a = (g.rot * Math.PI) / 180;
+  const X = (g.mirror ? -g.k : g.k) * x;
+  const Y = g.k * y;
+  return [g.x + X * Math.cos(a) - Y * Math.sin(a), g.y + X * Math.sin(a) + Y * Math.cos(a)];
+};
+/** Both upright arms for an item held in a real grip, or null for the default raised paw. */
+function gripArms(wear: MascotWear, m: number) {
+  const g = wear.hand ? GRIPS[wear.hand] : undefined;
+  if (!g || !HAND_ITEMS[wear.hand!]) return null;
+  const item = `<g transform="translate(${g.x} ${g.y}) rotate(${g.rot}) scale(${g.mirror ? -g.k : g.k} ${g.k})">${HAND_ITEMS[wear.hand!]}</g>`;
+  const arm = (sx: number, sy: number, p: [number, number] | undefined, rest: [number, number, number, number]) => {
+    const side = sx < 100 ? -1 : 1;
+    const [px, py] = p ? gripPoint(g, p) : [rest[2], rest[3]];
+    const [cx, cy] = p ? [(sx + px) / 2 + side * 16, (sy + py) / 2 + 14] : [rest[0], rest[1]];
+    const d = `M${sx} ${sy} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`;
+    return limb(d, +px.toFixed(1), +py.toFixed(1), 0, m * 3) + sleeve(wear, d, m * 3) + biceps((2 * sx + px) / 3, (2 * sy + py) / 3 + 4, side * 60, m);
+  };
+  return item + arm(54, 146, g.l, [40, 176, 72, 176]) + arm(146, 146, g.r, [160, 176, 128, 176]);
+}
+const SWEATBAND =`<path d="M24 62 Q62 38 108 50 L110 60 Q62 48 26 72 Z" fill="#ef4444" ${line}/><path d="M40 58 l4 8 M60 50 l3 9 M80 49 l2 9 M98 52 l1 9" stroke="${W}" stroke-width="2.5" opacity=".8"/>`;
 
 const star = (x: number, y: number, r: number, fill: string) => {
   const p = Array.from({ length: 10 }, (_, i) => {
@@ -335,9 +387,9 @@ function upright(face: MascotFace, hat: boolean, mode: Upright, wear: MascotWear
   const pawsUp = mode !== "sit";
   const lift = jumping ? -12 : 0;
   const m = wear.muscle ?? 0;
-  const arms = pawsUp
+  const arms = gripArms(wear, m) ?? (pawsUp
     ? `<g class="zk-cheer-l">${held(wear, 30, 84, -12)}${limb("M56 146 Q30 122 30 90", 30, 84, 0, m * 3)}${sleeve(wear, "M56 146 Q30 122 30 90", m * 3)}${biceps(36, 122, -60, m)}</g><g class="zk-cheer-r">${limb("M144 146 Q170 122 170 90", 170, 84, 0, m * 3)}${sleeve(wear, "M144 146 Q170 122 170 90", m * 3)}${biceps(164, 122, 60, m)}</g>`
-    : limb("M146 146 Q160 176 132 178", 128, 176, 0, m * 3) + sleeve(wear, "M146 146 Q160 176 132 178", m * 3) + biceps(154, 166, 40, m) + `<g class="zk-wave">${held(wear, 32, 88, -8)}${limb("M54 146 Q28 126 32 94", 32, 88, -10, m * 3)}${sleeve(wear, "M54 146 Q28 126 32 94", m * 3)}${biceps(36, 124, -60, m)}</g>`;
+    : limb("M146 146 Q160 176 132 178", 128, 176, 0, m * 3) + sleeve(wear, "M146 146 Q160 176 132 178", m * 3) + biceps(154, 166, 40, m) + `<g class="zk-wave">${held(wear, 32, 88, -8)}${limb("M54 146 Q28 126 32 94", 32, 88, -10, m * 3)}${sleeve(wear, "M54 146 Q28 126 32 94", m * 3)}${biceps(36, 124, -60, m)}</g>`);
   const feet = jumping
     ? `<ellipse cx="76" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(14 76 214)"/><ellipse cx="124" cy="214" rx="17" ry="10" fill="${C}" ${line} transform="rotate(-14 124 214)"/>`
     : `<ellipse class="zk-step-l" cx="72" cy="218" rx="18" ry="10" fill="${C}" ${line}/><ellipse class="zk-step-r" cx="128" cy="218" rx="18" ry="10" fill="${C}" ${line}/>`;
