@@ -119,7 +119,7 @@ function SlideView({ s, i, total, lessonNo, lessonTitle, revealed }: { s: Slide;
                   {k + 1}
                 </span>
                 {k < pts.length - 1 && <span className="absolute -right-6 top-1/2 z-10 -translate-y-1/2 text-[36px] text-[#ff6a13]">➜</span>}
-                <p className="text-[30px] font-semibold leading-snug text-[#1b1740]">{p}</p>
+                <p className="text-[30px] font-semibold leading-snug text-[#1b1740]">{p.replace(/^\s*\d+\s*[.)-]\s*/, "")}</p>
               </div>
             ))}
           </div>

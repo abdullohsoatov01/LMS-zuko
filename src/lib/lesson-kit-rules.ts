@@ -152,6 +152,8 @@ export function cleanSlides(raw: unknown): Slide[] | null {
 
 /** One JSON-mode call to Groq, with retries (rate limits on the free plan are common). */
 async function groqJson(apiKey: string, system: string, user: string, effort: "low" | "medium" | "high", tries = 3): Promise<unknown> {
+  // Groq's strict JSON mode rejects an answer with one stray quote; after that we ask without it and parse leniently.
+  let strict = true;
   for (let attempt = 0; attempt < tries; attempt++) {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -160,26 +162,52 @@ async function groqJson(apiKey: string, system: string, user: string, effort: "l
         model: KIT_MODEL,
         reasoning_effort: effort,
         max_completion_tokens: 6500,
-        response_format: { type: "json_object" },
+        ...(strict ? { response_format: { type: "json_object" } } : {}),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
         ],
       }),
     }).catch(() => null);
-    if (res?.status === 429) {
+    if (!res) {
+      await new Promise((r) => setTimeout(r, 5000));
+      continue;
+    }
+    if (res.status === 429) {
       const wait = Number(res.headers.get("retry-after")) || 20;
       await new Promise((r) => setTimeout(r, Math.min(90, wait + 2) * 1000));
       continue;
     }
-    if (!res?.ok) {
-      console.error("lesson-kit groq", res?.status, await res?.text().catch(() => ""));
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      if (res.status === 400 && body.includes("json_")) {
+        strict = false;
+        const failed = (() => {
+          try {
+            return (JSON.parse(body) as { error?: { failed_generation?: string } }).error?.failed_generation ?? "";
+          } catch {
+            return "";
+          }
+        })();
+        const fixed = lenientJson(failed);
+        if (fixed) return fixed;
+      } else console.error("lesson-kit groq", res.status, body.slice(0, 300));
       continue;
     }
     const json = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;
-    const text = json?.choices?.[0]?.message?.content ?? "";
+    const parsed = lenientJson(json?.choices?.[0]?.message?.content ?? "");
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+/** The JSON object in a model answer, forgiving the usual slips (a stray quote before } or ], trailing commas). */
+function lenientJson(text: string): unknown {
+  const raw = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  if (!raw) return null;
+  for (const candidate of [raw, raw.replace(/\\?",\s*\}/g, '"}').replace(/,\s*([}\]])/g, "$1").replace(/"\s*"\s*([}\]])/g, '"$1')]) {
     try {
-      return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+      return JSON.parse(candidate);
     } catch {}
   }
   return null;
