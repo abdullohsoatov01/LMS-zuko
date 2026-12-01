@@ -151,7 +151,7 @@ export function cleanSlides(raw: unknown): Slide[] | null {
 }
 
 /** One JSON-mode call to Groq, with retries (rate limits on the free plan are common). */
-async function groqJson(apiKey: string, system: string, user: string, effort: "medium" | "high", tries = 4): Promise<unknown> {
+async function groqJson(apiKey: string, system: string, user: string, effort: "low" | "medium" | "high", tries = 3): Promise<unknown> {
   for (let attempt = 0; attempt < tries; attempt++) {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -159,7 +159,7 @@ async function groqJson(apiKey: string, system: string, user: string, effort: "m
       body: JSON.stringify({
         model: KIT_MODEL,
         reasoning_effort: effort,
-        max_completion_tokens: 5000,
+        max_completion_tokens: 6500,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },
@@ -192,7 +192,7 @@ export async function buildKit(
 ): Promise<LessonKit | null> {
   const topic = topicBlock(args.lesson, args.no, args.courseTitle, args.method);
   let knowledge: KitKnowledge | null = null;
-  for (let i = 0; i < 2 && !knowledge; i++) knowledge = cleanKnowledge(await groqJson(apiKey, KNOW_SYSTEM, topic, "high"));
+  for (let i = 0; i < 2 && !knowledge; i++) knowledge = cleanKnowledge(await groqJson(apiKey, KNOW_SYSTEM, topic, i === 0 ? "medium" : "low"));
   if (!knowledge) return null;
   const facts = [
     `\nUSTOZ UCHUN CHUQUR BILIM (slaydlar shunga tayansin):`,
@@ -201,7 +201,7 @@ export async function buildKit(
     `O'quvchi qila olishi kerak: ${knowledge.mustTeach.join("; ")}`,
   ].join("\n");
   let slides: Slide[] | null = null;
-  for (let i = 0; i < 2 && !slides; i++) slides = cleanSlides(await groqJson(apiKey, SLIDES_SYSTEM, topic + "\n" + facts, "medium"));
+  for (let i = 0; i < 2 && !slides; i++) slides = cleanSlides(await groqJson(apiKey, SLIDES_SYSTEM, topic + "\n" + facts, i === 0 ? "medium" : "low"));
   if (!slides) return null;
   return { lessonId: args.lesson.id, knowledge, slides, generatedAt: new Date().toISOString() };
 }
