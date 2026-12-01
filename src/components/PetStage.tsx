@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mascot } from "./Mascot";
 import { petAction } from "@/app/(app)/wardrobe/actions";
-import { MAX_FAT, PET_ACTIONS, STRENGTH_STAGES, type PetActionId, type PetState } from "@/lib/pet-rules";
+import { Lock } from "lucide-react";
+import { FAT_STAGES, MAX_FAT, PET_ACTIONS, STRENGTH_STAGES, type PetActionId, type PetState } from "@/lib/pet-rules";
 import { ITEMS } from "@/lib/wardrobe-items";
-import type { MascotFace, MascotPose } from "@/lib/mascot";
+import type { MascotFace, MascotPose, MascotWear } from "@/lib/mascot";
 
 type Trick = { pose: MascotPose; face: MascotFace; cls: string; ms: number; burst: string[]; music?: boolean };
 
@@ -69,11 +70,85 @@ function Meter({ label, value, max, color, right }: { label: string; value: numb
   return (
     <div>
       <div className="mb-1 flex items-center justify-between text-[13px]">
-        <span className="font-semibold text-zinc-700">{label}</span>
-        <span className="text-zinc-500">{right}</span>
+        <span className="font-semibold text-zinc-800">{label}</span>
+        <span className="font-semibold tabular-nums text-zinc-500">{right}</span>
       </div>
       <div className="h-3 overflow-hidden rounded-full bg-zinc-100">
         <div className={`h-full rounded-full transition-all duration-700 ${color}`} style={{ width: `${Math.max(3, Math.min(100, (value / max) * 100))}%` }} />
+      </div>
+    </div>
+  );
+}
+
+const SHORT: Record<PetActionId, string> = { feed: "Sichqon", feast: "Ziyofat", gym: "Mashq", "gym-hard": "Og'ir" };
+/** Stage names short enough for a phone tile. */
+const TILE_NAME: Record<string, string> = { "Oddiy mushuk": "Oddiy", Supermushuk: "Super" };
+
+/** One big action button: emoji, a short name, the price. */
+function ActionButton({ id, price, busy, locked, onClick }: { id: PetActionId; price: number; busy: boolean; locked: boolean; onClick: () => void }) {
+  const a = PET_ACTIONS[id];
+  const gym = id.startsWith("gym");
+  return (
+    <button
+      type="button"
+      disabled={busy || locked}
+      onClick={onClick}
+      title={locked ? "Avval ovqatlantiring 🍽" : a.hint}
+      className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 ${
+        gym
+          ? "border-indigo-200 bg-indigo-50 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10"
+          : "border-amber-200 bg-amber-50 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10"
+      }`}
+    >
+      <span className="text-xl leading-none sm:text-2xl">{a.emoji}</span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate text-sm font-semibold text-zinc-900">{busy ? "..." : SHORT[id]}</span>
+        <span className="text-xs font-bold text-zinc-500">{price} 🐭</span>
+      </span>
+    </button>
+  );
+}
+
+/** Every look Zuko can reach: reached ones bright, the rest greyed with what they need. */
+function StageRow({
+  title,
+  stages,
+  current,
+  wearOf,
+  need,
+  lockAhead = true,
+}: {
+  title: string;
+  stages: readonly { name: string; min: number }[];
+  current: number;
+  wearOf: (i: number) => MascotWear;
+  need: (min: number) => string;
+  /** Strength is earned for good (lock what's ahead); fatness goes up and down (show all, just mark it). */
+  lockAhead?: boolean;
+}) {
+  return (
+    <div>
+      <div className="mb-2 text-[13px] font-semibold text-zinc-800">{title}</div>
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+        {stages.map((s, i) => {
+          const here = i === current;
+          const reached = !lockAhead || i <= current;
+          return (
+            <div
+              key={s.name}
+              className={`relative flex flex-col items-center rounded-xl border px-1 pb-1.5 pt-2 ${
+                here ? "border-primary bg-primary/5 ring-2 ring-primary/30" : "border-zinc-100 bg-zinc-50 dark:bg-white/5"
+              }`}
+            >
+              <div className={reached ? "" : "opacity-35 grayscale"}>
+                <Mascot pose="sit" face={here ? "happy" : "proud"} wear={wearOf(i)} interactive={false} className="w-12 sm:w-16" />
+              </div>
+              {!reached && <Lock size={13} className="absolute right-1.5 top-1.5 text-zinc-400" />}
+              <span title={s.name} className={`mt-1 w-full text-center text-[11px] font-semibold leading-tight ${here ? "text-primary" : "text-zinc-700"}`}>{TILE_NAME[s.name] ?? s.name}</span>
+              <span className="text-[10px] leading-tight text-zinc-400">{here ? "hozir" : lockAhead && reached ? "✓" : need(s.min)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -118,7 +193,7 @@ export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: n
       return;
     }
     show(ACTION_FX[id]);
-    setNote({ ok: true, text: id.startsWith("gym") ? "Zuko terlab ishladi! 💪 Kuch oshdi." : "Mazza qilib yedi! 😋" });
+    setNote({ ok: true, text: id.startsWith("gym") ? `💪 +${PET_ACTIONS[id].strength} kuch!` : `😋 +${PET_ACTIONS[id].fat} ovqat — mazza!` });
     startTransition(() => router.refresh());
   }
 
@@ -176,56 +251,49 @@ export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: n
             </Link>
           </div>
 
-          <Meter label="🍽 To'yimlilik" value={pet.fat} max={MAX_FAT} color="bg-gradient-to-r from-amber-300 to-orange-500" right={`${pet.fat} / ${MAX_FAT}`} />
-          <Meter
-            label="💪 Kuch"
-            value={pet.next ? pet.strength - prevAt : 1}
-            max={pet.next ? nextAt - prevAt : 1}
-            color="bg-gradient-to-r from-sky-400 to-indigo-500"
-            right={pet.next ? `${pet.strength} · ${pet.next.emoji} ${pet.next.name}gacha ${nextAt - pet.strength}` : `${pet.strength} · eng yuqori bosqich!`}
-          />
-          <div className="flex gap-1">
-            {STRENGTH_STAGES.map((s, i) => (
-              <span
-                key={s.name}
-                title={`${s.name} (${s.min} kuch)`}
-                className={`flex-1 rounded-lg py-1 text-center text-lg ${i <= pet.muscle ? "bg-indigo-100 dark:bg-indigo-500/20" : "bg-zinc-100 opacity-40 grayscale"}`}
-              >
-                {s.emoji}
-              </span>
-            ))}
+          {/* 1. Food */}
+          <div className="space-y-2">
+            <Meter label="🍽 Ovqat" value={pet.fat} max={MAX_FAT} color="bg-gradient-to-r from-amber-300 to-orange-500" right={`${pet.fat}/${MAX_FAT}`} />
+            <div className="grid grid-cols-2 gap-2">
+              {(["feed", "feast"] as const).map((id) => (
+                <ActionButton key={id} id={id} price={prices[id]} busy={busy === id} locked={busy !== null && busy !== id} onClick={() => act(id)} />
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {(Object.keys(PET_ACTIONS) as PetActionId[]).map((id) => {
-              const a = PET_ACTIONS[id];
-              return (
-                <button
+          {/* 2. Gym: burns food into strength */}
+          <div className="space-y-2">
+            <Meter
+              label="💪 Kuch"
+              value={pet.next ? pet.strength - prevAt : 1}
+              max={pet.next ? nextAt - prevAt : 1}
+              color="bg-gradient-to-r from-sky-400 to-indigo-500"
+              right={pet.next ? `${pet.next.emoji} ${pet.next.name}gacha ${nextAt - pet.strength}` : "🏆 MAX"}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              {(["gym", "gym-hard"] as const).map((id) => (
+                <ActionButton
                   key={id}
-                  type="button"
-                  disabled={busy !== null}
+                  id={id}
+                  price={prices[id]}
+                  busy={busy === id}
+                  locked={(busy !== null && busy !== id) || pet.fat < PET_ACTIONS[id].needFat}
                   onClick={() => act(id)}
-                  className={`flex flex-col items-start rounded-xl border px-3 py-2.5 text-left transition active:scale-[0.98] disabled:opacity-60 ${
-                    id.startsWith("gym") ? "border-indigo-200 bg-indigo-50 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10" : "border-amber-200 bg-amber-50 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10"
-                  }`}
-                >
-                  <span className="font-semibold text-zinc-900">
-                    {a.emoji} {busy === id ? "..." : a.label}
-                  </span>
-                  <span className="text-xs text-zinc-500">
-                    {prices[id]} 🐭 · {a.hint}
-                  </span>
-                </button>
-              );
-            })}
+                />
+              ))}
+            </div>
+            {pet.fat < PET_ACTIONS.gym.needFat && <p className="text-xs font-medium text-amber-600">🍽 Och qorinda mashq yo'q — avval ovqat bering</p>}
           </div>
 
           {note && <p className={`rounded-xl px-3 py-2 text-sm font-medium ${note.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>{note.text}</p>}
 
+          {/* 3. Tricks */}
           <div>
-            <div className="mb-1.5 text-[13px] font-semibold text-zinc-700">🎪 Qiliqlar</div>
+            <div className="mb-1.5 text-[13px] font-semibold text-zinc-800">🎪 Qiliqlar</div>
             {ownedTricks.length === 0 ? (
-              <p className="text-sm text-zinc-500">Hali qiliq yo'q. Pastdagi «Qiliqlar» bo'limidan o'rgating — salto, raqs, akrobatika!</p>
+              <a href="#shop" className="text-sm font-medium text-primary hover:underline">
+                Hali yo'q — o'rgatish ↓
+              </a>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {ownedTricks.map((t) => (
@@ -236,10 +304,27 @@ export function PetStage({ pet, mice, tricks, prices }: { pet: PetState; mice: n
               </div>
             )}
           </div>
-          <p className="text-xs text-zinc-400">
-            Boqilmasa Zuko har 3 kunda ozadi. Mashq yog'ni kuchga aylantiradi: {pet.meals} marta yedi, {pet.workouts} marta mashq qildi.
-          </p>
         </div>
+      </div>
+
+      {/* Every look he can have */}
+      <div className="grid gap-5 border-t border-zinc-100 p-5 lg:grid-cols-2">
+        <StageRow
+          title="💪 Kuch bosqichlari"
+          stages={STRENGTH_STAGES}
+          current={pet.muscle}
+          wearOf={(i) => ({ muscle: i, fat: 1 })}
+          need={(min) => `${min} kuch`}
+        />
+        <StageRow
+          title="🍽 Semizlik"
+          stages={FAT_STAGES}
+          current={FAT_STAGES.indexOf(pet.fatStage)}
+          wearOf={(i) => ({ fat: FAT_STAGES[i].min + (i === FAT_STAGES.length - 1 ? 2 : 0) })}
+          need={(min) => `${min} ovqat`}
+          lockAhead={false}
+        />
+        <p className="text-xs text-zinc-400 lg:col-span-2">⏳ Boqilmasa har 3 kunda ozadi · mashq ovqatni kuchga aylantiradi</p>
       </div>
     </section>
   );

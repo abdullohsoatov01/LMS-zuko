@@ -92,11 +92,26 @@ const bellyT = (wear: MascotWear, cx: number, cy: number, kx: number, ky: number
 };
 /** A bulging biceps on an arm. */
 const biceps = (x: number, y: number, rot: number, m: number) =>
-  m > 0 ? `<ellipse cx="${x}" cy="${y}" rx="${7 + m * 3.6}" ry="${5 + m * 2.6}" fill="${O}" ${line} transform="rotate(${rot} ${x} ${y})"/><path d="M${x - 3} ${y - 2} q3 -3 6 0" fill="none" stroke="${S}" stroke-width="2.5" stroke-linecap="round"/>` : "";
-/** Six-pack on the cream belly (hidden under fat). */
-const abs = (x: number, y: number, wear: MascotWear) =>
-  (wear.muscle ?? 0) >= 2 && (wear.fat ?? 0) <= 4
-    ? [0, 1, 2].map((r) => [-1, 1].map((c) => `<rect x="${x + c * 9 - 7}" y="${y + r * 14 - 20}" width="14" height="11" rx="5" fill="none" stroke="${P}" stroke-width="3"/>`).join("")).join("")
+  m > 0 ? `<ellipse cx="${x}" cy="${y}" rx="${9 + m * 4.2}" ry="${6 + m * 3}" fill="${O}" ${line} transform="rotate(${rot} ${x} ${y})"/><path d="M${x - 4 - m} ${y - 1} q${4 + m} -${3 + m} ${8 + 2 * m} 0" fill="none" stroke="${S}" stroke-width="2.5" stroke-linecap="round" transform="rotate(${rot} ${x} ${y})"/>` : "";
+/** Abs on the cream belly (hidden under fat): 4-pack at stage 2, 6-pack from stage 3. */
+const abs = (x: number, y: number, wear: MascotWear) => {
+  const m = wear.muscle ?? 0;
+  if (m < 2 || (wear.fat ?? 0) > 4) return "";
+  const rows = m >= 3 ? [0, 1, 2] : [1, 2];
+  return rows.map((r) => [-1, 1].map((c) => `<rect x="${x + c * 9 - 7}" y="${y + r * 14 - 20}" width="14" height="11" rx="5" fill="none" stroke="${P}" stroke-width="3"/>`).join("")).join("");
+};
+/** Chest (stage 3+), on the upper cream belly. */
+const pecs = (x: number, y: number, wear: MascotWear) =>
+  (wear.muscle ?? 0) >= 3 && (wear.fat ?? 0) <= 6
+    ? `<path d="M${x - 24} ${y} q12 11 23 1 M${x + 1} ${y + 1} q11 10 23 -1" fill="none" stroke="${P}" stroke-width="3.5" stroke-linecap="round"/>`
+    : "";
+/** Shoulder caps (stage 3+) where the arms meet the body. */
+const delts = (wear: MascotWear, pts: [number, number][]) =>
+  (wear.muscle ?? 0) >= 3 && !wear.body ? pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${10 + (wear.muscle ?? 0) * 2.5}" fill="${O}" ${line}/>`).join("") : "";
+/** Champion belt (stage 4), only when no clothes cover the belly. */
+const belt = (wear: MascotWear, x: number, y: number, w: number) =>
+  (wear.muscle ?? 0) >= 4 && !wear.body
+    ? `<rect x="${x - w / 2}" y="${y}" width="${w}" height="13" rx="4" fill="#facc15" ${line}/><ellipse cx="${x}" cy="${y + 6.5}" rx="15" ry="11" fill="#fde047" ${line}/>${star(x, y + 6.5, 7, "#f59e0b")}`
     : "";
 const SWEATBAND = `<path d="M24 62 Q62 38 108 50 L110 60 Q62 48 26 72 Z" fill="#ef4444" ${line}/><path d="M40 58 l4 8 M60 50 l3 9 M80 49 l2 9 M98 52 l1 9" stroke="${W}" stroke-width="2.5" opacity=".8"/>`;
 
@@ -294,6 +309,7 @@ function lie(face: MascotFace, hat: boolean, wear: MascotWear) {
       <ellipse cx="150" cy="118" rx="70" ry="50" fill="${C}"/>
       <path d="M146 130 q6 4 12 0" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/>
       ${abs(150, 120, wear)}
+      ${belt(wear, 150, 150, 120)}
       ${shirt(wear.body, 152, 120, 100, 58)}
     </g></g>
     <g class="zk-feet"><ellipse cx="236" cy="160" rx="18" ry="12" fill="${C}" ${line}/><ellipse cx="214" cy="170" rx="16" ry="10" fill="${C}" ${line}/></g>
@@ -323,11 +339,12 @@ function upright(face: MascotFace, hat: boolean, mode: Upright, wear: MascotWear
     <g class="${bodyClass}"><g transform="translate(0 ${lift})">
       ${tail(jumping ? "M148 190 C188 186 196 130 172 116" : "M150 204 C194 204 200 152 176 140", "zk-tail")}
       ${cape(wear, "M60 112 Q100 98 140 112 L174 226 Q100 242 26 226 Z")}
-      <g class="zk-belly"><g${bellyT(wear, 100, 200, 0.045, 0.025)}><ellipse cx="100" cy="162" rx="66" ry="60" fill="${O}" ${line}/>
-      <ellipse cx="100" cy="172" rx="46" ry="44" fill="${C}"/>
-      <path d="M94 182 q6 4 12 0" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/>${abs(100, 172, wear)}${shirt(wear.body, 100, 162, 66, 60)}</g></g>
+      <g class="zk-belly"><g${bellyT(wear, 100, 200, 0.045, 0.025)}><ellipse cx="100" cy="162" rx="${66 + m * 3}" ry="60" fill="${O}" ${line}/>
+      <ellipse cx="100" cy="172" rx="${46 + m * 2}" ry="44" fill="${C}"/>
+      <path d="M94 182 q6 4 12 0" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round"/>${pecs(100, 140, wear)}${abs(100, 172, wear)}${belt(wear, 100, 190, 112)}${shirt(wear.body, 100, 162, 66 + m * 3, 60)}</g></g>
       ${feet}
       <g transform="translate(100 74) scale(1.25) translate(-66 -80)">${head(face, hat, pawsUp ? 0 : -6, wear)}</g>
+      ${delts(wear, [[50 - m, 142], [150 + m, 142]])}
       ${arms}
       <g transform="translate(34 -10)">${EXTRAS[face] ?? ""}</g>
     </g></g>

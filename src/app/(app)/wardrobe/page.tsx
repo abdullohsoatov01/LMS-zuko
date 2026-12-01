@@ -36,7 +36,7 @@ export default async function WardrobePage() {
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-bold leading-tight text-zinc-900 sm:text-3xl">Zuko garderobi</h1>
           <p className="truncate text-sm text-zinc-500">
-            <span className={nameClass(wear)}>{firstName}</span>ning mushugi · kolleksiya {owned.length} / {ITEMS.length}
+            <span className={nameClass(wear)}>{firstName}</span> · 🧺 {owned.length}/{ITEMS.length}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 font-display text-sm font-bold text-white shadow-sm sm:px-4 sm:py-2 sm:text-base">
@@ -48,11 +48,10 @@ export default async function WardrobePage() {
 
       <PetStage pet={pet} mice={mice} tricks={owned.filter((id) => id.startsWith("trick-"))} prices={petPrices(await getEconomy())} />
 
-      <h2 className="mb-1 font-display text-xl font-bold text-zinc-900">Do'kon</h2>
-      <p className="mb-4 text-sm text-zinc-500">
-        Kiyim, qiliq, ramka va fonlar XP'ga olinadi — reyting va darajang kamaymaydi. Sotib olingan narsa abadiy sizniki. Boqish va zal
-        esa sichqon 🐭 bilan.
-      </p>
+      <div id="shop" className="mb-3 flex scroll-mt-20 items-baseline justify-between gap-3">
+        <h2 className="font-display text-xl font-bold text-zinc-900">Do'kon</h2>
+        <span className="text-xs text-zinc-500" title="Reyting va daraja kamaymaydi; olingan narsa abadiy sizniki">⚡ XP bilan · abadiy sizniki</span>
+      </div>
       <WardrobeShop owned={owned} wear={wear} spendable={spendable} avatar={user.avatar} firstName={firstName} />
     </>
   );

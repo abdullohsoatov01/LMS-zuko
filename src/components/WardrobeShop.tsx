@@ -9,6 +9,17 @@ import { buyItem, wearItem } from "@/app/(app)/wardrobe/actions";
 import { ITEMS, SLOT_LABEL, frameClass, isWearable, nameClass, wallpaperOf, type Slot, type Wear, type WardrobeItem } from "@/lib/wardrobe-items";
 
 const TABS: Slot[] = ["hat", "face", "neck", "body", "trick", "frame", "name", "bg"];
+/** Short tab names with an icon: one glance, no reading. */
+const TAB: Record<Slot, [string, string]> = {
+  hat: ["🎩", "Bosh"],
+  face: ["😎", "Ko'z"],
+  neck: ["🎀", "Bo'yin"],
+  body: ["👕", "Kiyim"],
+  trick: ["🎪", "Qiliq"],
+  frame: ["🖼️", "Ramka"],
+  name: ["🌈", "Ism"],
+  bg: ["🌌", "Fon"],
+};
 
 function readWallpaper() {
   try {
@@ -78,18 +89,18 @@ export function WardrobeShop({
                 setTab(s);
                 setConfirm(null);
               }}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              title={SLOT_LABEL[s].title}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
                 tab === s ? "border-primary bg-primary text-white" : "border-zinc-200 bg-surface text-zinc-700 hover:border-primary/40"
               }`}
             >
-              {SLOT_LABEL[s].title}
-              {have > 0 && <span className={`ml-1.5 text-xs ${tab === s ? "text-white/80" : "text-zinc-400"}`}>{have}</span>}
+              <span className="text-base leading-none">{TAB[s][0]}</span>
+              {TAB[s][1]}
+              {have > 0 && <span className={`text-xs ${tab === s ? "text-white/80" : "text-zinc-400"}`}>{have}</span>}
             </button>
           );
         })}
       </div>
-
-      <p className="mb-3 text-sm text-zinc-500">{SLOT_LABEL[tab].hint}</p>
 
       {note && (
         <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${note.ok ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>
@@ -108,6 +119,9 @@ export function WardrobeShop({
               key={item.id}
               className={`card relative flex flex-col overflow-hidden transition ${on ? "ring-2 ring-primary" : ""} ${item.rare ? "border-amber-300" : ""}`}
             >
+              {on && (
+                <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">✓</span>
+              )}
               {item.rare && (
                 <span className="absolute right-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">
                   Noyob
@@ -142,10 +156,10 @@ export function WardrobeShop({
                       <button
                         type="button"
                         disabled={busy === item.id}
-                        onClick={() => run(item.id, () => buyItem(item.id), item.slot === "trick" ? `${item.emoji} Zuko «${item.name}»ni o'rgandi! Yuqorida bosib ko'ring 🎪` : item.slot === "bg" ? `${item.emoji} ${item.name} sizniki! «Fonga qo'yish»ni bosing` : `${item.emoji} ${item.name} sizniki! Zuko kiydi 🎉`)}
+                        onClick={() => run(item.id, () => buyItem(item.id), item.slot === "trick" ? `${item.emoji} Zuko o'rgandi! Yuqorida bosing 🎪` : item.slot === "bg" ? `${item.emoji} Sizniki! «Qo'yish»ni bosing` : `${item.emoji} Zuko kiydi 🎉`)}
                         className="btn btn-primary btn-sm flex-1"
                       >
-                        {busy === item.id ? "..." : "Ha, olaman"}
+                        {busy === item.id ? "..." : <><Check size={14} /> Olish</>}
                       </button>
                       <button type="button" onClick={() => setConfirm(null)} className="btn btn-outline btn-sm">
                         Yo'q
@@ -164,14 +178,14 @@ export function WardrobeShop({
                         </>
                       ) : (
                         <>
-                          <Lock size={13} /> yana {item.price - spendable} XP
+                          <Lock size={13} /> {item.price} XP
                         </>
                       )}
                     </button>
                   )
                 ) : item.slot === "trick" ? (
                   <span className="mt-auto rounded-lg bg-emerald-50 px-2 py-1.5 text-center text-sm font-semibold text-emerald-700">
-                    <Check size={14} className="mr-1 inline" />O'rgatilgan · yuqorida bos
+                    <Check size={14} className="mr-1 inline" />Bor
                   </span>
                 ) : item.slot === "bg" ? (
                   <button type="button" disabled={on} onClick={() => applyWallpaper(item)} className={`btn btn-sm mt-auto ${on ? "btn-outline" : "btn-primary"}`}>
@@ -180,7 +194,7 @@ export function WardrobeShop({
                         <Check size={14} /> Qo'yilgan
                       </>
                     ) : (
-                      "Fonga qo'yish"
+                      "Qo'yish"
                     )}
                   </button>
                 ) : on ? (
@@ -190,13 +204,13 @@ export function WardrobeShop({
                     onClick={() => run(item.id, () => wearItem(item.slot, null), "Yechildi")}
                     className="btn btn-outline btn-sm mt-auto"
                   >
-                    <Check size={14} /> Kiyilgan · yechish
+                    Yechish
                   </button>
                 ) : (
                   <button
                     type="button"
                     disabled={busy === item.id}
-                    onClick={() => run(item.id, () => wearItem(item.slot, item.id), `${item.emoji} ${item.name} kiyildi`)}
+                    onClick={() => run(item.id, () => wearItem(item.slot, item.id), `${item.emoji} Kiyildi`)}
                     className="btn btn-primary btn-sm mt-auto"
                   >
                     <Sparkles size={14} /> Kiyish
