@@ -34,8 +34,8 @@ export async function saveTypingResult(input: {
   // Start of today in Tashkent (UTC+5, no daylight saving).
   const since = new Date(`${todayString()}T00:00:00+05:00`).toISOString();
   const [{ data: bestRow }, { count: today }] = await Promise.all([
-    db().from("typing_results").select("wpm").eq("user_id", user.id).order("wpm", { ascending: false }).limit(1).maybeSingle(),
-    db().from("typing_results").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since),
+    db().from("typing_results").select("wpm").eq("user_id", user.id).in("lang", ["uz", "en"]).order("wpm", { ascending: false }).limit(1).maybeSingle(),
+    db().from("typing_results").select("id", { count: "exact", head: true }).eq("user_id", user.id).in("lang", ["uz", "en"]).gte("created_at", since),
   ]);
   const previousBest = (bestRow?.wpm as number | undefined) ?? 0;
 
@@ -50,6 +50,6 @@ export async function saveTypingResult(input: {
     if (record) xp += XP_RECORD;
     if (xp) await addXp(user.id, xp);
   }
-  revalidatePath("/typing");
+  revalidatePath("/typing", "layout");
   return { xp, record, best: Math.max(previousBest, accuracy >= 85 ? wpm : 0) };
 }

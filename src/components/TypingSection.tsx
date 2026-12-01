@@ -2,6 +2,7 @@ import { Medal } from "lucide-react";
 import { db, type User } from "@/lib/db";
 import { formatDateTime } from "@/lib/schedule";
 import { TypingTest } from "./TypingTest";
+import { Avatar } from "@/components/Avatar";
 
 type ResultRow = { user_id: string; wpm: number; accuracy: number; duration: number; lang: string; created_at: string };
 
@@ -18,8 +19,9 @@ export async function TypingSection({ user }: { user: User }) {
   const ids = [...new Set([...(people ?? []).map((p) => p.id as string), user.id])];
 
   const [{ data: mine }, { data: all }] = await Promise.all([
-    db().from("typing_results").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
-    db().from("typing_results").select("user_id, wpm, accuracy").in("user_id", ids).gte("accuracy", 85),
+    // Only free tests ("uz"/"en"); lesson runs are stored as "lesson-N" and count elsewhere.
+    db().from("typing_results").select("*").eq("user_id", user.id).in("lang", ["uz", "en"]).order("created_at", { ascending: false }).limit(10),
+    db().from("typing_results").select("user_id, wpm, accuracy").in("user_id", ids).in("lang", ["uz", "en"]).gte("accuracy", 85),
   ]);
   const myResults = (mine ?? []) as ResultRow[];
   const bestBy = new Map<string, { wpm: number; accuracy: number }>();
@@ -52,7 +54,7 @@ export async function TypingSection({ user }: { user: User }) {
                   <span className="w-6 text-center font-mono text-sm font-bold text-zinc-400">
                     {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                   </span>
-                  <span>{p.avatar}</span>
+                  <span><Avatar value={p.avatar} /></span>
                   <span className="min-w-0 flex-1 truncate text-[15px] text-zinc-900">{p.name}</span>
                   <span className="font-mono text-sm text-zinc-500">{p.best!.accuracy}%</span>
                   <b className="w-20 text-right font-mono text-zinc-900">{p.best!.wpm} WPM</b>
