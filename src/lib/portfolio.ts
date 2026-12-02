@@ -8,6 +8,8 @@ export * from "./portfolio-shared";
  * No table: one JSON list per student in the media bucket (portfolio/<userId>/index.json);
  * uploaded files sit next to it under portfolio/<uuid>.<ext> and are shown through signed links.
  */
+/** Storage folder of an uploaded website. */
+export const siteDir = (id: string) => `portfolio/site/${id}`;
 const indexPath = (userId: string) => `portfolio/${userId}/index.json`;
 const fileKind = (p: string): "image" | "video" => (/\.(mp4|webm|mov)$/.test(p) ? "video" : "image");
 
@@ -33,12 +35,16 @@ export async function savePortfolio(userId: string, items: PortfolioItem[]) {
 /** The portfolio with signed links (valid `hours`) for uploaded files. */
 export async function shownPortfolio(userId: string, hours = 6): Promise<ShownPortfolioItem[]> {
   const items = await getPortfolio(userId);
-  const files = items.map((i) => i.file).filter((f): f is string => Boolean(f));
+  const files = items.flatMap((i) => [i.file, ...(i.files ?? [])]).filter((f): f is string => Boolean(f));
   const urls = new Map<string, string>();
   if (files.length) {
     const { data } = await db().storage.from(MEDIA_BUCKET).createSignedUrls(files, hours * 3600);
     for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
   }
-  return items.map((i) => (i.file ? { ...i, fileUrl: urls.get(i.file), fileKind: fileKind(i.file) } : i));
+  return items.map((i) => ({
+    ...i,
+    ...(i.file && { fileUrl: urls.get(i.file), fileKind: fileKind(i.file) }),
+    ...(i.files?.length && { albumUrls: i.files.map((f) => urls.get(f)).filter((u): u is string => Boolean(u)) }),
+  }));
 }
 

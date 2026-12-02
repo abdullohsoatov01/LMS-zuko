@@ -3,7 +3,7 @@ import { normalizePhone } from "@/lib/credentials";
 import { db } from "@/lib/db";
 import { cabinetButton, escapeTg, siteBase, stickerFor, telegramApi, type Mood } from "@/lib/notify";
 import { childrenOfChat, paymentText, reportText, type Child } from "@/lib/parent-info";
-import { PORTFOLIO_KINDS, isImageUrl, shownPortfolio, type ShownPortfolioItem } from "@/lib/portfolio";
+import { PORTFOLIO_KINDS, isImageUrl, shownPortfolio, sitePath, type ShownPortfolioItem } from "@/lib/portfolio";
 import { formatShortDate } from "@/lib/schedule";
 import { paymentCard } from "@/lib/payment-card";
 import { saveReceipt } from "@/lib/receipts";
@@ -189,7 +189,9 @@ async function sendPortfolio(chatId: number) {
     const recent = items.slice(0, 10);
     await send(chatId, `🎨 <b>PORTFOLIO</b> · ${name}\n┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈\nJami <b>${items.length}</b> ta ish. Oxirgilari 👇`);
 
-    const pictures = recent.filter((i) => (i.fileKind === "image" && i.fileUrl) || (!i.file && isImageUrl(i.url)));
+    const pictures = recent
+      .filter((i) => (i.fileKind === "image" && i.fileUrl) || (!i.file && isImageUrl(i.url)) || i.albumUrls?.length === 1)
+      .map((i) => (i.albumUrls?.length === 1 ? { ...i, fileUrl: i.albumUrls[0] } : i));
     const caption = (i: ShownPortfolioItem) =>
       `${PORTFOLIO_KINDS[i.kind].emoji} <b>${escapeTg(i.title)}</b>` + (i.note ? `\n${escapeTg(i.note.slice(0, 300))}` : "") + `\n<i>${formatShortDate(i.created_at.slice(0, 10))}</i>`;
     if (pictures.length === 1) {
@@ -200,15 +202,22 @@ async function sendPortfolio(chatId: number) {
         media: pictures.map((i) => ({ type: "photo", media: i.fileUrl ?? i.url, caption: caption(i), parse_mode: "HTML" })),
       });
     }
+    for (const a of recent.filter((i) => i.albumUrls && i.albumUrls.length > 1)) {
+      await telegramApi("sendMediaGroup", {
+        chat_id: chatId,
+        media: a.albumUrls!.slice(0, 10).map((u, n) => ({ type: "photo", media: u, ...(n === 0 && { caption: caption(a), parse_mode: "HTML" }) })),
+      });
+    }
     for (const v of recent.filter((i) => i.fileKind === "video" && i.fileUrl)) {
       await telegramApi("sendVideo", { chat_id: chatId, video: v.fileUrl, caption: caption(v), parse_mode: "HTML" });
     }
-    const links = recent.filter((i) => i.url && !pictures.includes(i) && !(i.fileKind === "video"));
+    const openUrl = (i: ShownPortfolioItem) => (i.site && site ? site + sitePath(i.site) : i.url);
+    const links = recent.filter((i) => openUrl(i) && !pictures.some((p) => p.id === i.id) && !(i.fileKind === "video"));
     if (links.length) {
       await send(chatId, links.map(caption).join("\n\n"), {
         reply_markup: {
           inline_keyboard: [
-            ...links.map((i) => [{ text: `${i.kind === "game" ? "🎮 O'ynash" : i.kind === "video" ? "▶️ Ko'rish" : "🔗 Ochish"}: ${i.title.slice(0, 40)}`, url: i.url! }]),
+            ...links.map((i) => [{ text: `${i.kind === "game" ? "🎮 O'ynash" : i.kind === "video" ? "▶️ Ko'rish" : i.site ? "🌐 Ochish" : "🔗 Ochish"}: ${i.title.slice(0, 40)}`, url: openUrl(i)! }]),
             ...allBtn,
           ],
         },

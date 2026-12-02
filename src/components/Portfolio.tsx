@@ -2,9 +2,41 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Plus, Trash2, Upload, X } from "lucide-react";
-import { addPortfolioItem, deletePortfolioItem, requestPortfolioUpload } from "@/app/(app)/profile/portfolio-actions";
-import { PORTFOLIO_KINDS, hostOf, isImageUrl, youtubeEmbed, type PortfolioKind, type ShownPortfolioItem } from "@/lib/portfolio-shared";
+import { ChevronLeft, ChevronRight, ExternalLink, FolderUp, Plus, Trash2, Upload, X } from "lucide-react";
+import { addPortfolioItem, deletePortfolioItem, requestFolderUpload, requestPortfolioUpload } from "@/app/(app)/profile/portfolio-actions";
+import {
+  FOLDER_ALBUM_MAX,
+  PORTFOLIO_KINDS,
+  SITE_TYPES,
+  hostOf,
+  isImageUrl,
+  sitePath,
+  siteExt,
+  youtubeEmbed,
+  type PortfolioKind,
+  type ShownPortfolioItem,
+} from "@/lib/portfolio-shared";
+
+/** Pictures from a folder: one at a time with arrows and a counter. */
+function Album({ urls, title }: { urls: string[]; title: string }) {
+  const [i, setI] = useState(0);
+  const go = (d: number) => setI((v) => (v + d + urls.length) % urls.length);
+  return (
+    <div className="relative bg-zinc-100">
+      <a href={urls[i]} target="_blank" rel="noreferrer">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={urls[i]} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+      </a>
+      {urls.length > 1 && (
+        <>
+          <button type="button" onClick={() => go(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white" aria-label="Oldingi"><ChevronLeft size={18} /></button>
+          <button type="button" onClick={() => go(1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white" aria-label="Keyingi"><ChevronRight size={18} /></button>
+          <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-xs font-semibold text-white">{i + 1} / {urls.length}</span>
+        </>
+      )}
+    </div>
+  );
+}
 
 const dateLabel = (iso: string) => {
   const d = new Date(iso);
@@ -16,9 +48,18 @@ function PortfolioCard({ item, onDelete }: { item: ShownPortfolioItem; onDelete?
   const k = PORTFOLIO_KINDS[item.kind];
   const yt = youtubeEmbed(item.url);
   const picture = item.fileKind === "image" ? item.fileUrl : isImageUrl(item.url) ? item.url : undefined;
+  const site = item.site ? sitePath(item.site) : undefined;
+  const openUrl = site ?? item.url;
   return (
     <article className="card flex flex-col overflow-hidden">
-      {item.fileKind === "video" && item.fileUrl ? (
+      {site ? (
+        <a href={site} target="_blank" rel="noreferrer" className="relative block aspect-[4/3] overflow-hidden bg-white">
+          <iframe src={site} title={item.title} sandbox="allow-scripts" loading="lazy" tabIndex={-1} className="pointer-events-none absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50 border-0" />
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">📁 {item.site!.paths.length} fayl</span>
+        </a>
+      ) : item.albumUrls?.length ? (
+        <Album urls={item.albumUrls} title={item.title} />
+      ) : item.fileKind === "video" && item.fileUrl ? (
         <video src={item.fileUrl} controls playsInline preload="metadata" className="aspect-video w-full bg-black object-contain" />
       ) : yt ? (
         <iframe src={yt} title={item.title} className="aspect-video w-full" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
@@ -52,8 +93,8 @@ function PortfolioCard({ item, onDelete }: { item: ShownPortfolioItem; onDelete?
           <span>
             {k.emoji} {k.label} · {dateLabel(item.created_at)}
           </span>
-          {item.url && !yt && (
-            <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary">
+          {openUrl && !yt && (
+            <a href={openUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary">
               {item.kind === "game" ? "O'ynash" : "Ochish"} <ExternalLink size={12} />
             </a>
           )}
@@ -68,7 +109,15 @@ const KIND_HINT: Record<PortfolioKind, string> = {
   video: "Video fayl yoki YouTube havolasi",
   link: "Qilgan saytingiz, loyiha, GitHub…",
   game: "Scratch yoki boshqa o'yiningiz havolasi",
+  folder: "Sayt yoki o'yin papkasi (index.html bilan) — ochiladigan sayt bo'ladi. Rasmlar papkasi — albom.",
 };
+
+/** Files picked as a folder, with their path inside it (the top folder name dropped), junk left out. */
+function folderEntries(list: File[]) {
+  return list
+    .map((f) => ({ file: f, path: (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name }))
+    .filter((e) => !e.path.split("/").some((seg) => seg.startsWith(".") || seg === "node_modules" || seg === "__MACOSX"));
+}
 
 function AddForm({ onDone }: { onDone: () => void }) {
   const router = useRouter();
@@ -77,6 +126,8 @@ function AddForm({ onDone }: { onDone: () => void }) {
   const [note, setNote] = useState("");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [folder, setFolder] = useState<File[]>([]);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const canFile = kind === "image" || kind === "video" || kind === "game";
@@ -86,6 +137,41 @@ function AddForm({ onDone }: { onDone: () => void }) {
     setError("");
     setBusy(true);
     try {
+      if (kind === "folder") {
+        const entries = folderEntries(folder);
+        const index = entries.filter((e) => /(^|\/)index\.html?$/i.test(e.path)).sort((a, b) => a.path.split("/").length - b.path.split("/").length)[0];
+        if (index) {
+          const site = entries.filter((e) => SITE_TYPES[siteExt(e.path)]);
+          const r = await requestFolderUpload(site.map((e) => ({ path: e.path, size: e.file.size })));
+          if (r.error || !r.id || !r.uploads) throw new Error(r.error ?? "Yuklab bo'lmadi.");
+          let n = 0;
+          for (const u of r.uploads) {
+            const e = site.find((x) => x.path === u.path)!;
+            setProgress(`Yuklanmoqda: ${++n} / ${r.uploads.length}`);
+            const res = await fetch(u.signedUrl, { method: "PUT", headers: { "Content-Type": SITE_TYPES[siteExt(e.path)] }, body: e.file });
+            if (!res.ok) throw new Error(`Yuklanmadi: ${e.path}`);
+          }
+          const saved = await addPortfolioItem({ kind, title, note, site: { id: r.id, entry: index.path, paths: site.map((e) => e.path) } });
+          if (saved.error) throw new Error(saved.error);
+        } else {
+          const pics = entries.filter((e) => e.file.type.startsWith("image/")).slice(0, FOLDER_ALBUM_MAX);
+          if (pics.length === 0) throw new Error("Papkada index.html ham, rasm ham yo'q.");
+          const paths: string[] = [];
+          for (const e of pics) {
+            setProgress(`Yuklanmoqda: ${paths.length + 1} / ${pics.length}`);
+            const r = await requestPortfolioUpload(e.file.type, e.file.size);
+            if (!r.signedUrl || !r.path) throw new Error(r.error ?? "Yuklab bo'lmadi.");
+            const res = await fetch(r.signedUrl, { method: "PUT", headers: { "Content-Type": e.file.type }, body: e.file });
+            if (!res.ok) throw new Error(`Yuklanmadi: ${e.path}`);
+            paths.push(r.path);
+          }
+          const saved = await addPortfolioItem({ kind, title, note, files: paths });
+          if (saved.error) throw new Error(saved.error);
+        }
+        router.refresh();
+        onDone();
+        return;
+      }
       let path: string | undefined;
       if (file && canFile) {
         const r = await requestPortfolioUpload(file.type, file.size);
@@ -102,12 +188,13 @@ function AddForm({ onDone }: { onDone: () => void }) {
       setError(err instanceof Error ? err.message : "Xatolik.");
     } finally {
       setBusy(false);
+      setProgress("");
     }
   }
 
   return (
     <form onSubmit={submit} className="card mb-4 space-y-3 p-4">
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
         {(Object.keys(PORTFOLIO_KINDS) as PortfolioKind[]).map((k) => (
           <button
             key={k}
@@ -137,10 +224,35 @@ function AddForm({ onDone }: { onDone: () => void }) {
           <input type="file" className="hidden" accept={kind === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
       )}
-      <div>
-        <label className="label" htmlFor="pf-url">{kind === "image" ? "Yoki rasm havolasi" : kind === "video" ? "Yoki YouTube havolasi" : "Havola"}</label>
-        <input id="pf-url" className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
-      </div>
+      {kind === "folder" && (
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-zinc-300 px-3 py-4 text-sm text-zinc-600 hover:border-primary">
+          <FolderUp size={20} className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">
+            {folder.length ? (
+              <>
+                <b className="text-zinc-800">{(folder[0].webkitRelativePath || "").split("/")[0] || "Papka"}</b> · {folderEntries(folder).length} fayl
+                {folderEntries(folder).some((e) => /(^|\/)index\.html?$/i.test(e.path)) ? " · 🌐 sayt bo'ladi" : " · 🖼 albom bo'ladi"}
+              </>
+            ) : (
+              "Papkani tanlash (30 MB gacha)"
+            )}
+          </span>
+          <input
+            type="file"
+            className="hidden"
+            multiple
+            // Non-standard but supported by every current browser: pick a whole folder.
+            {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+            onChange={(e) => setFolder(Array.from(e.target.files ?? []))}
+          />
+        </label>
+      )}
+      {kind !== "folder" && (
+        <div>
+          <label className="label" htmlFor="pf-url">{kind === "image" ? "Yoki rasm havolasi" : kind === "video" ? "Yoki YouTube havolasi" : "Havola"}</label>
+          <input id="pf-url" className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+        </div>
+      )}
       <div>
         <label className="label" htmlFor="pf-note">Izoh (ixtiyoriy)</label>
         <textarea id="pf-note" className="input min-h-[70px]" value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} placeholder="Nima qildingiz, nimani o'rgandingiz?" />
@@ -149,7 +261,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
       <div className="flex gap-2">
         <button type="button" onClick={onDone} className="btn flex-1">Bekor qilish</button>
         <button type="submit" disabled={busy} className="btn btn-primary flex-[2]">
-          {busy ? "Saqlanmoqda..." : "Portfolioga qo'shish"}
+          {busy ? progress || "Saqlanmoqda..." : "Portfolioga qo'shish"}
         </button>
       </div>
     </form>
