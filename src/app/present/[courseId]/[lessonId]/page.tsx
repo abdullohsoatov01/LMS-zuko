@@ -5,7 +5,6 @@ import { getKit } from "@/lib/lesson-kit";
 import { SlideDeck } from "@/components/teacher/SlideDeck";
 import { MakeKitButton } from "@/components/teacher/MakeKitButton";
 
-export const metadata = { title: "Taqdimot" };
 export const maxDuration = 120;
 
 /** The topic's presentation, full screen, for the teacher to show in class. */

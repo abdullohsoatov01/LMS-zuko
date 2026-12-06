@@ -115,7 +115,7 @@ export default async function TelegramPage() {
       <section className="card mt-4 overflow-hidden">
         <div className="border-b border-zinc-200 p-4 sm:p-5">
           <h2 className="text-lg font-semibold text-zinc-900">Ota-ona nimani ko'radi</h2>
-          <p className="text-sm text-zinc-500">Har xabardan oldin Zuko stikeri keladi. Bu — haqiqiy matnlar namunasi.</p>
+          <p className="text-sm text-zinc-500">Haqiqiy xabarlar namunasi.</p>
         </div>
         <div className="space-y-4 bg-[#c8d8e8] bg-[radial-gradient(#b6c9dc_1px,transparent_1px)] p-4 [background-size:16px_16px] dark:bg-[#0e1621] dark:bg-[radial-gradient(#1b2836_1px,transparent_1px)] sm:p-5">
           {previews.map((p, i) => (
@@ -157,10 +157,9 @@ export default async function TelegramPage() {
             </a>{" "}
             → /newbot. Tokenni Vercel → Environment Variables ga <code className="rounded bg-zinc-100 px-1">TELEGRAM_BOT_TOKEN</code> nomi bilan qo'shing.
           </li>
-          <li>Yuqoridagi «Qayta ulash» tugmasini bosing — bot saytga ulanadi, nomi, bio va menyusi o'rnatiladi.</li>
+          <li>«Qayta ulash» ni bosing — bot sozlanadi.</li>
           <li>
-            Ota-onaga «Taklif» xabarini yuboring. Yoki ota-ona botga kirib telefon raqamini yuboradi — o'quvchi kartasidagi ota-ona raqami bilan mos
-            kelsa, avtomatik ulanadi.
+            Ota-onaga «Taklif» yuboring — yoki ota-ona botga telefon raqamini yuborsa, o'zi ulanadi.
           </li>
         </ol>
       </details>

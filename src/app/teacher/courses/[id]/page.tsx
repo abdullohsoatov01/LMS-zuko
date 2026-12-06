@@ -25,7 +25,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
       <PageHeader
         title={`${course.emoji} ${course.title}`}
         mascot="cool"
-        subtitle={course.published ? "E'lon qilingan — o'quvchilar «Kurslar» bo'limida ko'radi." : "Qoralama — o'quvchilar hali ko'rmaydi."}
+        subtitle={course.published ? "E'lon qilingan" : "Qoralama"}
         actions={
           <>
             {lessons.length > 0 && (

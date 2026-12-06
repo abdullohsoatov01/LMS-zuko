@@ -12,6 +12,8 @@ import { miceEarnedThisMonth } from "@/lib/mice-watch";
 import { getTestStudentIds } from "@/lib/test-students";
 import { monthStar, prevMonth } from "@/lib/month-star";
 import { formatMonth } from "@/lib/payments";
+import { prepTargets } from "@/lib/lesson-prep";
+import { LessonPrepPanel } from "@/components/teacher/LessonPrep";
 
 export default async function TeacherHome() {
   const teacher = await requireTeacher();
@@ -72,6 +74,8 @@ export default async function TeacherHome() {
   const avgXpAll = students.length ? Math.round(students.reduce((n, s) => n + s.xp, 0) / students.length) : 0;
 
   const today = todayString();
+  // AI lesson briefs for each group's next lesson (today or later this week).
+  const prep = await prepTargets(teacher.id).catch(() => []);
   const todays = classes
     .filter((c) => meetsOn(c, today))
     .sort((a, b) => (a.start_time ?? "99").localeCompare(b.start_time ?? "99"));
@@ -81,7 +85,7 @@ export default async function TeacherHome() {
       <Hero
         eyebrow={<>🎓 Ustoz paneli · {formatLongDate(today)}</>}
         title={`Salom, ${teacher.full_name}!`}
-        subtitle="Guruhlaringizni boshqaring va o'quvchilar natijalarini kuzating."
+        subtitle=""
         pose="lie"
         face="proud"
         actions={
@@ -128,6 +132,8 @@ export default async function TeacherHome() {
         </Link>
       )}
 
+      <LessonPrepPanel targets={prep} />
+
       <section className="card mt-4 overflow-hidden">
         <div className="border-b border-zinc-200 px-5 py-4">
           <h2 className="text-lg font-semibold text-zinc-900">Bugungi darslar</h2>
@@ -137,8 +143,7 @@ export default async function TeacherHome() {
           <div className="flex items-center gap-3 px-5 py-5">
             <Mascot pose="head" face="kind" className="w-12" />
             <p className="text-sm text-zinc-500">
-              Bugun dars yo'q — dam olsak ham bo'ladi. Guruh jadvalini guruh sahifasidagi «Sozlamalar» bo'limida
-              kiritish mumkin.
+              Bugun dars yo'q — dam oling 😌
             </p>
           </div>
         ) : (
@@ -189,7 +194,7 @@ export default async function TeacherHome() {
             </Link>
           }
         >
-          Hali guruh yo'q. Guruh oching: kunlari va soatini kiriting, keyin unga o'quvchilarni qo'shamiz — men yordam beraman!
+          Hali guruh yo'q — birinchisini oching!
         </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -156,7 +156,7 @@ export function StudentCard({ student }: { student: Pick<StudentInfo, "id" | "av
   return (
     <Link
       href={`/teacher/students/${student.id}`}
-      className="whitespace-nowrap text-left text-zinc-900 hover:text-primary-text hover:underline"
+      className="tap-area whitespace-nowrap text-left text-zinc-900 hover:text-primary-text hover:underline"
     >
       <span className="mr-2"><Avatar value={student.avatar} /></span>
       {student.full_name}

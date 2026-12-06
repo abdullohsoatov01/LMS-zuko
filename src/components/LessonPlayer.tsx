@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { qorinvoySays, tellQorinvoy } from "./Qorinvoy";
 import { X } from "lucide-react";
 import type { Lesson } from "@/content/types";
 import { completeLesson, type LessonResult } from "@/app/learn/actions";
 import { ClassifyStep } from "./steps/ClassifyStep";
 import { CodeStep } from "./steps/CodeStep";
+import { KeysStep } from "./steps/KeysStep";
 import { OrderStep } from "./steps/OrderStep";
 import { QuizStep } from "./steps/QuizStep";
 import { TextStep } from "./steps/TextStep";
@@ -34,6 +36,20 @@ export function LessonPlayer({ courseId, lesson, courseHref, nextLessonHref }: P
 
   const step = lesson.steps[index];
   const isLast = index === lesson.steps.length - 1;
+
+  // Qorinvoy (the AI cat) knows the question on screen, so he can hint without giving it away.
+  useEffect(() => {
+    const topic = `Dars: ${lesson.title} — ${lesson.description}`;
+    if (step.type === "text") tellQorinvoy({ topic: `${topic}\nDars matni: ${(step.title ?? "") + " " + step.body.slice(0, 1500)}` });
+    else
+      tellQorinvoy({
+        topic,
+        question: step.type === "code" ? `${step.title}: ${step.task}` : step.question,
+        options: step.type === "quiz" ? step.options : step.type === "order" ? step.items : step.type === "classify" ? step.items.map((i) => i.text) : undefined,
+        testing: feedback === null,
+      });
+  }, [lesson, step, feedback]);
+  useEffect(() => () => tellQorinvoy(null), []);
   const progress = (index + (feedback || step.type === "text" ? 1 : 0)) / lesson.steps.length;
 
   function handleAnswer(correct: boolean) {
@@ -41,6 +57,12 @@ export function LessonPlayer({ courseId, lesson, courseHref, nextLessonHref }: P
     setCombo((c) => (correct ? c + 1 : 0));
     const pool = correct ? PRAISE : CONSOLE;
     setFeedback({ correct, title: pool[Math.floor(Math.random() * pool.length)] });
+    qorinvoySays(
+      correct
+        ? ["Miyov! Zo'r! 😻", "Qoyil! 🐾", "Men bilardim, uddalaysiz! 😼"][Math.floor(Math.random() * 3)]
+        : ["Hechqisi yo'q! Nega shunday — menga bosing, tushuntiraman 🐱", "Yana urinamiz! Men yordam beraman 💪"][Math.floor(Math.random() * 2)],
+      correct ? "love" : "kind",
+    );
   }
 
   function finish() {
@@ -73,7 +95,7 @@ export function LessonPlayer({ courseId, lesson, courseHref, nextLessonHref }: P
       <header className="sticky top-0 z-10 -mx-4 flex items-center gap-4 border-b border-zinc-200 bg-page/90 px-4 py-4 backdrop-blur">
         <Link
           href={courseHref}
-          className="rounded-lg p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900"
+          className="-m-1 rounded-xl p-2.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900"
           aria-label="Chiqish"
         >
           <X size={22} />
@@ -93,7 +115,7 @@ export function LessonPlayer({ courseId, lesson, courseHref, nextLessonHref }: P
         )}
       </header>
 
-      <main className="flex-1 pb-40 pt-8" key={index}>
+      <main className="zk-step-in flex-1 pb-40 pt-8" key={index}>
         {index === 0 && (
           <div className="mb-6 flex items-end gap-3">
             <Mascot pose="sit" face="happy" className="w-20" />
@@ -107,11 +129,12 @@ export function LessonPlayer({ courseId, lesson, courseHref, nextLessonHref }: P
         {step.type === "order" && <OrderStep step={step} onAnswer={handleAnswer} />}
         {step.type === "classify" && <ClassifyStep step={step} onAnswer={handleAnswer} />}
         {step.type === "code" && <CodeStep step={step} onAnswer={handleAnswer} />}
+        {step.type === "keys" && <KeysStep step={step} onAnswer={handleAnswer} />}
       </main>
 
       {canContinue && (
         <footer
-          className={`fixed inset-x-0 bottom-0 z-20 animate-pop border-t ${
+          className={`zk-slide-up fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] ${
             !feedback
               ? "border-zinc-200 bg-surface"
               : feedback.correct

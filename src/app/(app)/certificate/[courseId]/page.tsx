@@ -60,7 +60,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ co
         verifyUrl={`${host}/c/${cert.id}`}
       />
       <p className="no-print mt-4 text-center text-sm text-zinc-500">
-        PDF qilish uchun: «Chop etish» → printer o'rniga «PDF sifatida saqlash» ni tanlang.
+        PDF uchun: «Chop etish» → «PDF sifatida saqlash».
       </p>
     </div>
   );

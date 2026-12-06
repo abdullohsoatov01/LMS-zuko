@@ -80,7 +80,7 @@ export default async function ShopPage() {
           </div>
           <h1 className="font-display text-2xl font-bold sm:text-[32px]">Sichqonlaringni sovg'aga almashtir</h1>
           <p className="mt-2 max-w-xl text-[15px] text-[#fff5eb]/75">
-            Zuko sichqonlarni juda yaxshi ko'radi 😺 Ustoz darsda sichqon beradi — to'pla va o'zingga yoqqan sovg'ani ol.
+            Darsda sichqon to'pla 🐭 — sovg'a ol 🎁
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {EARN.map((e) => (
@@ -106,7 +106,7 @@ export default async function ShopPage() {
 
       {rewards.length === 0 ? (
         <EmptyState pose="sit" face="think">
-          Do'kon hali bo'sh. Ustoz tez orada sovg'alar qo'shadi — shu orada sichqon to'playver! 🐭
+          Do'kon hali bo'sh — sichqon to'playver! 🐭
         </EmptyState>
       ) : (
         <ShopGrid

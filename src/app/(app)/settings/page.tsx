@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getEconomy } from "@/lib/economy";
+import { ATTENDANCE_XP, HOMEWORK_XP } from "@/lib/gamification";
 import { PageHeader } from "@/components/AppShell";
 import { AppearanceSettings } from "@/components/AppearanceSettings";
 
@@ -17,7 +18,7 @@ export default async function SettingsPage() {
           <div className="min-w-0 flex-1">
             <div className="font-semibold text-zinc-900">Sichqon va XP qoidalari</div>
             <div className="text-sm text-zinc-500">
-              Darsga keldi +{econ.miceComing} · vazifa +{econ.miceHomework} · {econ.xpPerPack} XP = {econ.micePerPack} 🐭 · Zukoni boqish, byudjet, ogohlantirish
+              Darsga keldi +{ATTENDANCE_XP.present} XP · vazifa +{HOMEWORK_XP} XP · {econ.xpPerPack} XP = {econ.micePerPack} 🐭
             </div>
           </div>
           <ChevronRight size={20} className="shrink-0 text-zinc-400" />

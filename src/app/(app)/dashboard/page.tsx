@@ -25,6 +25,7 @@ import {
   getLessonGate,
   getProgress,
   lessonStates,
+  progressKey,
   progressMap,
   taughtFor,
 } from "@/lib/queries";
@@ -84,6 +85,27 @@ async function typedToday(userId: string, today: string) {
   return last ? localDate(last) === today : false;
 }
 
+/** Entry to the daily spin wheel; says whether today's free spin is still waiting. */
+async function WheelCard({ userId, today }: { userId: string; today: string }) {
+  const { data } = await db().from("achievements").select("badge_id").eq("user_id", userId).eq("badge_id", `sys:spin:${today}`).maybeSingle();
+  const free = !data;
+  return (
+    <Link
+      href="/wheel"
+      className="card mb-4 flex items-center gap-3 border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-pink-50 p-3.5 dark:from-amber-500/10 dark:to-pink-500/10"
+    >
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-hero text-2xl ${free ? "motion-safe:animate-spin [animation-duration:6s]" : ""}`}>
+        🎡
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold text-zinc-900">{free ? "Kunlik baraban — bepul aylantirish!" : "Kunlik baraban"}</div>
+        <div className="truncate text-sm text-zinc-500">{free ? "Sichqon, XP yoki noyob buyum yut 🎁" : "Bugungisi aylantirildi · ertaga yana bepul"}</div>
+      </div>
+      <ChevronRight size={18} className="shrink-0 text-zinc-400" />
+    </Link>
+  );
+}
+
 export default async function DashboardPage() {
   const user = await requireUser();
   if (user.role === "teacher") redirect("/teacher");
@@ -108,10 +130,17 @@ export default async function DashboardPage() {
   const streak = liveStreak(user);
   const level = getLevel(user.xp);
 
-  const upNext = courses.flatMap((course) => {
-    const current = lessonStates(course, map, false, taughtFor(course, gate)).find((s) => s.state === "current");
-    return current ? [{ course, lesson: current.lesson, index: course.lessons.indexOf(current.lesson) }] : [];
-  });
+  // The group's course first, then courses already started, then the rest (order of the catalogue).
+  const rank = (c: (typeof courses)[number]) =>
+    c.id === gate?.courseId ? 0 : c.lessons.some((l) => map.has(progressKey(c.id, l.id))) ? 1 : 2;
+  const upNext = courses
+    .flatMap((course) => {
+      const current = lessonStates(course, map, false, taughtFor(course, gate)).find((s) => s.state === "current");
+      return current ? [{ course, lesson: current.lesson, index: course.lessons.indexOf(current.lesson) }] : [];
+    })
+    .sort((a, b) => rank(a.course) - rank(b.course));
+  // The home page shows a short list; the full catalogue is one tap away.
+  const UP_NEXT_SHOWN = 4;
 
   const badges = badgeRows
     .sort((a, b) => b.earned_at.localeCompare(a.earned_at))
@@ -172,7 +201,7 @@ export default async function DashboardPage() {
         }
         title={`Salom, ${user.full_name.split(" ")[0]}! 👋`}
         face={streak > 0 ? "happy" : "kind"}
-        subtitle={streak > 0 ? `Zo'r ketyapsan — ${streak} kunlik seriyani uzma!` : "Bugun bitta dars o'tib, yangi seriyani boshla."}
+        subtitle={streak > 0 ? `${streak} kunlik seriya — uzma! 🔥` : "Bugun bitta dars — seriyani boshla."}
         actions={
           <>
             {upNext[0] ? (
@@ -190,6 +219,8 @@ export default async function DashboardPage() {
           </>
         }
       />
+
+      <WheelCard userId={user.id} today={today} />
 
       <DailyGoals goals={goals} />
 
@@ -281,7 +312,7 @@ export default async function DashboardPage() {
             {streak >= 3
               ? `${streak} kun ketma-ket! Men aytgandim, sen zukosan. 😎`
               : streak > 0
-                ? "Yaxshi boshlading. Ertaga ham kel — seriyani birga davom ettiramiz."
+                ? "Zo'r boshlading — ertaga ham kel!"
                 : "Men shu yerda dam olyapman. Bitta dars o'tamizmi?"}
           </p>
           <XpBar xp={user.xp} />
@@ -297,7 +328,6 @@ export default async function DashboardPage() {
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-zinc-900">Keyingi darslar</h2>
-            <p className="text-sm text-zinc-500">Har bir kursdagi navbatdagi dars</p>
           </div>
           <Link href="/courses" className="btn btn-outline btn-sm">
             Barcha kurslar <ArrowRight size={14} />
@@ -308,13 +338,12 @@ export default async function DashboardPage() {
             <div className="text-4xl">🏆</div>
             <div className="mt-2 font-semibold">Ochiq testlarning hammasi yechildi!</div>
             <p className="text-sm text-zinc-500">
-              Keyingi test ustoz yangi mavzuni darsda o'tgandan keyin ochiladi. Yulduzlarni ko'paytirish uchun darslarni
-              takrorlashing mumkin.
+              Keyingisi darsda yangi mavzu o'tilgach ochiladi.
             </p>
           </div>
         ) : (
           <ul className="divide-y divide-zinc-200">
-            {upNext.map(({ course, lesson, index }) => (
+            {upNext.slice(0, UP_NEXT_SHOWN).map(({ course, lesson, index }) => (
               <li key={course.id}>
                 <Link
                   href={`/learn/${course.id}/${lesson.id}`}
@@ -327,14 +356,19 @@ export default async function DashboardPage() {
                     <div className="font-medium text-zinc-900">
                       {index + 1}. {lesson.title}
                     </div>
-                    <div className="truncate text-sm text-zinc-500">
-                      {course.title} · {lesson.description}
-                    </div>
+                    <div className="truncate text-sm text-zinc-500">{course.title}</div>
                   </div>
                   <ChevronRight size={18} className="text-zinc-400" />
                 </Link>
               </li>
             ))}
+            {upNext.length > UP_NEXT_SHOWN && (
+              <li>
+                <Link href="/courses" className="flex items-center justify-center gap-1.5 px-5 py-3.5 text-sm font-semibold text-primary-text transition hover:bg-zinc-50">
+                  Yana {upNext.length - UP_NEXT_SHOWN} ta kurs <ArrowRight size={14} />
+                </Link>
+              </li>
+            )}
           </ul>
         )}
       </section>

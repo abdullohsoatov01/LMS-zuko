@@ -23,7 +23,8 @@ import type { CoursePayload } from "@/app/teacher/courses/actions";
 import type { FormResult } from "../Forms";
 import { Mascot } from "../Mascot";
 
-type StepType = Step["type"];
+// «Press the shortcut» steps exist only in built-in courses; the editor works with the other kinds.
+type StepType = Exclude<Step["type"], "keys">;
 
 /** Editor-friendly shape of a step (plain arrays and indexes instead of ids). */
 type DStep =
@@ -75,6 +76,9 @@ function toDraft(step: Step): DStep {
       };
     case "code":
       return { type: "code", title: step.title, task: step.task, starter: step.starter, tests: step.tests, solution: step.solution, hint: step.hint ?? "" };
+    case "keys":
+      // Edited as a plain question with the shortcut as the right answer.
+      return { type: "quiz", question: step.question, options: [step.keys, ...step.options], correct: [0], explanation: step.explanation ?? "" };
   }
 }
 

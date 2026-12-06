@@ -47,7 +47,20 @@ export type CodeStep = {
   hint?: string;
 };
 
-export type Step = TextStep | QuizStep | OrderStep | ClassifyStep | CodeStep;
+/**
+ * Press a shortcut on the real keyboard, e.g. keys: "Ctrl+S". Only combos a browser lets a page catch
+ * (not Alt+Tab, Win+…, Ctrl+W/T/N). Phones get `options` to choose from instead.
+ */
+export type KeysStep = {
+  type: "keys";
+  question: string;
+  keys: string;
+  /** Wrong answers for the no-keyboard fallback (the right one is added automatically). */
+  options: string[];
+  explanation?: string;
+};
+
+export type Step = TextStep | QuizStep | OrderStep | ClassifyStep | CodeStep | KeysStep;
 
 export type Lesson = {
   id: string;
@@ -66,6 +79,10 @@ export type Course = {
   gradient: string;
   badge: { name: string; emoji: string };
   lessons: Lesson[];
+  /** Self-study course: one new lesson opens per day (the next one the day after the previous is done). */
+  daily?: boolean;
+  /** Fixed XP for passing a lesson's test, instead of the per-answer XP. */
+  testXp?: number;
 };
 
 export function isInteractive(step: Step) {

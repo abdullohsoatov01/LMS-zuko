@@ -45,6 +45,11 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
         }
       />
 
+      {course.daily && !isTeacher && (
+        <p className="mb-3 rounded-2xl bg-primary-soft px-4 py-2.5 text-[15px] text-zinc-800">
+          📅 <b>Har kuni bitta yangi dars</b> ochiladi.
+        </p>
+      )}
       <div className="card flex items-center gap-4 p-5">
         <div className="flex-1">
           <div className="mb-2 flex justify-between text-sm">
@@ -59,14 +64,14 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
 
       <ol className="relative mt-6 space-y-3">
         <span className="absolute bottom-8 left-[27px] top-8 w-px bg-zinc-200" aria-hidden />
-        {states.map(({ lesson, state, stars }, i) => {
+        {states.map(({ lesson, state, stars, opensTomorrow }, i) => {
           const marker =
             state === "done" ? (
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white">
                 <Check size={24} strokeWidth={2.5} />
               </span>
             ) : state === "current" ? (
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-2xl ring-2 ring-primary ring-offset-4 ring-offset-page">
+              <span className="zk-pulse flex h-14 w-14 items-center justify-center rounded-full bg-surface text-2xl ring-2 ring-primary ring-offset-4 ring-offset-page">
                 {lesson.emoji}
               </span>
             ) : (
@@ -76,7 +81,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
             );
 
           return (
-            <li key={lesson.id} className="relative flex items-center gap-4">
+            <li key={lesson.id} className={`relative flex items-center gap-4 ${i > 3 ? "zk-reveal" : ""}`}>
               <div className="relative z-10 shrink-0">{marker}</div>
               <div
                 className={`card flex flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-center ${
@@ -101,9 +106,13 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-sm text-zinc-500">{lesson.description}</p>
+                  {/* «1-kun.» / «1-oy · 1-dars.» repeats the number already in the title, so it's left out. */}
+                  <p className="mt-0.5 text-sm text-zinc-500">{lesson.description.replace(/^[^.]*\d+-(kun|dars)\.\s*/, "")}</p>
                   {state === "locked" && taught && (
                     <p className="mt-1 text-xs font-medium text-zinc-400">Test darsda o'tilgandan keyin ochiladi</p>
+                  )}
+                  {opensTomorrow && (
+                    <p className="mt-1 text-xs font-semibold text-primary-text">🌙 Ertaga ochiladi — har kuni bitta dars</p>
                   )}
                   {(isTeacher || state !== "locked") && (
                     <LessonMaterials

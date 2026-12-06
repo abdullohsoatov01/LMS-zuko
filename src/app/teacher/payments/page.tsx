@@ -9,6 +9,8 @@ import { getTeacherClasses } from "@/lib/queries";
 import { EmptyState, PageHeader, StatTile } from "@/components/AppShell";
 import { ClassFilter } from "@/components/teacher/ClassFilter";
 import { PaymentPanel, RemindDebtorsButton } from "@/components/teacher/PaymentPanel";
+import { ReceiptInbox, type InboxReceipt } from "@/components/teacher/ReceiptInbox";
+import { pendingReceipts } from "@/lib/receipts";
 
 type Filter = "all" | "debt" | "paid";
 
@@ -45,6 +47,25 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     filter === "debt" ? r.entry.ledger.balance > 0 : filter === "paid" ? r.entry.ledger.balance <= 0 : true,
   );
   const noFee = classes.filter((c) => ids.includes(c.id) && !c.monthly_fee);
+
+  // Receipts parents sent to the bot (only those about this teacher's students).
+  const mine = new Set(classes.map((c) => c.id));
+  const suggestedFor = (id: string) => {
+    const r = rows.find((x) => x.s.id === id);
+    if (!r) return 0;
+    return r.entry.ledger.balance > 0 ? r.entry.ledger.balance : r.monthly;
+  };
+  const receipts: InboxReceipt[] = (await pendingReceipts().catch(() => []))
+    .filter((r) => r.students.some((s) => s.classId && mine.has(s.classId)))
+    .map((r) => ({
+      key: r.key,
+      imageUrl: r.imageUrl,
+      caption: r.caption,
+      sentAt: r.sentAt,
+      students: r.students
+        .filter((s) => s.classId && mine.has(s.classId))
+        .map((s) => ({ id: s.id, name: s.name, group: byId.get(s.classId ?? "")?.name ?? "", suggested: suggestedFor(s.id) })),
+    }));
   const q = (show?: Filter) => {
     const p = new URLSearchParams();
     if (current) p.set("class", current);
@@ -67,6 +88,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       ) : (
         <>
           <ClassFilter classes={classes} current={current} basePath="/teacher/payments" allowAll />
+
+          <ReceiptInbox receipts={receipts} month={month} />
 
           {noFee.length > 0 && (
             <p className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -150,8 +173,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           )}
 
           <p className="mt-4 text-sm text-zinc-500">
-            Har oy o'quvchi o'sha oyning 1-kunida qaysi guruhda bo'lsa, o'sha guruh narxi (chegirma bilan) hisoblanadi.
-            Oy muzlatilgan holda boshlansa, u oy hisoblanmaydi. Birinchi oy — qo'shilgan kunidan.
+            Oy narxi — 1-kundagi guruhi bo'yicha. Muzlatilgan oy hisoblanmaydi.
           </p>
         </>
       )}

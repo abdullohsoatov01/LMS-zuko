@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { CheckCircle2, Loader2, Minus, Phone, Plus, ShieldCheck } from "lucide-react";
 import { confirmLesson, markAttendanceLive, markHomeworkLive } from "@/app/teacher/actions";
 import type { StudentStatus } from "@/lib/db";
+import { ATTENDANCE_XP, HOMEWORK_XP } from "@/lib/gamification";
 
 import { StudentCard } from "./StudentCard";
 import { StudentMenu } from "./StudentMenu";
@@ -18,6 +19,8 @@ export type JournalStudent = {
   avatar: string;
   status: StudentStatus;
   mice: number;
+  /** Total XP, shown in the journal (lessons pay XP since the move away from mice). */
+  xp?: number;
   parent_phone: string | null;
 };
 type Lesson = { id: string; title: string; emoji: string };
@@ -29,7 +32,7 @@ function short(date: string) {
 /**
  * The lesson journal: students down the side, past lessons across the top, and today's column.
  * Every «+ / −» and homework «✓ / ✗» is saved the moment it is pressed and gives (or takes back) the
- * mice straight away; «Tasdiqlash» then saves the topic and homework text and finishes the lesson.
+ * XP straight away; «Tasdiqlash» then saves the topic and homework text and finishes the lesson.
  */
 export function LessonJournal({
   classId,
@@ -44,7 +47,6 @@ export function LessonJournal({
   session,
   previousHomework,
   groups,
-  mice: LESSON_MICE,
 }: {
   classId: string;
   date: string;
@@ -58,8 +60,8 @@ export function LessonJournal({
   session: { lesson_id: string; finished: boolean; homework: string } | null;
   previousHomework: string | null;
   groups: { id: string; name: string }[];
-  /** Mice for «+» and homework «✓» (economy settings). */
-  mice: { coming: number; homework: number };
+  /** Old mice amounts from the economy settings — no longer used (lessons pay XP: ATTENDANCE_XP, HOMEWORK_XP). */
+  mice?: { coming: number; homework: number };
 }) {
   const router = useRouter();
   const active = students.filter((s) => s.status !== "frozen");
@@ -75,7 +77,7 @@ export function LessonJournal({
         .map(([id, m]) => [id, m.homework === "done" ? "done" : "none"] as const),
     ),
   );
-  const [mice, setMice] = useState<Record<string, number>>(() => Object.fromEntries(students.map((s) => [s.id, s.mice])));
+  const [mice, setMice] = useState<Record<string, number | undefined>>(() => Object.fromEntries(students.map((s) => [s.id, s.xp])));
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [topic, setTopic] = useState(session?.lesson_id ?? suggestedLessonId ?? "");
   const [task, setTask] = useState(session?.homework ?? "");
@@ -84,7 +86,7 @@ export function LessonJournal({
   const [pending, startTransition] = useTransition();
 
   /** Runs a live save for one student, rolling the screen back if it fails. */
-  async function save(id: string, apply: () => void, undo: () => void, call: () => Promise<{ error?: string; mice?: number }>) {
+  async function save(id: string, apply: () => void, undo: () => void, call: () => Promise<{ error?: string; xp?: number }>) {
     setResult(null);
     setRowError(null);
     apply();
@@ -94,8 +96,8 @@ export function LessonJournal({
       if (r.error) {
         undo();
         setRowError(r.error);
-      } else if (typeof r.mice === "number") {
-        setMice((m) => ({ ...m, [id]: r.mice! }));
+      } else if (typeof r.xp === "number") {
+        setMice((m) => ({ ...m, [id]: r.xp! }));
       }
     } catch {
       undo();
@@ -202,13 +204,13 @@ export function LessonJournal({
                 ))}
                 <th className="bg-primary-soft px-2 py-3 text-center font-bold text-primary-text">
                   {date === today ? "Bugun" : short(date)}
-                  <div className="font-normal">keldi? · +{LESSON_MICE.coming} 🐭</div>
+                  <div className="font-normal">keldi? · +{ATTENDANCE_XP.present} XP</div>
                 </th>
                 <th className="bg-primary-soft px-2 py-3 text-center font-bold text-primary-text">
                   Uy vazifasi
-                  <div className="font-normal">bajardimi? · +{LESSON_MICE.homework} 🐭</div>
+                  <div className="font-normal">bajardimi? · +{HOMEWORK_XP} XP</div>
                 </th>
-                <th className="px-2 py-3 text-center font-medium">🐭</th>
+                <th className="px-2 py-3 text-center font-medium">⚡ XP</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -247,7 +249,7 @@ export function LessonJournal({
                           onClick={() => mark(s.id, "present")}
                           className={cellBtn(c === "present", "border-emerald-500 bg-emerald-500 text-white")}
                           aria-label="Keldi"
-                          title={`Keldi (+${LESSON_MICE.coming} 🐭)`}
+                          title={`Keldi (+${ATTENDANCE_XP.present} XP)`}
                         >
                           <Plus size={18} />
                         </button>
@@ -268,7 +270,7 @@ export function LessonJournal({
                           type="button"
                           onClick={() => markHomework(s.id, "done")}
                           className={cellBtn(homework[s.id] === "done", "border-emerald-500 bg-emerald-50 text-emerald-700")}
-                          title={`Bajargan (+${LESSON_MICE.homework} 🐭)`}
+                          title={`Bajargan (+${HOMEWORK_XP} XP)`}
                         >
                           ✓
                         </button>
@@ -283,7 +285,7 @@ export function LessonJournal({
                       </div>
                     </td>
                     <td className="px-2 py-2 text-center font-mono font-bold text-zinc-900">
-                      {saving[s.id] ? <Loader2 size={16} className="mx-auto animate-spin text-zinc-400" /> : (mice[s.id] ?? 0)}
+                      {saving[s.id] ? <Loader2 size={16} className="mx-auto animate-spin text-zinc-400" /> : (mice[s.id] ?? "—")}
                     </td>
                     <td className="px-1 py-2">
                       <StudentMenu
@@ -304,7 +306,7 @@ export function LessonJournal({
                   <td colSpan={historyDates.length + 2} className="px-2 py-2 text-center text-xs">
                     Muzlatilgan — davomatda qatnashmaydi
                   </td>
-                  <td className="px-2 py-2 text-center font-mono">{mice[s.id] ?? 0}</td>
+                  <td className="px-2 py-2 text-center font-mono">{mice[s.id] ?? "—"}</td>
                   <td className="px-1 py-2">
                     <StudentMenu student={{ id: s.id, full_name: s.full_name, status: s.status }} classId={classId} groups={groups} />
                   </td>
@@ -355,14 +357,14 @@ export function LessonJournal({
           <div className="min-w-[200px] flex-1 text-sm text-zinc-600">
             Belgilandi: <b className="text-zinc-900">{marked} / {active.length}</b> · keldi {presentCount} · kelmadi {absentList.length}
             <br />
-            <span className="text-xs">🐭 Sichqonlar belgilangan zahoti avtomatik beriladi, ota-onaga xabar ketadi.</span>
+            <span className="text-xs">⚡ Kelgani +{ATTENDANCE_XP.present} XP, vazifa +{HOMEWORK_XP} XP — darhol beriladi.</span>
           </div>
           <button type="button" onClick={confirm} disabled={pending || busy || !allMarked} className="btn btn-primary btn-lg">
             <ShieldCheck size={18} /> {pending ? "Saqlanmoqda..." : session?.finished ? "Qayta tasdiqlash" : "Darsni tasdiqlash"}
           </button>
         </div>
         {!allMarked && active.length > 0 && (
-          <p className="text-sm text-amber-700">Darsni tasdiqlash uchun har bir o'quvchiga + yoki − qo'ying.</p>
+          <p className="text-sm text-amber-700">Har bir o'quvchiga + yoki − qo'ying.</p>
         )}
         {session?.finished && !result && (
           <p className="flex items-center gap-1.5 text-sm text-emerald-700">

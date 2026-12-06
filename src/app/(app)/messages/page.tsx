@@ -15,7 +15,7 @@ export default async function MessagesPage() {
       <PageHeader
         title="Xabarlar"
         mascot="happy"
-        subtitle={user.role === "teacher" ? "Guruhlaringizdagi o'quvchilar bilan yozishma" : "O'qituvching bilan yozishma"}
+        subtitle={user.role === "teacher" ? "O'quvchilar bilan yozishma" : "O'qituvching bilan yozishma"}
       />
       {contacts.length === 0 ? (
         <EmptyState>

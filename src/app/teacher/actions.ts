@@ -10,12 +10,13 @@ import { notifyParents, pushToClasses } from "@/lib/notify";
 import * as tg from "@/lib/tg-messages";
 import { childStats } from "@/lib/child-stats";
 import { telegramBotUsername } from "@/lib/telegram";
-import { ATTENDANCE_XP, todayString } from "@/lib/gamification";
+import { ATTENDANCE_XP, HOMEWORK_XP, todayString } from "@/lib/gamification";
 import { getEconomy } from "@/lib/economy";
 import { watchMonthlyMice } from "@/lib/mice-watch";
 import { DEFAULT_PASSWORD, normalizePhone, phoneLogin } from "@/lib/credentials";
 import { encryptPassword, hashPassword } from "@/lib/session";
 import { TEST_FLAG } from "@/lib/test-students";
+import { attendanceElsewhere, extraClassIds, extraMembers, isExtraMember } from "@/lib/extra-groups";
 
 export type NewStudent = { full_name: string; username: string; password: string };
 export type StudentFormValues = {
@@ -360,11 +361,12 @@ async function writeAttendance(
 ): Promise<AttendanceStatus | null> {
   const { data: existing } = await db()
     .from("attendance")
-    .select("xp, status")
+    .select("xp, status, homework")
     .eq("user_id", studentId)
     .eq("date", date)
     .maybeSingle();
-  const xp = status ? ATTENDANCE_XP[status] : 0;
+  // The row's XP = coming + homework «✓» (absent: nothing, and the homework mark is cleared by the caller).
+  const xp = status ? ATTENDANCE_XP[status] + (status !== "absent" && existing?.homework === "done" ? HOMEWORK_XP : 0) : 0;
 
   if (!status) {
     await db().from("attendance").delete().eq("user_id", studentId).eq("date", date);
@@ -464,12 +466,15 @@ export async function finishSession(classId: string, date: string): Promise<{ er
   if (!session) return { error: "Avval dars mavzusini tanlang." };
   const firstFinish = !session.finished_at;
 
-  const [{ data: students }, { data: marked }] = await Promise.all([
-    db().from("users").select("id, full_name").eq("class_id", classId).eq("role", "student").eq("status", "active"),
+  const [groupList, { data: marked }] = await Promise.all([
+    groupStudents(classId),
     db().from("attendance").select("user_id, status").eq("class_id", classId).eq("date", date),
   ]);
+  // Students marked in another group today (one attendance row per day) are left out of this lesson.
+  const elsewhere = await attendanceElsewhere(classId, date, groupList.map((s) => s.id));
+  const students = groupList.filter((s) => !elsewhere.has(s.id));
   const marks = new Map((marked ?? []).map((m) => [m.user_id as string, m.status as AttendanceStatus]));
-  const absent = (students ?? []).map((s) => s.id as string).filter((id) => !marks.has(id));
+  const absent = students.map((s) => s.id).filter((id) => !marks.has(id));
   for (const id of absent) {
     await writeAttendance(classId, id, date, "absent");
     marks.set(id, "absent");
@@ -624,78 +629,119 @@ async function setLessonReward(studentId: string, reason: string, amount: number
   return total;
 }
 
+/** A student of the group: its primary member, or an extra member («sys:also:<classId>»). */
 async function journalStudent(classId: string, studentId: string) {
   const { data } = await db()
     .from("users")
-    .select("id, full_name")
+    .select("id, full_name, class_id")
     .eq("id", studentId)
-    .eq("class_id", classId)
     .eq("role", "student")
     .maybeSingle();
-  if (!data) throw new Error("O'quvchi topilmadi");
-  return data as { id: string; full_name: string };
+  if (!data || (data.class_id !== classId && !(await isExtraMember(classId, studentId)))) throw new Error("O'quvchi topilmadi");
+  return { id: data.id as string, full_name: data.full_name as string };
 }
 
 /**
- * «+» / «−» in the lesson journal, saved at once: «+» gives the mice for coming straight away and tells
- * the parents; «−» takes them back (and the homework mark with its mice), and tells the parents too.
+ * Attendance keeps one row per student per day, so a student in two groups meeting the same day can be
+ * marked in only one of them; marking here would silently move the other group's mark.
+ */
+async function sameDayConflict(classId: string, studentId: string, date: string) {
+  if (!(await isExtraMember(classId, studentId)) && (await extraClassIds(studentId)).length === 0) return null;
+  const busy = await attendanceElsewhere(classId, date, [studentId]);
+  return busy.size ? "Bu o'quvchi shu kuni boshqa guruhda belgilangan (bir kunda faqat bitta guruhda belgilash mumkin)." : null;
+}
+
+/** Active primary members plus active extra members of a group. */
+async function groupStudents(classId: string) {
+  const [{ data }, extras] = await Promise.all([
+    db().from("users").select("id, full_name").eq("class_id", classId).eq("role", "student").eq("status", "active"),
+    extraMembers(classId, ["active"]),
+  ]);
+  return [
+    ...((data ?? []) as { id: string; full_name: string }[]),
+    ...extras.map((u) => ({ id: u.id, full_name: u.full_name })),
+  ];
+}
+
+async function userXp(studentId: string) {
+  const { data } = await db().from("users").select("xp").eq("id", studentId).single();
+  return (data?.xp as number) ?? 0;
+}
+
+/**
+ * «+» / «−» in the lesson journal, saved at once: «+» gives the XP for coming straight away and tells
+ * the parents; «−» takes it back (and the homework mark with its XP), and tells the parents too.
+ * Mice are no longer given for lessons; mice given that way before are still taken back on «−».
  */
 export async function markAttendanceLive(
   classId: string,
   date: string,
   studentId: string,
   status: "present" | "absent",
-): Promise<{ error?: string; mice?: number }> {
+): Promise<{ error?: string; xp?: number }> {
   await checkAttendanceInput(classId, date);
   const student = await journalStudent(classId, studentId);
-  const before = await writeAttendance(classId, studentId, date, status);
-  const econ = await getEconomy();
-  let mice = await setLessonReward(studentId, comeReason(date), econ.miceComing, status === "present");
+  const conflict = await sameDayConflict(classId, studentId, date);
+  if (conflict) return { error: conflict };
   if (status === "absent") {
+    // Clear the homework mark first, so the row's XP drops to zero together with it.
     await db().from("attendance").update({ homework: null }).eq("user_id", studentId).eq("date", date);
-    mice = await setLessonReward(studentId, homeworkReason(date), econ.miceHomework, false);
   }
+  const before = await writeAttendance(classId, studentId, date, status);
+  if (status === "absent") {
+    await setLessonReward(studentId, comeReason(date), 0, false);
+    await setLessonReward(studentId, homeworkReason(date), 0, false);
+  }
+  const xp = await userXp(studentId);
 
   // Parents hear about a real change on the day of the lesson only.
   if (before !== status && date === todayString()) {
     if (status === "absent") await notifyMissed(classId, date, [{ id: studentId, full_name: student.full_name, status: "absent" }]);
     else
-      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, econ.miceComing, mice, await childStats(studentId)) }]);
+      await notifyParents([{ userId: studentId, ...tg.cameText(student.full_name, ATTENDANCE_XP.present, xp, await childStats(studentId), "XP") }]);
   }
-  if (status === "present") await watchMonthlyMice(studentId);
   revalidatePath(`/teacher/groups/${classId}`);
-  return { mice };
+  revalidatePath("/", "layout");
+  return { xp };
 }
 
-/** Homework «✓» / «✗» in the journal, saved at once: «✓» gives the mice and tells the parents, «✗» takes them back. */
+/** Homework «✓» / «✗» in the journal, saved at once: «✓» gives the XP and tells the parents, «✗» takes it back. */
 export async function markHomeworkLive(
   classId: string,
   date: string,
   studentId: string,
   mark: "done" | "none",
-): Promise<{ error?: string; mice?: number }> {
+): Promise<{ error?: string; xp?: number }> {
   await checkAttendanceInput(classId, date);
   const student = await journalStudent(classId, studentId);
-  const { data: row } = await db().from("attendance").select("status, homework").eq("user_id", studentId).eq("date", date).maybeSingle();
+  const conflict = await sameDayConflict(classId, studentId, date);
+  if (conflict) return { error: conflict };
+  const { data: row } = await db().from("attendance").select("status, homework, xp").eq("user_id", studentId).eq("date", date).maybeSingle();
   if (!row || row.status === "absent") return { error: "Avval + qo'ying: uyga vazifa faqat kelganlarga belgilanadi." };
-  const { error } = await db().from("attendance").update({ homework: mark }).eq("user_id", studentId).eq("date", date);
+  const rowXp = ATTENDANCE_XP[row.status as AttendanceStatus] + (mark === "done" ? HOMEWORK_XP : 0);
+  const { error } = await db().from("attendance").update({ homework: mark, xp: rowXp }).eq("user_id", studentId).eq("date", date);
   if (error) return { error: MISSING_LESSON_COLUMNS };
-  const econ = await getEconomy();
-  const mice = await setLessonReward(studentId, homeworkReason(date), econ.miceHomework, mark === "done");
-  if (mark === "done") await watchMonthlyMice(studentId);
+  const diff = rowXp - ((row.xp as number) ?? 0);
+  let xp = await userXp(studentId);
+  if (diff !== 0) {
+    xp = Math.max(0, xp + diff);
+    await db().from("users").update({ xp }).eq("id", studentId);
+  }
+  if (mark !== "done") await setLessonReward(studentId, homeworkReason(date), 0, false);
 
   if (row.homework !== mark && date === todayString()) {
     await notifyParents([
       {
         userId: studentId,
         ...(mark === "done"
-          ? tg.homeworkDoneText(student.full_name, econ.miceHomework, mice, await childStats(studentId))
-          : tg.homeworkMissedText(student.full_name, econ.miceHomework)),
+          ? tg.homeworkDoneText(student.full_name, HOMEWORK_XP, xp, await childStats(studentId), "XP")
+          : tg.homeworkMissedText(student.full_name, HOMEWORK_XP, "XP")),
       },
     ]);
   }
   revalidatePath(`/teacher/groups/${classId}`);
-  return { mice };
+  revalidatePath("/", "layout");
+  return { xp };
 }
 
 /**
@@ -706,11 +752,13 @@ export async function confirmLesson(classId: string, date: string, input: Lesson
   await checkAttendanceInput(classId, date);
   const group = await ownClass((await requireTeacher()).id, classId);
 
-  const [{ data: studentData }, { data: marks }] = await Promise.all([
-    db().from("users").select("id").eq("class_id", classId).eq("role", "student").eq("status", "active"),
+  const [studentData, { data: marks }] = await Promise.all([
+    groupStudents(classId),
     db().from("attendance").select("user_id, status, homework").eq("class_id", classId).eq("date", date),
   ]);
-  const ids = (studentData ?? []).map((s) => s.id as string);
+  // Students already marked in another group today can't be marked here (one row per day): skip them.
+  const elsewhere = await attendanceElsewhere(classId, date, studentData.map((s) => s.id));
+  const ids = studentData.map((s) => s.id).filter((id) => !elsewhere.has(id));
   const markOf = new Map((marks ?? []).map((m) => [m.user_id as string, m as { status: string; homework: string | null }]));
   const missing = ids.filter((id) => !markOf.has(id));
   if (missing.length) return { error: `${missing.length} ta o'quvchi belgilanmagan: har biriga + yoki − qo'ying.` };

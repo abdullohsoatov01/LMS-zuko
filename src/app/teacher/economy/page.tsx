@@ -8,7 +8,6 @@ import { getTestStudentIds } from "@/lib/test-students";
 import { PageHeader } from "@/components/AppShell";
 import { EconomyForm } from "@/components/teacher/EconomyForm";
 
-export const metadata = { title: "Iqtisod sozlamalari" };
 
 /** Sichqon va XP qoidalari: the teacher changes every number of the mice economy here. */
 export default async function EconomyPage() {
@@ -43,7 +42,7 @@ export default async function EconomyPage() {
       <PageHeader
         title="Iqtisod sozlamalari"
         mascot="think"
-        subtitle="Sichqon va XP qoidalari — raqamni o'zgartiring, xarajat darhol hisoblanadi"
+        subtitle="Sichqon va XP qoidalari"
         actions={
           <Link href="/teacher/shop/report" className="btn btn-outline btn-sm">
             <BarChart3 size={15} /> Sichqon hisoboti

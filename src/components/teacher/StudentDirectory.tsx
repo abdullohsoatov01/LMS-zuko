@@ -118,7 +118,7 @@ export function StudentDirectory({ students, groups }: { students: DirectoryStud
                         </span>
                       )}
                       <span>⚡ {s.xp} XP</span>
-                      {s.phone && <a href={`tel:${s.phone}`} className="text-primary-text">📞 {s.phone}</a>}
+                      {s.phone && <a href={`tel:${s.phone}`} className="tap-area text-primary-text">📞 {s.phone}</a>}
                     </div>
                   </li>
                 ))}

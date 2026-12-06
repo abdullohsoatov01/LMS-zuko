@@ -1,24 +1,25 @@
 import type { Metadata, Viewport } from "next";
+import "./fonts.css";
 import "./globals.css";
 
 // Every page depends on the logged-in user, so never prerender at build time.
 export const dynamic = "force-dynamic";
 
-// Fonts come straight from Google Fonts. (next/font/google downloads them at build time and its
-// loader currently fails on Google's response, which breaks `next build`.) The --font-* variables
-// used by tailwind.config.ts are set in globals.css.
-const FONTS_URL =
-  "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap";
+// Fonts are self-hosted (public/fonts, rules in fonts.css): no wait for Google before the first paint.
+// The two latin files every page needs are preloaded. The --font-* variables are set in globals.css.
+const PRELOAD_FONTS = ["/fonts/Manrope-latin-5.woff2", "/fonts/Unbounded-latin-8.woff2"];
 
 export const metadata: Metadata = {
-  title: "Zuko — AI bilan zuko bo'l!",
+  // One fixed name on every page (the user's wish): pages don't set their own title.
+  title: "Zuko LMS",
   description: "Zuko: o'quvchilar uchun sun'iy intellekt va prompt muhandisligi kurslari",
-  applicationName: "Zuko",
-  appleWebApp: { capable: true, title: "Zuko", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
+  applicationName: "Zuko LMS",
+  appleWebApp: { capable: true, title: "Zuko LMS", statusBarStyle: "default" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#1d1b4b" };
+// viewportFit "cover" turns on env(safe-area-inset-*), so bars stay clear of the iPhone home indicator.
+export const viewport: Viewport = { themeColor: "#1d1b4b", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 // Applies the saved theme before first paint, so dark mode doesn't flash white.
 // Same for the wallpaper chosen in Sozlamalar.
@@ -29,10 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="uz" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="stylesheet" href={FONTS_URL} />
+        {PRELOAD_FONTS.map((href) => (
+          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
+        ))}
       </head>
       <body className="min-h-screen font-sans">{children}</body>
     </html>

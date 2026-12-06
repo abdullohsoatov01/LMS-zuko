@@ -154,8 +154,7 @@ export function ImportStudents({ classId }: { classId: string }) {
 
       <div className="space-y-4 p-5">
         <p className="text-sm text-zinc-600">
-          Ustunlar: <b>Ism, Familiya, Telefon, Ota-ona telefoni, Yosh</b>. Birinchi qatorda sarlavha bo'lsa, ustunlar
-          tartibi muhim emas. «F.I.O» bitta ustunda bo'lsa ham bo'ladi. Login va parol (1234) avtomatik beriladi.
+          Ustunlar: <b>Ism, Familiya, Telefon, Ota-ona telefoni, Yosh</b>. Login va parol o'zi beriladi.
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => input.current?.click()} className="btn btn-primary" disabled={pending}>

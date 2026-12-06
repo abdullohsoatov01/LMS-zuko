@@ -14,7 +14,6 @@ import { getQuest } from "@/lib/quests";
 import { WardrobeShop } from "@/components/WardrobeShop";
 import { Avatar } from "@/components/Avatar";
 
-export const metadata = { title: "Zuko garderobi" };
 
 export default async function WardrobePage() {
   const user = await requireUser();

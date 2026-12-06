@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@codemirror/lang-python": "^6.2.1",
     "@supabase/supabase-js": "^2.119.0",
     "@uiw/react-codemirror": "^4.25.12",

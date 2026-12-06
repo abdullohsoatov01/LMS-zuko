@@ -4,7 +4,7 @@ export const aiBasics: Course = {
   id: "ai-asoslari",
   title: "Sun'iy intellekt nima?",
   emoji: "🤖",
-  description: "Neyron tarmoqlar, ChatGPT va Claude qanday ishlashini bilib ol va o'zing kichik «model» yasa.",
+  description: "ChatGPT qanday ishlaydi — va o'z kichik modelingni yasa.",
   gradient: "from-violet-500 to-fuchsia-500",
   badge: { name: "AI kashfiyotchisi", emoji: "🛸" },
   lessons: [

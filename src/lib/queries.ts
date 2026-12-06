@@ -1,5 +1,6 @@
 import type { Course } from "@/content/types";
 import { maxScore } from "@/content";
+import { todayString } from "./gamification";
 import { db, USER_COLUMNS, type AttendanceRow, type ClassRow, type ProgressRow, type User } from "./db";
 
 export async function getProgress(userId: string) {
@@ -9,8 +10,8 @@ export async function getProgress(userId: string) {
 
 export async function getBadgeIds(userId: string) {
   const { data } = await db().from("achievements").select("badge_id, earned_at").eq("user_id", userId);
-  // Wardrobe rows ("cos:…", "wear:…") share this table but aren't badges.
-  return ((data ?? []) as { badge_id: string; earned_at: string }[]).filter((b) => !/^(cos|wear):/.test(b.badge_id));
+  // Wardrobe rows ("cos:…", "wear:…") and flags ("sys:…") share this table but aren't badges.
+  return ((data ?? []) as { badge_id: string; earned_at: string }[]).filter((b) => !/^(cos|wear|sys|quest|warn|motm):/.test(b.badge_id));
 }
 
 export async function getClassmates(classId: string) {
@@ -143,13 +144,18 @@ export function lessonStates(
   taught: Set<string> | null = null,
 ) {
   let previousDone = true;
+  let previousDay: string | null = null;
+  const today = todayString();
   return course.lessons.map((lesson) => {
     const row = progress.get(progressKey(course.id, lesson.id));
     let state: LessonState;
+    // Daily courses: the next lesson waits until the day after the previous one was finished.
+    const waitsForTomorrow = Boolean(course.daily && !unlockAll && previousDone && previousDay === today);
     if (row) state = "done";
-    else if (unlockAll || (taught ? taught.has(lesson.id) : previousDone)) state = "current";
+    else if (unlockAll || (taught ? taught.has(lesson.id) : previousDone && !waitsForTomorrow)) state = "current";
     else state = "locked";
     previousDone = Boolean(row);
-    return { lesson, state, row, stars: row ? stars(row.score, maxScore(lesson)) : 0 };
+    previousDay = row ? todayString(row.completed_at) : null;
+    return { lesson, state, row, stars: row ? stars(row.score, maxScore(lesson)) : 0, opensTomorrow: !row && waitsForTomorrow };
   });
 }

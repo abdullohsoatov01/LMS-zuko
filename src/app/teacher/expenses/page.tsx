@@ -14,7 +14,6 @@ import { ActionForm, Field } from "@/components/Forms";
 import { AmountInput, CopyRecurringBanner, CsvButton, ExpenseRow, FinanceChart, type MonthPoint } from "@/components/teacher/Finance";
 import { addExpense } from "./actions";
 
-export const metadata = { title: "Xarajatlar" };
 
 const TZ = "+05:00";
 /** Table cells: numbers only (the header says so'm), so four columns fit a phone. */

@@ -93,7 +93,7 @@ export async function studentSnapshot(user: User): Promise<string> {
   const rules = [
     `${testRule} (natija yaxshilansa qo'shimcha XP)`,
     "darsga kelsa +15 XP",
-    econ ? `darsga kelsa +${econ.miceComing} 🐭, uyga vazifa bajarsa +${econ.miceHomework} 🐭` : null,
+    `darsga kelsa +20 XP, uyga vazifa bajarsa +20 XP; har kuni bepul baraban (qo'shimcha aylantirish 100 XP)`,
     econ && econ.micePerPack > 0 ? `${econ.xpPerPack} XP ni ${econ.micePerPack} 🐭 ga almashtirish mumkin (reyting XP'i kamaymaydi)` : null,
     "tez yozish darslari va testlari ham XP beradi",
     "haftalik topshiriq mukofoti — garderobdan tasodifiy noyob narsa (XP emas)",

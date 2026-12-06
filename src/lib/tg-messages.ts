@@ -32,9 +32,12 @@ function rankLine(s?: ChildStats) {
   if (!s?.rank || s.groupSize < 3 || s.rank > 3) return "";
   return `\n${medal(s.rank)} Guruhda <b>${s.rank}-o'rin</b>`;
 }
-const miceLine = (gain: number, total: number) => `\n🐭 +${gain} → <b>${total}</b>`;
+/** «Reward unit» of a lesson message: mice before, XP since lessons pay in XP. */
+export type RewardUnit = "mice" | "XP";
+const miceLine = (gain: number, total: number, unit: RewardUnit = "mice") =>
+  unit === "XP" ? `\n⚡ +${gain} XP → <b>${total} XP</b>` : `\n🐭 +${gain} → <b>${total}</b>`;
 
-export function cameText(fullName: string, mice: number, total: number, s?: ChildStats): TgText {
+export function cameText(fullName: string, mice: number, total: number, s?: ChildStats, unit: RewardUnit = "mice"): TgText {
   const streak = s?.presentStreak ?? 0;
   const milestone = MILESTONES.includes(streak);
   const head = milestone
@@ -46,11 +49,11 @@ export function cameText(fullName: string, mice: number, total: number, s?: Chil
       head +
       monthLine(s) +
       (!milestone && streak >= 3 ? `\n🔥 Ketma-ket <b>${streak}</b> dars` : "") +
-      miceLine(mice, total),
+      miceLine(mice, total, unit),
   };
 }
 
-export function homeworkDoneText(fullName: string, mice: number, total: number, s?: ChildStats): TgText {
+export function homeworkDoneText(fullName: string, mice: number, total: number, s?: ChildStats, unit: RewardUnit = "mice"): TgText {
   const streak = s?.homeworkStreak ?? 0;
   const milestone = MILESTONES.includes(streak);
   return {
@@ -58,14 +61,14 @@ export function homeworkDoneText(fullName: string, mice: number, total: number, 
     text:
       (milestone ? `🏆 <b>Uyga vazifa ${streak} marta ketma-ket!</b>` : `🏠 <b>Uyga vazifa — bajarildi ✓</b>`) +
       (!milestone && streak >= 2 ? `\n🔥 Ketma-ket <b>${streak}</b>-marta` : "") +
-      miceLine(mice, total) +
+      miceLine(mice, total, unit) +
       (milestone || Math.random() < 0.35 ? `\n\n💬 Bir og'iz maqtab qo'ying — bu unga kuch beradi` : ""),
   };
 }
 
-export function homeworkMissedText(fullName: string, mice: number): TgText {
+export function homeworkMissedText(fullName: string, mice: number, unit: RewardUnit = "mice"): TgText {
   return {
-    text: `🏠 ${first(fullName)} bugun uyga vazifani <b>bajarmagan</b>\n\n💡 Kechqurun 15 daqiqa birga ko'rib chiqing — keyingi darsda ✓ va +${mice} 🐭`,
+    text: `🏠 ${first(fullName)} bugun uyga vazifani <b>bajarmagan</b>\n\n💡 Kechqurun 15 daqiqa birga ko'rib chiqing — keyingi darsda ✓ va +${mice} ${unit === "XP" ? "XP ⚡" : "🐭"}`,
   };
 }
 

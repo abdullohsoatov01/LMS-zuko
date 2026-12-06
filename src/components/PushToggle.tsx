@@ -59,7 +59,7 @@ export function PushToggle({ className = "" }: { className?: string }) {
         setOn(true);
       }
     } catch {
-      alert("Bildirishnomani yoqib bo'lmadi. iPhone'da avval saytni «Ekranga qo'shish» orqali o'rnating.");
+      alert("Yoqib bo'lmadi. iPhone'da avval «Ekranga qo'shish».");
     } finally {
       setBusy(false);
     }

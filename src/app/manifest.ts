@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Zuko — AI bilan zuko bo'l!",
-    short_name: "Zuko",
+    name: "Zuko LMS",
+    short_name: "Zuko LMS",
     description: "O'quv markazi: darslar, testlar, davomat, XP va ota-ona kabineti",
     start_url: "/dashboard",
     scope: "/",

@@ -113,7 +113,7 @@ export function CodeStep({ step, onAnswer }: { step: CodeStepType; onAnswer: (co
 
       {revealed && !passed && (
         <div className="mt-4 rounded-xl bg-sky-50 px-4 py-3 font-semibold text-sky-900">
-          Yechim muharrirga qo'yildi. Uni diqqat bilan o'qib chiq, nima o'zgarganini top va ishga tushir.
+          Yechim qo'yildi — o'qib chiq va ishga tushir.
         </div>
       )}
 

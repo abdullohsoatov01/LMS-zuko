@@ -28,7 +28,7 @@ import { Avatar } from "@/components/Avatar";
 import { Portfolio } from "@/components/Portfolio";
 import { shownPortfolio } from "@/lib/portfolio";
 
-export const metadata: Metadata = { title: "Ota-ona kabineti — Zuko", robots: { index: false, follow: false } };
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 type Attendance = AttendanceRow & { homework?: "done" | "partial" | "none" | null };
 

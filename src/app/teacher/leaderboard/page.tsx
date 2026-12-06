@@ -8,7 +8,6 @@ import { getWears } from "@/lib/wardrobe";
 import { PageHeader } from "@/components/AppShell";
 import { TeacherBoards, type BoardStudent } from "@/components/teacher/TeacherBoards";
 
-export const metadata = { title: "Reytinglar" };
 
 function groupBy<T extends { user_id: string }>(rows: T[]) {
   const m = new Map<string, T[]>();

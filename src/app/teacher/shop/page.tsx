@@ -59,7 +59,7 @@ export default async function TeacherShopPage() {
       <PageHeader
         title="Sichqon do'koni"
         mascot="love"
-        subtitle="O'quvchilar darsda olgan sichqonlarini 🐭 shu sovg'alarga almashtiradi."
+        subtitle="Sichqonlar 🐭 evaziga sovg'alar"
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/teacher/shop/report" className="btn btn-outline btn-sm">
@@ -112,7 +112,7 @@ export default async function TeacherShopPage() {
                 </div>
               }
             >
-              Hali sovg'a yo'q. Tayyor sovg'alarni bir bosishda qo'shing yoki o'ngdagi formadan o'zingiznikini qo'shing.
+              Hali sovg'a yo'q — tayyorlarini qo'shing yoki o'zingiz yarating.
             </EmptyState>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">

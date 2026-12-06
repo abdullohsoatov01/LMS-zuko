@@ -14,7 +14,7 @@ export default async function NewGroupPage() {
       <PageHeader
         title="Yangi guruh"
         mascot="happy"
-        subtitle="Guruh nomi, dars kunlari va soatini kiriting. Keyin darhol o'quvchi qo'shishga o'tasiz."
+        subtitle="Nomi, kunlari va soati"
         actions={
           <Link href="/teacher" className="btn btn-outline">
             <ArrowLeft size={16} /> Orqaga

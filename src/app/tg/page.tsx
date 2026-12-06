@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { MiniApp } from "./MiniApp";
 
-export const metadata: Metadata = { title: "Zuko — Kabinet", robots: { index: false, follow: false } };
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** Telegram Mini App entry (the bot's "📊 Kabinet" button): finds the parent's children and opens the cabinet. */
 export default function TelegramMiniApp() {

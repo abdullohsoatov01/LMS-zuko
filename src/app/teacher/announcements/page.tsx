@@ -4,10 +4,13 @@ import { db, type AnnouncementRow } from "@/lib/db";
 import { getTeacherClasses } from "@/lib/queries";
 import { formatDateTime } from "@/lib/schedule";
 import { EmptyState, PageHeader } from "@/components/AppShell";
-import { ActionButton, ActionForm, Field } from "@/components/Forms";
+import { ActionButton } from "@/components/Forms";
 import { Markdown } from "@/components/Markdown";
+import { MediaView } from "@/components/MediaView";
 import { ClassFilter } from "@/components/teacher/ClassFilter";
-import { createAnnouncement, deleteAnnouncement, togglePin } from "./actions";
+import { AnnouncementForm } from "@/components/teacher/AnnouncementForm";
+import { showBody, signMedia } from "@/lib/attachments";
+import { deleteAnnouncement, togglePin } from "./actions";
 
 export default async function AnnouncementsPage({ searchParams }: { searchParams: Promise<{ class?: string }> }) {
   const teacher = await requireTeacher();
@@ -25,6 +28,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
         .order("created_at", { ascending: false })
     : { data: [] };
   const rows = (data ?? []) as AnnouncementRow[];
+  const urls = await signMedia(rows.map((r) => r.body ?? ""));
   const groupName = new Map(classes.map((c) => [c.id, c.name]));
 
   return (
@@ -32,42 +36,14 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
       <PageHeader title="E'lonlar" mascot="wow" subtitle="O'quvchilar e'lonni bosh sahifasida ko'radi." />
 
       {classes.length === 0 ? (
-        <EmptyState>Avval «Guruhlar» bo'limida guruh yarating — keyin e'lon yozish mumkin bo'ladi.</EmptyState>
+        <EmptyState>Avval guruh yarating.</EmptyState>
       ) : (
         <>
           <section className="card p-5">
             <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-900">
               <Megaphone size={18} className="text-primary-text" /> Yangi e'lon
             </h2>
-            <ActionForm action={createAnnouncement} submitLabel="E'lon qilish" successText="E'lon joylandi!">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Guruh" htmlFor="class_id">
-                  <select id="class_id" name="class_id" className="input" defaultValue={current ?? "all"}>
-                    <option value="all">Barcha guruhlarga</option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Sarlavha" htmlFor="title">
-                  <input id="title" name="title" className="input" maxLength={120} required placeholder="Ertaga dars 17:00 da" />
-                </Field>
-              </div>
-              <div className="mt-4">
-                <Field label="Matn" htmlFor="body" hint="Markdown ishlaydi: **qalin**, ro'yxatlar, havolalar.">
-                  <textarea id="body" name="body" rows={4} className="input" maxLength={4000} />
-                </Field>
-              </div>
-              <label className="mt-3 flex items-center gap-2 text-sm text-zinc-700">
-                <input type="checkbox" name="pinned" className="h-4 w-4 accent-[#ff6a13]" /> Yuqoriga mahkamlash
-              </label>
-              <label className="mt-2 flex items-center gap-2 text-sm text-zinc-700">
-                <input type="checkbox" name="notify_parents" className="h-4 w-4 accent-[#ff6a13]" /> Ota-onalarga Telegram'da ham
-                yuborish
-              </label>
-            </ActionForm>
+            <AnnouncementForm classes={classes.map((c) => ({ id: c.id, name: c.name }))} current={current} />
           </section>
 
           <div className="mt-6">
@@ -107,7 +83,15 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
                       </ActionButton>
                     </div>
                   </div>
-                  {a.body && <Markdown className="mt-2 !text-[15px]">{a.body}</Markdown>}
+                  {(() => {
+                    const shown = showBody(a.body ?? "", urls);
+                    return (
+                      <>
+                        {shown.text && <Markdown className="mt-2 !text-[15px]">{shown.text}</Markdown>}
+                        <MediaView items={shown.attachments} />
+                      </>
+                    );
+                  })()}
                 </li>
               ))}
             </ul>

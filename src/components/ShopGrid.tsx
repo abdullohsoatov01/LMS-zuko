@@ -145,7 +145,7 @@ export function ShopGrid({ rewards, balance }: { rewards: ShopReward[]; balance:
 
       {shown.length === 0 ? (
         <div className="card p-6 text-center text-[15px] text-zinc-500">
-          Hozircha bunday sovg'a yo'q. Darsda faol bo'l — ustoz sichqon beradi 🐭
+          Hozircha bunday sovg'a yo'q 🐭
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -180,7 +180,7 @@ export function ShopGrid({ rewards, balance }: { rewards: ShopReward[]; balance:
                       type="button"
                       onClick={() => toggleGoal(r.id)}
                       title={isGoal ? "Maqsaddan olib tashlash" : "Maqsad qilish"}
-                      className={`rounded-md p-1 transition ${isGoal ? "text-primary-text" : "text-zinc-300 hover:text-zinc-600"}`}
+                      className={`-m-1.5 rounded-lg p-2.5 transition ${isGoal ? "text-primary-text" : "text-zinc-300 hover:text-zinc-600"}`}
                     >
                       <Target size={18} />
                     </button>

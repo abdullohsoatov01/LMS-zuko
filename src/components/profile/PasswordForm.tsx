@@ -23,7 +23,7 @@ function PasswordInput({ name, label, autoComplete }: { name: string; label: str
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:text-zinc-700"
+          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-zinc-400 hover:text-zinc-700"
           aria-label={visible ? "Parolni yashirish" : "Parolni ko'rsatish"}
         >
           {visible ? <EyeOff size={16} /> : <Eye size={16} />}

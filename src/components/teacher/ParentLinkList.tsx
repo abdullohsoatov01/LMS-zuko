@@ -64,7 +64,7 @@ export function ParentLinkList({ rows }: { rows: ParentRow[] }) {
     <section className="card mt-4 overflow-hidden">
       <div className="border-b border-zinc-200 p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-zinc-900">Ota-onalar</h2>
-        <p className="text-sm text-zinc-500">«Taklif» tugmasi havola bilan tayyor xabarni nusxalaydi — uni ota-onaga Telegram yoki SMS'da yuboring.</p>
+        <p className="text-sm text-zinc-500">«Taklif» — tayyor xabarni nusxalaydi.</p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1">
             {TABS.map((t) => (
@@ -95,7 +95,7 @@ export function ParentLinkList({ rows }: { rows: ParentRow[] }) {
               <li key={r.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="text-2xl"><Avatar value={r.avatar} /></span>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/teacher/students/${r.id}`} className="block truncate font-medium text-zinc-900 hover:text-primary-text">
+                  <Link href={`/teacher/students/${r.id}`} className="tap-area block truncate font-medium text-zinc-900 hover:text-primary-text">
                     {r.name}
                   </Link>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">

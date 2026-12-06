@@ -27,7 +27,7 @@ export function OrderStep({ step, onAnswer }: { step: OrderStepType; onAnswer: (
     <div className="animate-pop">
       <div className="mb-2 eyebrow !text-primary-text">Tartibla</div>
       <h2 className="mb-2 text-2xl font-semibold text-zinc-900">{step.question}</h2>
-      <p className="mb-6 text-zinc-500">Bandlarni to'g'ri tartibda bos. Xato qo'ysang — ustiga bosib qaytar.</p>
+      <p className="mb-6 text-zinc-500">To'g'ri tartibda bos.</p>
 
       <ol className="mb-6 space-y-2">
         {step.items.map((_, slot) => {

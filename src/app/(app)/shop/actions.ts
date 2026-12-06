@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireTeacher, requireUser } from "@/lib/auth";
 import { db, type RewardOrderRow, type RewardRow } from "@/lib/db";
 import { text } from "@/lib/guards";
-import { notifyParents } from "@/lib/notify";
+import { notifyParents, pushToUsers } from "@/lib/notify";
 import { giftText, praiseLetterText } from "@/lib/tg-messages";
 import type { FormResult } from "@/components/Forms";
 import { DEFAULT_REWARDS, PRAISE_LETTER_TITLE } from "@/lib/default-rewards";
@@ -160,6 +160,12 @@ export async function buyReward(rewardId: string): Promise<{ error?: string; ok?
     }
   }
   await db().from("reward_orders").insert({ reward_id: reward.id, user_id: user.id, price: reward.price });
+  // The teacher's phone hears about it at once (if they turned on notifications); the site shows a pop-up too.
+  await pushToUsers([reward.teacher_id], {
+    title: "🛍️ Yangi buyurtma",
+    body: `${user.full_name}: ${reward.emoji} ${reward.title} — ${reward.price} 🐭`,
+    url: "/teacher/shop",
+  }).catch(() => {});
   refresh();
   return { ok: true };
 }

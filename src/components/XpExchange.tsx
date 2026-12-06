@@ -87,7 +87,7 @@ export function XpExchange({
 
       {max < 1 && !note.ok && (
         <p className="border-t border-zinc-100 px-5 py-3 text-sm text-zinc-500">
-          Almashtirish uchun kamida {XP_PER_PACK} XP kerak. Test yech, darsga kel — XP to'pla! (Hozir: {mice} 🐭)
+          Kamida {XP_PER_PACK} XP kerak — test yech, XP to'pla!
         </p>
       )}
       {note.ok && <p className="border-t border-zinc-100 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-700">{note.ok}</p>}

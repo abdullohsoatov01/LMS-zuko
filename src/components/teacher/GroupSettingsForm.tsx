@@ -27,8 +27,7 @@ export function GroupSettingsForm({ group, courses }: { group?: ClassRow; course
       ))}
       <h2 className="text-base font-semibold text-zinc-900">{creating ? "Yangi guruh ochish" : "Guruh va jadval"}</h2>
       <p className="mb-5 text-sm text-zinc-500">
-        Darslar haftasiga 3 marta. Kunlar va soat o'qituvchi bosh sahifasida «Bugungi darslar», o'quvchida esa «Keyingi
-        dars» bo'lib chiqadi.
+        Haftasiga 3 marta — kun va soatni tanlang.
       </p>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -146,7 +145,7 @@ export function GroupSettingsForm({ group, courses }: { group?: ClassRow; course
           </label>
           <input id="billing_start" name="billing_start" type="month" className="input" defaultValue={group?.billing_start ?? ""} />
           <p className="mt-1 text-xs text-zinc-500">
-            Bo'sh qoldirsangiz — joriy oy. Undan oldingi oylar qarz bo'lib chiqmaydi.
+            Bo'sh — joriy oy.
           </p>
         </div>
       </div>

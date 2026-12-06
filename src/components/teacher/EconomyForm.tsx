@@ -88,7 +88,7 @@ export function EconomyForm({ initial, lessonsPerMonth, avgFee, avgXp }: { initi
           </div>
         </div>
         <p className="mt-2 text-[11px] text-zinc-400">
-          Taxmin: oyiga {lessonsPerMonth} dars, 90% davomat, 60% uyga vazifa, XP'ning yarmi almashtiriladi (o'rtacha {fmt(avgXp)} XP/oy).
+          Taxmin: oyiga {lessonsPerMonth} dars, ~{fmt(avgXp)} XP/oy.
         </p>
       </section>
 

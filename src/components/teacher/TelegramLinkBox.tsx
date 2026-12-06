@@ -73,7 +73,7 @@ export function TelegramLinkBox({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 rounded-md p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900"
+          className="-m-1.5 shrink-0 rounded-lg p-2.5 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900"
           title="Telegram'da ochish"
         >
           <ExternalLink size={16} />
@@ -86,8 +86,7 @@ export function TelegramLinkBox({
       </div>
 
       <p className="text-xs leading-relaxed text-zinc-500">
-        Havolani ota-onaga yuboring. U bosib «Start» ni bossa, bot uni avtomatik ravishda aynan shu o'quvchiga ulaydi.
-        Shundan keyin darsga kelmasa yoki kechiksa, test natijalari va to'lovlar haqida xabar boradi.
+        Havolani ota-onaga yuboring — «Start» bosilsa, o'zi ulanadi.
       </p>
     </div>
   );

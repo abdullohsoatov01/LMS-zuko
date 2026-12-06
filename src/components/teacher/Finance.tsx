@@ -51,7 +51,7 @@ export function FinanceChart({ data, current }: { data: MonthPoint[]; current: s
     return (
       <div className="flex h-[200px] flex-col items-center justify-center gap-1 rounded-xl bg-zinc-50 text-center text-sm text-zinc-500">
         <span className="text-3xl">📊</span>
-        Hali ma'lumot yo'q. To'lov yoki xarajat kiritilgach, oylar bo'yicha grafik shu yerda chiqadi.
+        Hali ma'lumot yo'q.
       </div>
     );
   }

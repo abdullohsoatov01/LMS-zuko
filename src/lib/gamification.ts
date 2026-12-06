@@ -4,7 +4,10 @@ export const XP_PER_CORRECT = 10;
 export const XP_LESSON_BONUS = 20;
 
 /** XP for showing up to a live lesson in class. */
-export const ATTENDANCE_XP = { present: 15, late: 5, absent: 0 } as const;
+export const ATTENDANCE_XP = { present: 20, late: 15, absent: 0 } as const;
+
+/** XP for homework marked «✓» in the lesson journal (kept in the attendance row together with the coming XP). */
+export const HOMEWORK_XP = 20;
 
 
 export function lessonXp(score: number) {

@@ -6,9 +6,10 @@ import { requireUser } from "@/lib/auth";
 import { findLesson, getCourses } from "@/lib/courses";
 import { db } from "@/lib/db";
 import { addDays, getBadge, getLevel, lessonXp, todayString, type Badge } from "@/lib/gamification";
-import { awardBadges, getLessonGate, taughtFor } from "@/lib/queries";
+import { awardBadges, getLessonGate, getProgress, lessonStates, progressMap, taughtFor } from "@/lib/queries";
 import { notifyParents } from "@/lib/notify";
 import { testText } from "@/lib/tg-messages";
+import { childStats } from "@/lib/child-stats";
 
 export type LessonResult = {
   preview: boolean;
@@ -49,7 +50,14 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
   const taught = taughtFor(found.course, await getLessonGate(user));
   if (taught && !taught.has(lessonId)) throw new Error("Bu dars hali o'tilmagan");
 
-  const xp = lessonXp(score);
+  // Daily courses: a lesson only counts on the day it is open.
+  if (found.course.daily) {
+    const states = lessonStates(found.course, progressMap(await getProgress(user.id)), false, taught);
+    if (states[found.index].state === "locked") throw new Error("Bu dars ertaga ochiladi");
+  }
+
+  // Methodology topic tests pay a fixed amount for passing; other lessons pay per correct answer.
+  const xp = found.course.testXp !== undefined ? found.course.testXp : lessonXp(score);
   const { data: existing } = await db()
     .from("lesson_progress")
     .select("score, xp, attempts")
@@ -72,7 +80,8 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
       .update({
         attempts: existing.attempts + 1,
         max_score: max,
-        ...(improved ? { score, xp, completed_at: new Date().toISOString() } : {}),
+        // In daily courses the finish day stays the first one, so replays don't re-lock the next lesson.
+        ...(improved ? { score, xp, ...(found.course.daily ? {} : { completed_at: new Date().toISOString() }) } : {}),
       })
       .eq("user_id", user.id)
       .eq("course_id", courseId)
@@ -115,7 +124,7 @@ export async function completeLesson(courseId: string, lessonId: string, rawScor
   // Parents hear about the first try of every test (later replays would only be noise).
   if (!existing) {
     await notifyParents([
-      { userId: user.id, ...testText(user.full_name, `${found.index + 1}. ${found.lesson.title}`, score, max, xpGained) },
+      { userId: user.id, ...testText(user.full_name, `${found.index + 1}. ${found.lesson.title}`, score, max, xpGained, await childStats(user.id)) },
     ]);
   }
 

@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/AppShell";
 import { TeacherAiChat } from "@/components/teacher/TeacherAiChat";
 import { Avatar } from "@/components/Avatar";
 
-export const metadata = { title: "AI yordamchi" };
 
 const hhmm = (iso: string) => new Intl.DateTimeFormat("uz", { timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const ddmm = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
@@ -41,8 +40,9 @@ export default async function TeacherAiPage({ searchParams }: { searchParams: Pr
 
   if (!showLog) {
     return (
-      <div className="mx-auto max-w-3xl">
-        <PageHeader title="AI yordamchi" mascot="happy" subtitle="Guruhlaringizni biladi: tahlil, test savollari, ota-onaga xabar" />
+      // Wider than the log tab: the saved-chats column sits next to the conversation.
+      <div className="mx-auto max-w-5xl">
+        <PageHeader title="AI yordamchi" mascot="happy" subtitle="Tahlil, test savollari, ota-onaga xabar" />
         {tabs}
         <TeacherAiChat />
       </div>
@@ -124,7 +124,7 @@ export default async function TeacherAiPage({ searchParams }: { searchParams: Pr
         <section className="card overflow-hidden">
           {!selected ? (
             <p className="p-6 text-center text-sm text-zinc-500">
-              Chapdan o'quvchini tanlang. Raqam — oxirgi 3 kundagi savollari soni. Har o'quvchi kuniga ko'pi bilan 60 ta savol bera oladi.
+              Chapdan o'quvchini tanlang. Raqam — oxirgi 3 kundagi savollar.
             </p>
           ) : history.length === 0 ? (
             <p className="p-6 text-center text-sm text-zinc-500">{selected.full_name} hali Qorinvoy bilan gaplashmagan.</p>

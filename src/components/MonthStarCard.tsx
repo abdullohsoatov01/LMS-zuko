@@ -59,13 +59,13 @@ export async function MonthStarCard({ classId, userId }: { classId: string; user
           </ol>
           {me && myIndex > 2 && (
             <p className="mt-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
-              Sen <b>{myIndex + 1}-o'rindasan</b> · {me.points} ball. Birinchigacha <b>{gap}</b> ball — bitta test yoki uyga vazifa ham yordam beradi! 💪
+              Sen <b>{myIndex + 1}-o'rindasan</b> · birinchigacha <b>{gap}</b> ball 💪
             </p>
           )}
           {me && myIndex > 0 && myIndex <= 2 && gap > 0 && (
             <p className="mt-2 text-sm text-zinc-600">Birinchi o'ringacha atigi <b>{gap}</b> ball! 🔥</p>
           )}
-          <p className="mt-2 text-[11px] text-zinc-400">Ball: testlardan XP + darsga kelgani + uyga vazifa ×10. Oy oxirida g'olib ota-onasiga tabrik boradi.</p>
+          <p className="mt-2 text-[11px] text-zinc-400">Ball: test XP + davomat + vazifa ×10.</p>
         </div>
       )}
     </section>

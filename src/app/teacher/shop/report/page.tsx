@@ -10,7 +10,6 @@ import { getTestStudentIds } from "@/lib/test-students";
 import { PageHeader, StatTile } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
 
-export const metadata = { title: "Sichqon hisoboti" };
 
 
 type Ev = { user_id: string; amount: number; reason: string; created_at: string };
@@ -201,7 +200,7 @@ export default async function MiceReport({ searchParams }: { searchParams: Promi
             </li>
           </ul>
           <div className="mt-4 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-            Hozir o'quvchilar qo'lida: <b>{held.toLocaleString("en-US").replace(/,/g, " ")} 🐭</b> ≈ {som(held)} — bu kelajakda sovg'aga almashtirilishi mumkin.
+            Hozir o'quvchilar qo'lida: <b>{held.toLocaleString("en-US").replace(/,/g, " ")} 🐭</b> ≈ {som(held)}
           </div>
           {outliers.length > 0 && (
             <p className="mt-2 text-xs text-rose-600">

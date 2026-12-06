@@ -53,7 +53,7 @@ export function LessonResultView({
 
       {!result.preview && result.xpGained === 0 && (
         <p className="mt-3 text-sm text-zinc-500">
-          Bu darsni avval ham o'tgansan — XP faqat natijani yaxshilasang qo'shiladi.
+          Takroriy o'tish — XP faqat yaxshilansa qo'shiladi.
         </p>
       )}
 

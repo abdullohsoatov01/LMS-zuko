@@ -1,5 +1,6 @@
 import { db, type User } from "./db";
 import { getTeacherClasses } from "./queries";
+import { previewText } from "./attachments";
 
 export type Contact = Pick<User, "id" | "full_name" | "avatar" | "role"> & {
   group?: string;
@@ -53,7 +54,7 @@ export async function getContacts(user: User): Promise<Contact[]> {
       group: groupOf.get(p.id),
       unread: thread.filter((m) => m.sender_id === p.id && !m.read_at).length,
       lastAt: (thread[0]?.created_at as string) ?? null,
-      lastText: (thread[0]?.body as string) ?? null,
+      lastText: thread[0]?.body ? previewText(thread[0].body as string) : null,
     };
   });
   return contacts.sort(

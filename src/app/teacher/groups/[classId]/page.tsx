@@ -18,6 +18,7 @@ import {
 import { getLevel, liveStreak, todayString } from "@/lib/gamification";
 import { attendanceRate, formatDays, formatShortDate, timeRange, todayState, meetsOn } from "@/lib/schedule";
 import { getClassmates, getTeacherClasses, progressKey } from "@/lib/queries";
+import { extraMembers } from "@/lib/extra-groups";
 import { eventLine, getLedgers } from "@/lib/billing";
 import { formatSum } from "@/lib/payments";
 import { decryptPassword } from "@/lib/session";
@@ -88,13 +89,17 @@ export default async function ClassPage({
   const today = todayString();
   const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam <= today ? dateParam : today;
 
-  const [students, groups, { data: archivedData }, { data: attendanceData }, COURSES] = await Promise.all([
+  const [primaryStudents, extraStudents, groups, { data: archivedData }, { data: attendanceData }, COURSES] = await Promise.all([
     getClassmates(classId),
+    extraMembers(classId),
     getTeacherClasses(teacher.id),
     db().from("users").select(USER_COLUMNS).eq("class_id", classId).eq("role", "student").eq("status", "left"),
     db().from("attendance").select("*").eq("class_id", classId),
     getCourses(),
   ]);
+  // Extra members («qo'shimcha») are marked here too, but billed and tested in their own primary group.
+  const extraIds = new Set(extraStudents.map((s) => s.id));
+  const students = [...primaryStudents, ...extraStudents];
   const archived = (archivedData ?? []) as unknown as User[];
   const groupName = (id: string | null) => groups.find((g) => g.id === id)?.name;
   const groupOptions = groups.map((g) => ({ id: g.id, name: g.name }));
@@ -110,7 +115,7 @@ export default async function ClassPage({
       ids.length ? db().from("users").select("id, birth_year").in("id", ids) : Promise.resolve({ data: [] }),
       ids.length ? db().from("users").select("id, mice").in("id", ids) : Promise.resolve({ data: [] }),
       db().from("class_sessions").select("*").eq("class_id", classId).order("date"),
-      getLedgers([...students, ...archived], groups),
+      getLedgers([...primaryStudents, ...archived], groups),
     ]);
 
   const byStudent = new Map<string, Map<string, ProgressRow>>();
@@ -148,7 +153,7 @@ export default async function ClassPage({
       full_name: s.full_name,
       username: s.username,
       password: passwords.get(s.id) ?? null,
-      group: classRow.name,
+      group: extraIds.has(s.id) ? `${groupName(s.class_id) ?? "—"} (asosiy) · bu guruhda qo'shimcha` : classRow.name,
       phone: formatPhone(s.phone),
       parent_phone: formatPhone(s.parent_phone),
       age: ages.get(s.id) ?? "—",
@@ -160,7 +165,7 @@ export default async function ClassPage({
       last_active: formatDate(s.last_active),
       created_at: formatDate(s.created_at.slice(0, 10)),
       status: `${STATUS_LABEL[s.status]} · 🐭 ${miceOf.get(s.id) ?? 0} sichqon`,
-      balance: classRow.monthly_fee ? balanceText(entry?.ledger.balance ?? 0) : undefined,
+      balance: classRow.monthly_fee && !extraIds.has(s.id) ? balanceText(entry?.ledger.balance ?? 0) : undefined,
       history: [...(entry?.events ?? [])].reverse().map((e) => eventLine(e, groupName)),
     };
   };
@@ -246,7 +251,7 @@ export default async function ClassPage({
       {view === "settings" && (
         <div className="space-y-4">
           <GroupSettingsForm group={classRow} courses={COURSES.map((c) => ({ id: c.id, title: c.title, emoji: c.emoji }))} />
-          <DeleteClassButton classId={classRow.id} name={classRow.name} students={students.length} />
+          <DeleteClassButton classId={classRow.id} name={classRow.name} students={primaryStudents.length} />
         </div>
       )}
 
@@ -279,6 +284,7 @@ export default async function ClassPage({
             status: s.status,
             parent_phone: s.parent_phone ? formatPhone(s.parent_phone) : null,
             mice: miceOf.get(s.id) ?? 0,
+            xp: s.xp,
           }))}
           historyDates={journalDates}
           history={journalHistory}
@@ -328,6 +334,11 @@ export default async function ClassPage({
                     <td className="px-4 py-2.5">
                       {s.status === "frozen" && <span className="mr-1">❄️</span>}
                       <StudentCard student={cardOf(s)} />
+                      {extraIds.has(s.id) && (
+                        <span className="badge badge-gray ml-1.5" title={`Asosiy guruhi: ${groupName(s.class_id) ?? "—"}`}>
+                          qo&apos;shimcha
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-[13px] text-zinc-600">{s.username}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-zinc-600">{formatPhone(s.phone)}</td>
@@ -341,7 +352,7 @@ export default async function ClassPage({
                     </td>
                     <td className="px-4 py-2.5">{attendanceCell(attendanceOf(s.id))}</td>
                     <td className="whitespace-nowrap px-4 py-2.5">
-                      {!classRow.monthly_fee ? (
+                      {!classRow.monthly_fee || extraIds.has(s.id) ? (
                         <span className="text-zinc-400">—</span>
                       ) : balance > 0 ? (
                         <span className="badge bg-rose-50 text-rose-600">−{formatSum(balance)}</span>
@@ -350,7 +361,8 @@ export default async function ClassPage({
                       )}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StudentMenu student={{ id: s.id, full_name: s.full_name, status: s.status }} classId={classRow.id} groups={groupOptions} />
+                      {/* Menu actions (move, freeze…) work on the student's primary group. */}
+                      <StudentMenu student={{ id: s.id, full_name: s.full_name, status: s.status }} classId={extraIds.has(s.id) ? (s.class_id ?? classRow.id) : classRow.id} groups={groupOptions} />
                     </td>
                   </StudentRow>
                 );
@@ -443,7 +455,7 @@ export default async function ClassPage({
 
       {view === "progress" && students.length > 0 && (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-500">Katakda — birinchi urinishdagi to'g'ri javoblar soni. Yashil — a'lo, sariq — takrorlash kerak.</p>
+          <p className="text-sm text-zinc-500">Katakda — to'g'ri javoblar. Yashil — a'lo, sariq — takrorlash.</p>
           {(groupCourse ? [groupCourse] : COURSES).map((course) => (
             <section key={course.id} className="card overflow-hidden">
               <h2 className="border-b border-zinc-200 px-5 py-4 text-lg font-semibold text-zinc-900">

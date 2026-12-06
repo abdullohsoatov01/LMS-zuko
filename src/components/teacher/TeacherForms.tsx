@@ -32,7 +32,7 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
         <div className="animate-pop rounded-xl border border-emerald-200 bg-emerald-50 p-4 print:border-0 print:p-0">
           <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-emerald-800">
-              O'quvchi qo'shildi. Login va parolni keyin ham o'quvchi ustiga bosib ko'rishingiz mumkin.
+              O'quvchi qo'shildi ✅
             </p>
             <div className="flex gap-2">
               <CopyCredentialsButton
@@ -66,7 +66,7 @@ export function AddStudentForm({ classId, className }: { classId: string; classN
         <input type="hidden" name="class_id" value={classId} />
         <h2 className="text-base font-semibold text-zinc-900">O'quvchi ma'lumotlari</h2>
         <p className="mb-5 text-sm text-zinc-500">
-          Ism, familiya va kamida bitta telefon majburiy. Login va parol avtomatik beriladi.
+          Ism, familiya va telefon majburiy.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
